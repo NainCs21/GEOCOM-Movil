@@ -130,7 +130,7 @@
         <!-- Campo Cargo -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutCargo"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/cargo"
@@ -141,11 +141,11 @@
             app:startIconDrawable="@drawable/ic_person"
             app:startIconTint="@color/marca">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/inputCargo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textCapWords" />
+                android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
     </LinearLayout>

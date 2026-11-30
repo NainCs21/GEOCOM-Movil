@@ -139,13 +139,18 @@ object Validadores {
 
     fun cargo(input: String?): Resultado<String> {
         val norm = normalizarTexto(input)
-        if (norm.isEmpty()) return Resultado.Error("Ingresa el cargo.")
-        if (norm.length > 100) return Resultado.Error("El cargo no puede pasar de 100 caracteres.")
+        if (norm.isEmpty()) return Resultado.Error("Selecciona el cargo.")
 
-        val regex = Regex("^[\\p{L} .-]+$")
-        if (!regex.matches(norm)) {
-            return Resultado.Error("El cargo solo puede tener letras, espacios, punto y guion.")
+        val enumPorEtiqueta = CargoConductor.values().find { it.etiqueta.equals(norm, ignoreCase = true) }
+        if (enumPorEtiqueta != null) {
+            return Resultado.Ok(enumPorEtiqueta.valorApi)
         }
+
+        val enumPorApi = CargoConductor.desdeApi(norm)
+        if (enumPorApi != null) {
+            return Resultado.Ok(enumPorApi.valorApi)
+        }
+
         return Resultado.Ok(norm)
     }
 

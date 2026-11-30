@@ -109,12 +109,25 @@ fun formatoMoneda(monto: Number?): String {
     return "L ${formatter.format(valor)}"
 }
 
-fun formatoCargo(cargo: String?): String {
-    return when (cargo?.lowercase()?.trim()) {
-        "tecnico" -> "Técnico"
-        "tecnico_jefe_cuadrilla", "jefe_cuadrilla" -> "Jefe de cuadrilla"
-        else -> cargo?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "Técnico"
+enum class CargoConductor(val valorApi: String, val etiqueta: String) {
+    TECNICO("tecnico", "Técnico"),
+    JEFE_CUADRILLA("tecnico_jefe_cuadrilla", "Jefe de cuadrilla");
+
+    companion object {
+        fun desdeApi(raw: String?): CargoConductor? {
+            val norm = raw?.trim()?.lowercase().orEmpty()
+            if (norm == "jefe_cuadrilla") return JEFE_CUADRILLA
+            return values().find { it.valorApi.lowercase() == norm }
+        }
+
+        fun etiquetas(): List<String> = values().map { it.etiqueta }
     }
+}
+
+fun formatoCargo(cargo: String?): String {
+    val enumVal = CargoConductor.desdeApi(cargo)
+    if (enumVal != null) return enumVal.etiqueta
+    return cargo?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "Técnico"
 }
 
 fun formatearMes(mes: String): String {
