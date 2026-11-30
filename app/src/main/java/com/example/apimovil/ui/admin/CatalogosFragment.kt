@@ -1,5 +1,6 @@
 package com.example.apimovil.ui.admin
 
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
@@ -12,7 +13,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
@@ -22,6 +26,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.model.GlideUrl
+import com.bumptech.glide.load.model.LazyHeaders
 import com.example.apimovil.R
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.models.Conductor
@@ -31,14 +38,23 @@ import com.example.apimovil.databinding.DialogFormConductorBinding
 import com.example.apimovil.databinding.DialogFormGasolineraBinding
 import com.example.apimovil.databinding.DialogFormVehiculoBinding
 import com.example.apimovil.databinding.FragmentCatalogosBinding
+import com.example.apimovil.ui.common.CargoConductor
+import com.example.apimovil.ui.common.FiltroAdapter
 import com.example.apimovil.ui.common.FiltrosEntrada
 import com.example.apimovil.ui.common.Validadores
 import com.example.apimovil.ui.common.configurarNavegacionAdmin
 import com.example.apimovil.ui.common.configurarNavegacionSupervisor
+import com.example.apimovil.ui.common.esUrlDeApi
+import com.example.apimovil.ui.common.formatoCargo
+import com.example.apimovil.ui.common.normalizarUrlApi
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 
 class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
@@ -51,6 +67,45 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
     private var activeConductorBinding: DialogFormConductorBinding? = null
     private var activeVehiculoBinding: DialogFormVehiculoBinding? = null
     private var activeGasolineraBinding: DialogFormGasolineraBinding? = null
+
+    private var fotoElegidaVehiculo: File? = null
+    private var quitarFotoMarcadaVehiculo: Boolean = false
+
+    private val pickVisualMediaLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val context = requireContext()
+                    val dir = File(context.cacheDir, "vehiculos")
+                    if (!dir.exists()) dir.mkdirs()
+
+                    val tempFile = File.createTempFile("vehiculo_sel_", ".jpg", dir)
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+
+                    withContext(Dispatchers.Main) {
+                        fotoElegidaVehiculo?.delete()
+                        fotoElegidaVehiculo = tempFile
+                        quitarFotoMarcadaVehiculo = false
+
+                        activeVehiculoBinding?.let { vb ->
+                            vb.imgFotoVehiculo.imageTintList = null
+                            vb.imgFotoVehiculo.background = null
+                            vb.imgFotoVehiculo.setPadding(0, 0, 0, 0)
+                            Glide.with(this@CatalogosFragment)
+                                .load(tempFile)
+                                .centerCrop()
+                                .into(vb.imgFotoVehiculo)
+                            vb.btnQuitarFoto.isVisible = true
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentCatalogosBinding.bind(view)
@@ -152,6 +207,11 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         if (dlg != null && dlg.isShowing) {
                             val posBtn = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
                             posBtn?.isEnabled = !estado.loading
+                            if (estado.loading) {
+                                posBtn?.text = getString(R.string.guardando)
+                            } else {
+                                posBtn?.text = getString(R.string.guardar)
+                            }
 
                             if (estado.error != null) {
                                 val campos = estado.camposError
@@ -183,18 +243,27 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                     }
                                 }
                             } else if (estado.data == true) {
-                                val mensajeRes = if (model.ultimoTipoAccion == "reactivado") {
-                                    R.string.registro_reactivado
+                                val avisoFoto = model.avisoFotoVehiculo
+                                if (avisoFoto != null) {
+                                    val msg = getString(R.string.error_subir_foto_vehiculo, avisoFoto)
+                                    Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
+                                    model.avisoFotoVehiculo = null
                                 } else {
-                                    R.string.registro_exitoso
+                                    val mensajeRes = if (model.ultimoTipoAccion == "reactivado") {
+                                        R.string.registro_reactivado
+                                    } else {
+                                        R.string.registro_exitoso
+                                    }
+                                    Toast.makeText(requireContext(), mensajeRes, Toast.LENGTH_SHORT).show()
                                 }
-                                Toast.makeText(requireContext(), mensajeRes, Toast.LENGTH_SHORT).show()
                                 dlg.dismiss()
                                 activeDialog = null
                                 activeDialogType = null
                                 activeConductorBinding = null
                                 activeVehiculoBinding = null
                                 activeGasolineraBinding = null
+                                fotoElegidaVehiculo = null
+                                quitarFotoMarcadaVehiculo = false
                                 model.limpiarAccionCatalogo()
                             }
                         } else if (estado.data == true) {
@@ -217,21 +286,37 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
     private fun aplicarFiltroConductores(conductores: List<Conductor>?): List<FilaDoble> {
         val b = _binding ?: return emptyList()
-        val query = b.inputBuscarConductor.text?.toString()?.trim()?.lowercase().orEmpty()
+        val queryRaw = b.inputBuscarConductor.text?.toString()?.trim().orEmpty()
+        val queryNorm = FiltroAdapter.normalizarTexto(queryRaw)
+        val queryTieneDigitos = queryRaw.any { it.isDigit() }
+        val queryDigitos = queryRaw.replace(Regex("[^0-9]"), "")
 
         val filtrados = conductores.orEmpty().filter { cond ->
-            val nombre = cond.usuario?.name.orEmpty().lowercase()
-            val cargo = cond.cargo.lowercase()
-            val telefono = cond.telefono.lowercase()
+            if (queryNorm.isEmpty()) return@filter true
 
-            query.isEmpty() || nombre.contains(query) || cargo.contains(query) || telefono.contains(query)
+            val nombreNorm = FiltroAdapter.normalizarTexto(cond.usuario?.name.orEmpty())
+            val cargoFormateado = formatoCargo(cond.cargo)
+            val cargoNorm = FiltroAdapter.normalizarTexto(cargoFormateado)
+            val telefono = cond.telefono
+            val telefonoNorm = FiltroAdapter.normalizarTexto(telefono)
+
+            var matches = nombreNorm.contains(queryNorm) || cargoNorm.contains(queryNorm) || telefonoNorm.contains(queryNorm)
+
+            if (!matches && queryTieneDigitos && queryDigitos.isNotEmpty()) {
+                val telefonoDigitos = telefono.replace(Regex("[^0-9]"), "")
+                if (telefonoDigitos.contains(queryDigitos)) {
+                    matches = true
+                }
+            }
+            matches
         }
 
         return filtrados.map {
+            val cargoLabel = formatoCargo(it.cargo)
             FilaDoble(
                 id = it.id,
                 titulo = it.usuario?.name ?: getString(R.string.conductor_numero, it.id),
-                subtitulo = "${it.telefono} · ${it.cargo}" +
+                subtitulo = "${it.telefono} · $cargoLabel" +
                     if (!it.activo) " · " + getString(R.string.inactivo) else ""
             )
         }
@@ -363,6 +448,16 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         }
     }
 
+    private fun mostrarPlaceholderFotoVehiculo(binding: DialogFormVehiculoBinding) {
+        Glide.with(this).clear(binding.imgFotoVehiculo)
+        binding.imgFotoVehiculo.setImageResource(R.drawable.ic_vehiculo)
+        binding.imgFotoVehiculo.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.marca))
+        binding.imgFotoVehiculo.background = ContextCompat.getDrawable(requireContext(), R.drawable.bg_tarjeta_info)
+        val paddingPx = (24 * resources.displayMetrics.density).toInt()
+        binding.imgFotoVehiculo.setPadding(paddingPx, paddingPx, paddingPx, paddingPx)
+        binding.btnQuitarFoto.isVisible = false
+    }
+
     private fun mostrarDialogoFormulario(item: Any?) {
         val context = requireContext()
         val esEdicion = item != null
@@ -376,14 +471,22 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputCorreo.filters = FiltrosEntrada.limiteYLargo(254)
                 diagBinding.inputPassword.filters = FiltrosEntrada.limiteYLargo(128)
                 diagBinding.inputTelefono.filters = FiltrosEntrada.limiteYLargo(20, "^[0-9 \\-+()]+$")
-                diagBinding.inputCargo.filters = FiltrosEntrada.limiteYLargo(100, "^[\\p{L} .-]+$")
+
+                val adapterCargo = ArrayAdapter(context, android.R.layout.simple_list_item_1, CargoConductor.etiquetas())
+                diagBinding.inputCargo.setAdapter(adapterCargo)
 
                 if (esEdicion && cond != null) {
                     diagBinding.inputNombre.setText(cond.usuario?.name)
                     diagBinding.inputCorreo.setText(cond.usuario?.email)
                     diagBinding.inputPassword.hint = getString(R.string.contrasena_opcional_hint)
                     diagBinding.inputTelefono.setText(cond.telefono)
-                    diagBinding.inputCargo.setText(cond.cargo)
+
+                    val cargoEnum = CargoConductor.desdeApi(cond.cargo)
+                    if (cargoEnum != null) {
+                        diagBinding.inputCargo.setText(cargoEnum.etiqueta, false)
+                    } else {
+                        diagBinding.inputCargo.setText(cond.cargo.orEmpty(), false)
+                    }
                 }
 
                 diagBinding.inputNombre.addTextChangedListener { diagBinding.layoutNombre.error = null }
@@ -430,16 +533,23 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         if (!resCargo.esOk) { diagBinding.layoutCargo.error = resCargo.mensajeError(); hasError = true }
 
                         if (!hasError) {
+                            val cargoFinal = if (esEdicion && cond != null && cargoStr?.trim() == cond.cargo) {
+                                cond.cargo
+                            } else {
+                                resCargo.valorOrNull()!!
+                            }
                             val map = mutableMapOf<String, Any?>(
                                 "nombre" to resNombre.valorOrNull()!!,
                                 "correo" to resCorreo.valorOrNull()!!,
                                 "telefono" to resTelefono.valorOrNull()!!,
-                                "cargo" to resCargo.valorOrNull()!!
+                                "cargo" to cargoFinal
                             )
                             if (resPass.valorOrNull() != null) {
                                 map["contrasena"] = resPass.valorOrNull()!!
                             }
-                            d.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                            posBtn.isEnabled = false
+                            posBtn.text = getString(R.string.guardando)
                             if (esEdicion && cond != null) {
                                 model.editarConductor(cond.id, map)
                             } else {
@@ -454,6 +564,9 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 val veh = item as? Vehiculo
                 val diagBinding = DialogFormVehiculoBinding.inflate(LayoutInflater.from(context))
 
+                fotoElegidaVehiculo = null
+                quitarFotoMarcadaVehiculo = false
+
                 diagBinding.inputPlaca.filters = FiltrosEntrada.limiteYLargo(15, "^[a-zA-Z0-9 -]+$")
                 diagBinding.inputMarca.filters = FiltrosEntrada.limiteYLargo(50, "^[a-zA-Z0-9\\p{L} .\\-/+]+$")
                 diagBinding.inputModelo.filters = FiltrosEntrada.limiteYLargo(80, "^[a-zA-Z0-9\\p{L} .\\-/+]+$")
@@ -464,6 +577,19 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 val mapaCombustible = mapOf("Diesel" to "diesel", "Gasolina" to "gasolina", "Diésel" to "diesel")
                 val adapterCombustible = ArrayAdapter(context, android.R.layout.simple_list_item_1, opcionesCombustible)
                 diagBinding.inputCombustible.setAdapter(adapterCombustible)
+
+                diagBinding.btnElegirFoto.setOnClickListener {
+                    pickVisualMediaLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+
+                diagBinding.btnQuitarFoto.setOnClickListener {
+                    fotoElegidaVehiculo?.delete()
+                    fotoElegidaVehiculo = null
+                    if (!veh?.foto_url.isNullOrBlank()) {
+                        quitarFotoMarcadaVehiculo = true
+                    }
+                    mostrarPlaceholderFotoVehiculo(diagBinding)
+                }
 
                 if (esEdicion && veh != null) {
                     diagBinding.inputPlaca.setText(veh.placa)
@@ -476,8 +602,36 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     }
                     diagBinding.inputCombustible.setText(combText, false)
                     diagBinding.inputRendimiento.setText(veh.rendimiento_km_litro?.toString() ?: "")
+
+                    if (!veh.foto_url.isNullOrBlank()) {
+                        val urlNorm = normalizarUrlApi(veh.foto_url)
+                        if (esUrlDeApi(urlNorm)) {
+                            val token = SessionManager.token
+                            val glideUrl = GlideUrl(
+                                urlNorm,
+                                LazyHeaders.Builder()
+                                    .addHeader("Authorization", "Bearer $token")
+                                    .build()
+                            )
+                            diagBinding.imgFotoVehiculo.imageTintList = null
+                            diagBinding.imgFotoVehiculo.background = null
+                            diagBinding.imgFotoVehiculo.setPadding(0, 0, 0, 0)
+                            Glide.with(this)
+                                .load(glideUrl)
+                                .centerCrop()
+                                .placeholder(R.drawable.ic_vehiculo)
+                                .error(R.drawable.ic_vehiculo)
+                                .into(diagBinding.imgFotoVehiculo)
+                            diagBinding.btnQuitarFoto.isVisible = true
+                        } else {
+                            mostrarPlaceholderFotoVehiculo(diagBinding)
+                        }
+                    } else {
+                        mostrarPlaceholderFotoVehiculo(diagBinding)
+                    }
                 } else {
                     diagBinding.inputCombustible.setText(getString(R.string.diesel_combustible), false)
+                    mostrarPlaceholderFotoVehiculo(diagBinding)
                 }
 
                 diagBinding.inputPlaca.addTextChangedListener { diagBinding.layoutPlaca.error = null }
@@ -492,6 +646,9 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     .setPositiveButton(R.string.guardar, null)
                     .setNegativeButton(R.string.cancelar) { dialog, _ ->
                         dialog.dismiss()
+                        fotoElegidaVehiculo?.delete()
+                        fotoElegidaVehiculo = null
+                        quitarFotoMarcadaVehiculo = false
                         activeDialog = null
                         activeDialogType = null
                         activeVehiculoBinding = null
@@ -536,11 +693,13 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                             if (resRend.valorOrNull() != null) {
                                 map["rendimiento_km_litro"] = resRend.valorOrNull()!!
                             }
-                            d.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                            posBtn.isEnabled = false
+                            posBtn.text = getString(R.string.guardando)
                             if (esEdicion && veh != null) {
-                                model.editarVehiculo(veh.id, map)
+                                model.editarVehiculo(veh.id, map, fotoElegidaVehiculo, quitarFotoMarcadaVehiculo)
                             } else {
-                                model.crearVehiculo(map)
+                                model.crearVehiculo(map, fotoElegidaVehiculo)
                             }
                         }
                     }
@@ -616,7 +775,9 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                 "direccion" to resDireccion.valorOrNull(),
                                 "codigo_qr" to resQr.valorOrNull()!!
                             )
-                            d.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                            posBtn.isEnabled = false
+                            posBtn.text = getString(R.string.guardando)
                             if (esEdicion && gas != null) {
                                 model.editarGasolinera(gas.id, map)
                             } else {
@@ -695,7 +856,8 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 titulo = "${it.placa} · ${it.marca} ${it.modelo}",
                 subtitulo = it.tipo_combustible + rendimientoStr +
                     if (!it.activo) " · " + getString(R.string.inactivo) else "",
-                iconRes = R.drawable.ic_vehiculo
+                iconRes = R.drawable.ic_vehiculo,
+                imagenUrl = it.foto_url
             )
         }
     }

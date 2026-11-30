@@ -334,7 +334,12 @@
     <string name="catalogos_subtitulo">Conductores, vehículos y gasolineras</string>
     <string name="ver_ordenes_flecha">Ver órdenes &#62;</string>
     <string name="no_se_encontraron_conductores">No se encontraron conductores</string>
-    <string name="hint_buscar_conductor">Buscar conductor por nombre</string>
+    <string name="hint_buscar_conductor">Buscar por nombre, teléfono o cargo</string>
+    <string name="foto_del_vehiculo">Foto del vehículo</string>
+    <string name="elegir_foto">Elegir foto</string>
+    <string name="quitar_foto">Quitar foto</string>
+    <string name="guardando">Guardando…</string>
+    <string name="error_subir_foto_vehiculo">El vehículo se guardó, pero la foto no se pudo subir: %1$s. Intenta de nuevo desde Editar.</string>
     <string name="editar_conductor">Editar conductor</string>
     <string name="editar_vehiculo">Editar vehículo</string>
     <string name="editar_gasolinera">Editar gasolinera</string>
