@@ -19,6 +19,8 @@ object SessionManager {
     private const val KEY_NOMBRE = "nombre"
     private const val KEY_CORREO = "correo"
     private const val KEY_ROL = "rol"
+    private const val KEY_TELEFONO = "telefono"
+    private const val KEY_CARGO = "cargo"
     private const val KEY_MENSAJE_SALIDA = "mensaje_salida"
 
     @Volatile
@@ -125,23 +127,27 @@ object SessionManager {
     }
 
     // Guarda los datos del usuario tras un login exitoso
-    fun guardarSesion(token: String, usuarioId: Int, nombre: String, correo: String, rol: String?) {
-        prefs.edit()
+    fun guardarSesion(token: String, usuarioId: Int, nombre: String, correo: String, rol: String?, telefono: String? = null, cargo: String? = null) {
+        val editor = prefs.edit()
             .putString(KEY_TOKEN, token)
             .putInt(KEY_USUARIO_ID, usuarioId)
             .putString(KEY_NOMBRE, nombre)
             .putString(KEY_CORREO, correo)
             .putString(KEY_ROL, rol)
-            .apply()
+        if (telefono != null) editor.putString(KEY_TELEFONO, telefono) else editor.remove(KEY_TELEFONO)
+        if (cargo != null) editor.putString(KEY_CARGO, cargo) else editor.remove(KEY_CARGO)
+        editor.apply()
     }
 
     // Actualiza los datos del usuario sin modificar el token
-    fun actualizarUsuario(nombre: String, correo: String, rol: String?) {
-        prefs.edit()
+    fun actualizarUsuario(nombre: String, correo: String, rol: String?, telefono: String? = null, cargo: String? = null) {
+        val editor = prefs.edit()
             .putString(KEY_NOMBRE, nombre)
             .putString(KEY_CORREO, correo)
             .putString(KEY_ROL, rol)
-            .apply()
+        if (telefono != null) editor.putString(KEY_TELEFONO, telefono) else editor.remove(KEY_TELEFONO)
+        if (cargo != null) editor.putString(KEY_CARGO, cargo) else editor.remove(KEY_CARGO)
+        editor.apply()
     }
 
     // Guarda un mensaje de salida (sesion expirada) para mostrarlo en el login
@@ -170,7 +176,18 @@ object SessionManager {
 
     // Limpia los datos almacenados al cerrar sesion
     fun cerrarSesion() {
-        prefs.edit().clear().apply()
+        val avatarColors = mutableMapOf<String, Int>()
+        val allEntries = prefs.all
+        for ((key, value) in allEntries) {
+            if (key.startsWith("avatar_color_") && value is Int) {
+                avatarColors[key] = value
+            }
+        }
+        val editor = prefs.edit().clear()
+        for ((key, value) in avatarColors) {
+            editor.putInt(key, value)
+        }
+        editor.apply()
     }
 
     val token: String? get() = prefs.getString(KEY_TOKEN, null)
@@ -178,6 +195,20 @@ object SessionManager {
     val nombre: String? get() = prefs.getString(KEY_NOMBRE, null)
     val correo: String? get() = prefs.getString(KEY_CORREO, null)
     val rol: String? get() = prefs.getString(KEY_ROL, null)
+    val telefono: String? get() = prefs.getString(KEY_TELEFONO, null)
+    val cargo: String? get() = prefs.getString(KEY_CARGO, null)
+
+    var avatarColor: Int
+        get() {
+            val uid = usuarioId
+            return if (uid != -1) prefs.getInt("avatar_color_$uid", 0) else 0
+        }
+        set(value) {
+            val uid = usuarioId
+            if (uid != -1) {
+                prefs.edit().putInt("avatar_color_$uid", value).apply()
+            }
+        }
 
     val haySesion: Boolean get() = !token.isNullOrBlank()
     val esAdmin: Boolean get() = rol == "admin"

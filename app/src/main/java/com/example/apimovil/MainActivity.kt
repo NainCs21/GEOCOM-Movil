@@ -63,7 +63,7 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val usuario = ApiClient.api.yo()
                     val rolAnterior = SessionManager.rol
-                    SessionManager.actualizarUsuario(usuario.nombre, usuario.correo, usuario.rol)
+                    SessionManager.actualizarUsuario(usuario.nombre, usuario.correo, usuario.rol, usuario.telefono, usuario.cargo)
                     if (usuario.rol != rolAnterior) {
                         if (SessionManager.puedeConsultar) {
                             NotificacionesForegroundService.iniciar(this@MainActivity)

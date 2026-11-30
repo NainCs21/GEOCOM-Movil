@@ -16,7 +16,9 @@ data class UsuarioInfo(
     val id: Int,
     val nombre: String,
     val correo: String,
-    val rol: String?
+    val rol: String?,
+    val telefono: String? = null,
+    val cargo: String? = null
 )
 
 // Modelos para catalogos de la empresa

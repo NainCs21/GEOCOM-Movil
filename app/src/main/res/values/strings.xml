@@ -81,9 +81,6 @@
     <string name="mi_perfil">Mi perfil</string>
     <string name="mi_perfil_subtitulo">Información de tu cuenta y sesión actual.</string>
     <string name="rol_conductor">Conductor</string>
-    <string name="tu_informacion_es_personal">Tu información es personal e intransferible.</string>
-    <string name="informacion_protegida_conductor">Tus datos están protegidos por el sistema de seguridad.</string>
-    <string name="si_necesitas_actualizar_contacta_admin">Si necesitas actualizar tus datos, contacta al administrador.</string>
     <string name="informacion_cierre_sesion">Al cerrar sesión se borrarán los datos temporales del dispositivo.</string>
 
     <!-- Admin/Supervisor: home -->
@@ -389,4 +386,24 @@
     <string name="exportar_excel">EXPORTAR EXCEL</string>
     <string name="exportar_excel_icon_desc">Exportar a Excel</string>
     <string name="no_se_pudo_generar_excel">No se pudo generar el Excel</string>
+    <string name="contrasena_actual_necesaria">Contraseña actual (necesaria si cambias el correo)</string>
+    <string name="editar_datos">Editar datos</string>
+    <string name="datos_actualizados">Datos actualizados.</string>
+    <string name="contrasena_actual">Contraseña actual</string>
+    <string name="nueva_contrasena">Nueva contraseña</string>
+    <string name="confirmar_nueva_contrasena">Confirmar nueva contraseña</string>
+    <string name="error_contrasenas_no_coinciden">Las contraseñas no coinciden.</string>
+    <string name="error_contrasena_igual_actual">La nueva contraseña debe ser distinta a la actual.</string>
+    <string name="toca_avatar_cambiar_color">Toca el avatar para cambiar su color</string>
+    <string name="mis_datos">Mis datos</string>
+    <string name="telefono_label">Teléfono</string>
+    <string name="cargo_label">Cargo</string>
+    <string name="cargo_definido_por_admin">Tu cargo lo define el administrador</string>
+    <string name="seguridad">Seguridad</string>
+    <string name="color_violeta">Violeta</string>
+    <string name="color_azul">Azul</string>
+    <string name="color_verde">Verde</string>
+    <string name="color_ambar">Ámbar</string>
+    <string name="color_rojo">Rojo</string>
+    <string name="color_morado_oscuro">Morado oscuro</string>
 </resources>

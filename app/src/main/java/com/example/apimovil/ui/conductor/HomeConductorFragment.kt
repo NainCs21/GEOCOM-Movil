@@ -65,6 +65,7 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
 
     override fun onResume() {
         super.onResume()
+        binding.textSaludo.text = getString(R.string.hola_usuario, SessionManager.nombre ?: "")
         model.cargarMisOrdenes()
     }
 

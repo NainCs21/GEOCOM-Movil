@@ -18,6 +18,12 @@ interface ApiService {
     @GET("yo")
     suspend fun yo(): UsuarioInfo
 
+    @PUT("perfil")
+    suspend fun actualizarPerfil(@Body body: Map<String, @JvmSuppressWildcards Any?>): UsuarioInfo
+
+    @PUT("perfil/contrasena")
+    suspend fun cambiarMiContrasena(@Body body: Map<String, @JvmSuppressWildcards Any?>): MensajeResponse
+
     @POST("verificar-contrasena")
     suspend fun verificarContrasena(@Body body: VerificarContrasenaRequest): VerificarContrasenaResponse
 

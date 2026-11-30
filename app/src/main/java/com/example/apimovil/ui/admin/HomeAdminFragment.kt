@@ -269,6 +269,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
 
     override fun onResume() {
         super.onResume()
+        binding.textSaludo.text = getString(R.string.buen_dia_usuario, SessionManager.nombre ?: "")
         model.cargarConteosOrdenes()
         model.cargarSolicitudesPendientes()
         model.cargarOrdenes()
