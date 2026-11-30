@@ -43,7 +43,8 @@ data class Vehiculo(
     val anio: Int?,
     val tipo_combustible: String,
     val activo: Boolean,
-    val rendimiento_km_litro: Double? = null
+    val rendimiento_km_litro: Double? = null,
+    val foto_url: String? = null
 )
 
 data class Gasolinera(

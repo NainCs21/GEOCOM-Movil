@@ -5,6 +5,7 @@ import com.example.apimovil.BuildConfig
 import com.example.apimovil.data.models.Gasolinera
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonDeserializer
+import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -66,18 +67,44 @@ private class SessionExpiredInterceptor : Interceptor {
 }
 
 // Adapter especial para deserializar gasolineras en formato texto u objeto JSON
-private val deserializadorGasolinera = JsonDeserializer { json, _, _ ->
-    if (json.isJsonPrimitive) {
-        Gasolinera(id = 0, nombre = json.asString, direccion = null, codigo_qr = "", activo = true)
-    } else {
-        val obj = json.asJsonObject
-        Gasolinera(
-            id = obj.get("id")?.asInt ?: 0,
-            nombre = obj.get("nombre")?.asString ?: "",
-            direccion = obj.get("direccion")?.takeIf { !it.isJsonNull }?.asString,
-            codigo_qr = obj.get("codigo_qr")?.asString ?: "",
-            activo = obj.get("activo")?.asBoolean ?: true
-        )
+internal val deserializadorGasolinera = JsonDeserializer { json, _, _ ->
+    when {
+        json == null || json.isJsonNull -> {
+            Gasolinera(id = 0, nombre = "", direccion = null, codigo_qr = "", activo = true)
+        }
+        json.isJsonPrimitive -> {
+            Gasolinera(id = 0, nombre = json.asString, direccion = null, codigo_qr = "", activo = true)
+        }
+        json.isJsonObject -> {
+            val obj = json.asJsonObject
+
+            fun getPrimitive(key: String): JsonPrimitive? {
+                val el = obj.get(key)
+                return if (el != null && !el.isJsonNull && el.isJsonPrimitive) el.asJsonPrimitive else null
+            }
+
+            val id = getPrimitive("id")?.let {
+                try { it.asInt } catch (_: Exception) { 0 }
+            } ?: 0
+
+            val nombre = getPrimitive("nombre")?.asString ?: ""
+            val direccion = getPrimitive("direccion")?.asString
+            val codigoQr = getPrimitive("codigo_qr")?.asString ?: ""
+            val activo = getPrimitive("activo")?.let {
+                try { it.asBoolean } catch (_: Exception) { true }
+            } ?: true
+
+            Gasolinera(
+                id = id,
+                nombre = nombre,
+                direccion = direccion,
+                codigo_qr = codigoQr,
+                activo = activo
+            )
+        }
+        else -> {
+            Gasolinera(id = 0, nombre = "", direccion = null, codigo_qr = "", activo = true)
+        }
     }
 }
 

@@ -6,12 +6,18 @@ import com.example.apimovil.data.ApiClient
 import com.example.apimovil.data.models.*
 import com.example.apimovil.ui.common.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import retrofit2.HttpException
+import java.io.File
 import java.io.IOException
 
 // ViewModel principal para las funciones de administracion y supervision
@@ -465,11 +471,39 @@ class AdminViewModel : ViewModel() {
 
     // Gestion de catalogos (crear, editar, eliminar, reactivar)
     var ultimoTipoAccion: String = "exito" // "exito" o "reactivado"
+    var avisoFotoVehiculo: String? = null
     private val _accionCatalogo = MutableStateFlow(UiState<Boolean>())
     val accionCatalogo = _accionCatalogo.asStateFlow()
 
     fun limpiarAccionCatalogo() {
         _accionCatalogo.value = UiState()
+    }
+
+    private suspend fun procesarFotoVehiculo(id: Int, fotoOriginal: File?, quitarFoto: Boolean) {
+        var fotoComprimida: File? = null
+        try {
+            if (fotoOriginal != null && fotoOriginal.exists()) {
+                fotoComprimida = withContext(Dispatchers.IO) {
+                    comprimirFoto(fotoOriginal, fotoOriginal.parentFile)
+                }
+                val requestFile = fotoComprimida.asRequestBody("image/jpeg".toMediaType())
+                val body = MultipartBody.Part.createFormData("foto", "vehiculo.jpg", requestFile)
+                ApiClient.api.subirFotoVehiculo(id, body)
+            } else if (quitarFoto) {
+                ApiClient.api.quitarFotoVehiculo(id)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            avisoFotoVehiculo = mensajeDeError(e)
+        } finally {
+            try {
+                fotoOriginal?.delete()
+            } catch (_: Exception) {}
+            try {
+                fotoComprimida?.delete()
+            } catch (_: Exception) {}
+        }
     }
 
     fun crearConductor(datos: Map<String, Any?>) {
@@ -489,12 +523,16 @@ class AdminViewModel : ViewModel() {
         }
     }
 
-    fun crearVehiculo(datos: Map<String, Any?>) {
+    fun crearVehiculo(datos: Map<String, Any?>, fotoOriginal: File? = null) {
         ultimoTipoAccion = "exito"
+        avisoFotoVehiculo = null
         viewModelScope.launch {
             _accionCatalogo.value = UiState(loading = true)
             try {
-                ApiClient.api.crearVehiculo(datos)
+                val veh = ApiClient.api.crearVehiculo(datos)
+                if (fotoOriginal != null && fotoOriginal.exists()) {
+                    procesarFotoVehiculo(veh.id, fotoOriginal, false)
+                }
                 _accionCatalogo.value = UiState(data = true)
                 cargarVehiculos()
             } catch (e: CancellationException) {
@@ -590,11 +628,15 @@ class AdminViewModel : ViewModel() {
         }
     }
 
-    fun editarVehiculo(id: Int, datos: Map<String, Any?>) {
+    fun editarVehiculo(id: Int, datos: Map<String, Any?>, fotoOriginal: File? = null, quitarFoto: Boolean = false) {
+        avisoFotoVehiculo = null
         viewModelScope.launch {
             _accionCatalogo.value = UiState(loading = true)
             try {
-                ApiClient.api.editarVehiculo(id, datos)
+                val veh = ApiClient.api.editarVehiculo(id, datos)
+                if ((fotoOriginal != null && fotoOriginal.exists()) || quitarFoto) {
+                    procesarFotoVehiculo(veh.id, fotoOriginal, quitarFoto)
+                }
                 _accionCatalogo.value = UiState(data = true)
                 cargarVehiculos()
             } catch (e: CancellationException) {

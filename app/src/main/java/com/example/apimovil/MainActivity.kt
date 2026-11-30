@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun limpiarCacheViejo(cacheDir: File) {
         try {
-            val carpetas = listOf("evidencias", "facturas", "reportes")
+            val carpetas = listOf("evidencias", "facturas", "reportes", "vehiculos")
             val ahora = System.currentTimeMillis()
             val limite24h = 24 * 60 * 60 * 1000L
             for (nombreCarpet in carpetas) {

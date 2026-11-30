@@ -112,6 +112,18 @@ interface ApiService {
     @DELETE("vehiculos/{id}")
     suspend fun desactivarVehiculo(@Path("id") id: Int)
 
+    @Multipart
+    @POST("vehiculos/{id}/foto")
+    suspend fun subirFotoVehiculo(
+        @Path("id") id: Int,
+        @Part foto: MultipartBody.Part,
+    ): Vehiculo
+
+    @DELETE("vehiculos/{id}/foto")
+    suspend fun quitarFotoVehiculo(
+        @Path("id") id: Int,
+    ): Vehiculo
+
     @POST("gasolineras")
     suspend fun crearGasolinera(@Body body: Map<String, @JvmSuppressWildcards Any?>): Gasolinera
 
