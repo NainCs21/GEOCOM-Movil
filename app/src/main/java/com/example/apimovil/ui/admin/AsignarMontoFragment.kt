@@ -171,7 +171,8 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                         listaGasolineras = gasolineras
                         if (gasolineras.isNotEmpty()) {
                             val nombres = gasolineras.map { g ->
-                                if (!g.direccion.isNullOrBlank()) "${g.nombre} (${g.direccion})" else g.nombre
+                                val base = if (!g.direccion.isNullOrBlank()) "${g.nombre} (${g.direccion})" else g.nombre
+                                if (!g.requiere_qr) base + getString(R.string.sin_qr_sufijo) else base
                             }
                             binding.spinnerGasolinera.setAdapter(
                                 ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, nombres),

@@ -335,6 +335,10 @@
     <string name="ver_ordenes_flecha">Ver órdenes &#62;</string>
     <string name="no_se_encontraron_conductores">No se encontraron conductores</string>
     <string name="hint_buscar_conductor">Buscar por nombre, teléfono o cargo</string>
+    <string name="requiere_codigo_qr">Requiere código QR</string>
+    <string name="ayuda_requiere_qr">Si lo desactivas, la orden se abre sin escanear (por ejemplo, gasolineras foráneas).</string>
+    <string name="sin_qr">Sin QR</string>
+    <string name="sin_qr_sufijo"> (sin QR)</string>
     <string name="foto_del_vehiculo">Foto del vehículo</string>
     <string name="elegir_foto">Elegir foto</string>
     <string name="quitar_foto">Quitar foto</string>

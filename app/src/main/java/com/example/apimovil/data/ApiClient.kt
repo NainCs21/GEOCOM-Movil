@@ -93,13 +93,17 @@ internal val deserializadorGasolinera = JsonDeserializer { json, _, _ ->
             val activo = getPrimitive("activo")?.let {
                 try { it.asBoolean } catch (_: Exception) { true }
             } ?: true
+            val requiereQr = getPrimitive("requiere_qr")?.let {
+                try { it.asBoolean } catch (_: Exception) { true }
+            } ?: true
 
             Gasolinera(
                 id = id,
                 nombre = nombre,
                 direccion = direccion,
                 codigo_qr = codigoQr,
-                activo = activo
+                activo = activo,
+                requiere_qr = requiereQr
             )
         }
         else -> {

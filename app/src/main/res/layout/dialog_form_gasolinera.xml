@@ -78,6 +78,26 @@
                 android:inputType="textPostalAddress" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Switch Requiere QR -->
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchRequiereQr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="2dp"
+            android:checked="true"
+            android:text="@string/requiere_codigo_qr"
+            android:textColor="@color/texto_principal"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/textAyudaRequiereQr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:text="@string/ayuda_requiere_qr"
+            android:textColor="@color/texto_secundario"
+            android:textSize="12sp" />
+
         <!-- Campo Código QR -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutQr"

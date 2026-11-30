@@ -71,5 +71,24 @@ class ApiClientTest {
         assertEquals("Calle 5 #10-20", gasolinera.direccion)
         assertEquals("QR_SAN_JOSE_10", gasolinera.codigo_qr)
         assertTrue(gasolinera.activo)
+        assertTrue(gasolinera.requiere_qr)
+    }
+
+    @Test
+    fun deserializarGasolinera_cuandoRequiereQrEsFalseYCodigoQrEsNull() {
+        val obj = JsonObject().apply {
+            addProperty("id", 12)
+            addProperty("nombre", "Gasolinera Foránea")
+            add("direccion", JsonNull.INSTANCE)
+            add("codigo_qr", JsonNull.INSTANCE)
+            addProperty("activo", true)
+            addProperty("requiere_qr", false)
+        }
+        val gasolinera = deserializadorGasolinera.deserialize(obj, Gasolinera::class.java, null)
+        assertEquals(12, gasolinera.id)
+        assertEquals("Gasolinera Foránea", gasolinera.nombre)
+        assertEquals("", gasolinera.codigo_qr)
+        assertTrue(gasolinera.activo)
+        assertEquals(false, gasolinera.requiere_qr)
     }
 }

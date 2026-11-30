@@ -192,10 +192,16 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         val b = _binding ?: return@collect
                         if (b.toggleCatalogo.checkedButtonId == R.id.btnGasolineras) {
                             pintar(estado.loading, estado.error, estado.data?.map {
+                                val dirStr = it.direccion ?: "—"
+                                val qrSubtitulo = if (it.requiere_qr) {
+                                    "QR: ${it.codigo_qr}"
+                                } else {
+                                    getString(R.string.sin_qr)
+                                }
                                 FilaDoble(
                                     id = it.id,
                                     titulo = it.nombre,
-                                    subtitulo = "${it.direccion ?: "—"} · QR: ${it.codigo_qr}"
+                                    subtitulo = "$dirStr · $qrSubtitulo"
                                 )
                             })
                         }
@@ -341,7 +347,10 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
         val opcionesPares = mutableListOf<Pair<String, () -> Unit>>()
         if (esGasolinera) {
-            opcionesPares.add(Pair(getString(R.string.ver_codigo_qr)) { mostrarDialogoVerQr(id) })
+            val gas = model.gasolineras.value.data?.find { it.id == id }
+            if (gas != null && gas.requiere_qr && gas.codigo_qr.isNotBlank()) {
+                opcionesPares.add(Pair(getString(R.string.ver_codigo_qr)) { mostrarDialogoVerQr(id) })
+            }
         }
         opcionesPares.add(Pair(getString(R.string.editar)) { mostrarDialogoEditar(id) })
         if (esActivo) {
@@ -378,6 +387,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
     private fun mostrarDialogoVerQr(id: Int) {
         val gas = model.gasolineras.value.data?.find { it.id == id } ?: return
+        if (gas.codigo_qr.isBlank()) return
         val context = requireContext()
         val layout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -485,7 +495,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     if (cargoEnum != null) {
                         diagBinding.inputCargo.setText(cargoEnum.etiqueta, false)
                     } else {
-                        diagBinding.inputCargo.setText(cond.cargo.orEmpty(), false)
+                        diagBinding.inputCargo.setText(cond.cargo, false)
                     }
                 }
 
@@ -714,6 +724,10 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputDireccion.filters = FiltrosEntrada.limiteYLargo(255, "^[\\p{L}0-9 .,\\-#/()]+$")
                 diagBinding.inputQr.filters = FiltrosEntrada.limiteYLargo(100, "^[a-zA-Z0-9_\\-:.]+$")
 
+                val requiereQrInicial = gas?.requiere_qr ?: true
+                diagBinding.switchRequiereQr.isChecked = requiereQrInicial
+                diagBinding.layoutQr.isVisible = requiereQrInicial
+
                 if (esEdicion && gas != null) {
                     diagBinding.inputNombre.setText(gas.nombre)
                     diagBinding.inputDireccion.setText(gas.direccion)
@@ -723,14 +737,22 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     diagBinding.inputQr.isEnabled = false
                 }
 
+                diagBinding.switchRequiereQr.setOnCheckedChangeListener { _, isChecked ->
+                    diagBinding.layoutQr.isVisible = isChecked
+                    diagBinding.layoutQr.error = null
+                    if (isChecked && diagBinding.inputQr.text.isNullOrEmpty()) {
+                        val nombreStr = diagBinding.inputNombre.text?.toString().orEmpty()
+                        diagBinding.inputQr.setText(generarQrDesdeNombre(nombreStr))
+                    }
+                }
+
                 diagBinding.inputNombre.addTextChangedListener(object : TextWatcher {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         diagBinding.layoutNombre.error = null
-                        if (!esEdicion) {
-                            val nombre = s?.toString()?.trim().orEmpty()
-                            val generatedQr = ("QR-" + nombre.uppercase().replace(Regex("[^A-Z0-9]+"), "_").trim('_')).take(100)
-                            diagBinding.inputQr.setText(generatedQr)
+                        if (!esEdicion && diagBinding.switchRequiereQr.isChecked) {
+                            val nombre = s?.toString().orEmpty()
+                            diagBinding.inputQr.setText(generarQrDesdeNombre(nombre))
                         }
                     }
                     override fun afterTextChanged(s: Editable?) {}
@@ -759,22 +781,31 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         val nombreStr = diagBinding.inputNombre.text?.toString()
                         val dirStr = diagBinding.inputDireccion.text?.toString()
                         val qrStr = diagBinding.inputQr.text?.toString()
+                        val requiereQr = diagBinding.switchRequiereQr.isChecked
 
                         val resNombre = Validadores.nombreGasolinera(nombreStr)
                         val resDireccion = Validadores.direccion(dirStr)
-                        val resQr = Validadores.codigoQrNuevo(qrStr)
 
                         var hasError = false
                         if (!resNombre.esOk) { diagBinding.layoutNombre.error = resNombre.mensajeError(); hasError = true }
                         if (!resDireccion.esOk) { diagBinding.layoutDireccion.error = resDireccion.mensajeError(); hasError = true }
-                        if (!resQr.esOk) { diagBinding.layoutQr.error = resQr.mensajeError(); hasError = true }
+
+                        var resQrValue: String? = null
+                        if (requiereQr) {
+                            val resQr = Validadores.codigoQrNuevo(qrStr)
+                            if (!resQr.esOk) { diagBinding.layoutQr.error = resQr.mensajeError(); hasError = true }
+                            else { resQrValue = resQr.valorOrNull()!! }
+                        }
 
                         if (!hasError) {
-                            val map = mapOf(
+                            val map = mutableMapOf<String, Any?>(
                                 "nombre" to resNombre.valorOrNull()!!,
                                 "direccion" to resDireccion.valorOrNull(),
-                                "codigo_qr" to resQr.valorOrNull()!!
+                                "requiere_qr" to requiereQr
                             )
+                            if (requiereQr && resQrValue != null) {
+                                map["codigo_qr"] = resQrValue
+                            }
                             val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
                             posBtn.isEnabled = false
                             posBtn.text = getString(R.string.guardando)
@@ -789,6 +820,12 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 d.show()
             }
         }
+    }
+
+    private fun generarQrDesdeNombre(nombre: String): String {
+        val limpio = nombre.trim()
+        val transformado = limpio.uppercase().replace(Regex("[^A-Z0-9]+"), "_").trim('_')
+        return ("QR-" + transformado).take(100)
     }
 
     private fun mostrarConductores() {

@@ -52,7 +52,8 @@ data class Gasolinera(
     val nombre: String,
     val direccion: String?,
     val codigo_qr: String,
-    val activo: Boolean
+    val activo: Boolean,
+    val requiere_qr: Boolean = true
 )
 
 // Modelos para solicitudes de combustible
