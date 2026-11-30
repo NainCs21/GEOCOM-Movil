@@ -5,8 +5,10 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.text.Layout
+import com.example.apimovil.data.ApiClient
 import com.example.apimovil.data.models.*
 import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -185,8 +187,7 @@ suspend fun generarReportePdf(
 
                 val rankingList = if (esConductor) {
                     val top = resumen.top_conductores.take(8)
-                    val colores = PaletaGrafica.asignar(top.map { it.id })
-                    top.mapIndexed { i, c -> BarraPdf(c.nombre, c.monto_total, colores[i]) }
+                    top.map { c -> BarraPdf(c.nombre, c.monto_total, PaletaGrafica.colorConductor(c.id)) }
                 } else {
                     resumen.top_gasolineras.take(8).map { BarraPdf(it.nombre, it.monto_total, COLOR_MORADO) }
                 }
@@ -214,9 +215,21 @@ suspend fun generarReportePdf(
             tabla(l, if (esConductor) "Detalle por conductor" else "Detalle por gasolinera", columnas, filasTabla, totales)
         }
 
-        val tipoPrefijo = if (esConductor) "reporte_conductor" else "reporte_gasolinera"
-        val periodoLimpio = if (desde.isNullOrBlank() || hasta.isNullOrBlank()) "todo_el_periodo" else "${desde}_a_$hasta"
-        guardarPdf(context, doc, "reportes", "${tipoPrefijo}_$periodoLimpio.pdf")
+        val fechaStr = if (!desde.isNullOrBlank() && !hasta.isNullOrBlank()) {
+            "${desde}_a_$hasta"
+        } else {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        }
+
+        val nombreArchivo = if (!nombreEntidadFiltro.isNullOrBlank()) {
+            val nombreLimpio = nombreEntidadFiltro.replace(Regex("[^A-Za-z0-9_]"), "_").trim()
+            "reporte_${nombreLimpio}_${fechaStr}.pdf"
+        } else {
+            val tipoPrefijo = if (esConductor) "reporte_conductores" else "reporte_gasolineras"
+            "${tipoPrefijo}_${fechaStr}.pdf"
+        }
+
+        guardarPdf(context, doc, "reportes", nombreArchivo)
     } catch (_: Exception) {
         null
     }
@@ -248,21 +261,23 @@ suspend fun generarReporteDetallePdf(
         lineasEncabezado.add(genStr)
 
         val doc = renderizar(tituloReal, NOTA_PIE) { l ->
+            val conductorIdInt = if (tipo == "conductor") entidadIdOrNombre.toIntOrNull() else null
+            val conductorColor = if (conductorIdInt != null) PaletaGrafica.colorConductor(conductorIdInt) else null
+
             encabezado(l, tituloReal, lineasEncabezado)
             indicadores(l, resumen)
-            graficoVertical(l, "Gasto por mes", porMes.map { BarraPdf(formatearMes(it.mes), it.monto_total) })
+            graficoVertical(l, "Gasto por mes", porMes.map { BarraPdf(formatearMes(it.mes), it.monto_total, conductorColor ?: COLOR_MORADO) })
             graficoHorizontal(l, "Gasto por combustible", porCombustible.map {
                 val tipoComb = if (it.tipo_combustible.lowercase().contains("gas")) "Gasolina" else "Diésel"
-                BarraPdf(tipoComb, it.monto_total)
+                BarraPdf(tipoComb, it.monto_total, conductorColor ?: COLOR_MORADO)
             })
 
             val rankingTitle = if (tipo == "conductor") "Gasolineras donde cargó" else "Conductores que la usan"
             val rankingBarras = if (tipo == "conductor") {
-                ranking.take(8).map { BarraPdf(it.nombre, it.monto_total, COLOR_MORADO) }
+                ranking.take(8).map { BarraPdf(it.nombre, it.monto_total, conductorColor ?: COLOR_MORADO) }
             } else {
                 val top = ranking.take(8)
-                val colores = PaletaGrafica.asignar(top.map { it.id })
-                top.mapIndexed { i, r -> BarraPdf(r.nombre, r.monto_total, colores[i]) }
+                top.map { r -> BarraPdf(r.nombre, r.monto_total, PaletaGrafica.colorConductor(r.id)) }
             }
             graficoHorizontal(l, rankingTitle, rankingBarras)
 
@@ -311,9 +326,68 @@ suspend fun generarReporteDetallePdf(
             tabla(l, "Órdenes del periodo", columnasOrd, filasOrd, totalesOrd)
         }
 
-        val entidadLimpia = entidadIdOrNombre.replace(Regex("[^A-Za-z0-9]"), "_")
-        val fileName = "reporte_${tipo}_${entidadLimpia}_${System.currentTimeMillis()}.pdf"
-        guardarPdf(context, doc, "reportes", fileName)
+        val fechaStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val nombreLimpio = nombre.replace(Regex("[^A-Za-z0-9_]"), "_").trim()
+        val nombreArchivo = "reporte_${nombreLimpio}_${fechaStr}.pdf"
+        guardarPdf(context, doc, "reportes", nombreArchivo)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+suspend fun generarReporteExcel(
+    context: Context,
+    tipo: String,
+    id: Int? = null,
+    desde: String? = null,
+    hasta: String? = null,
+    conductorId: Int? = null,
+    gasolineraId: Int? = null,
+    nombreEntidad: String? = null
+): File? = withContext(Dispatchers.IO) {
+    try {
+        val dir = File(context.cacheDir, "reportes")
+        if (!dir.exists()) dir.mkdirs()
+
+        dir.listFiles()?.forEach { file ->
+            if (file.name.endsWith(".xlsx", ignoreCase = true)) {
+                file.delete()
+            }
+        }
+
+        val responseBody = ApiClient.apiReportes.exportarReporte(
+            tipo = tipo,
+            id = id,
+            desde = desde,
+            hasta = hasta,
+            conductorId = conductorId,
+            gasolineraId = gasolineraId
+        )
+
+        val fechaStr = if (!desde.isNullOrBlank() && !hasta.isNullOrBlank()) {
+            "${desde}_a_$hasta"
+        } else {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        }
+
+        val nombreArchivo = if (!nombreEntidad.isNullOrBlank()) {
+            val nombreLimpio = nombreEntidad.replace(Regex("[^A-Za-z0-9_]"), "_").trim()
+            "reporte_${nombreLimpio}_${fechaStr}.xlsx"
+        } else if (tipo == "conductor" && id != null) {
+            "reporte_conductor_${id}_${fechaStr}.xlsx"
+        } else {
+            "reporte_${tipo}_${fechaStr}.xlsx"
+        }
+
+        val file = File(dir, nombreArchivo)
+
+        responseBody.byteStream().use { inputStream ->
+            FileOutputStream(file).use { outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+        }
+
+        file
     } catch (_: Exception) {
         null
     }

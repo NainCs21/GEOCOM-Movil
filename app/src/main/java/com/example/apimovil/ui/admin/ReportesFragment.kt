@@ -1,9 +1,11 @@
 package com.example.apimovil.ui.admin
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -51,6 +53,8 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
 
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
         binding.btnPeriodo.text = model.periodoSeleccionadoEtiqueta
+
+        binding.toggleReporte.check(if (model.reportePorConductor) R.id.btnPorConductor else R.id.btnPorGasolinera)
         actualizarBotonFiltroEntidad()
 
         binding.btnPeriodo.setOnClickListener {
@@ -64,7 +68,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         }
 
         binding.btnFiltroEntidad.setOnClickListener {
-            val porConductor = binding.toggleReporte.checkedButtonId == R.id.btnPorConductor
+            val porConductor = model.reportePorConductor
             if (porConductor) {
                 val lista = model.conductoresSinFiltro.value.sortedBy { it.nombre_conductor }
                 val nombres = mutableListOf(getString(R.string.todos_los_conductores))
@@ -113,7 +117,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         }
 
         binding.btnExportarPdf.setOnClickListener {
-            val esConductor = binding.toggleReporte.checkedButtonId == R.id.btnPorConductor
+            val esConductor = model.reportePorConductor
             val titulo = if (esConductor) getString(R.string.reporte_consumo_conductor) else getString(R.string.reporte_consumo_gasolinera)
             val columnaEntidad = if (esConductor) "Conductor" else "Gasolinera"
             val textoPeriodo = if (model.desdePeriodo.isNullOrBlank() || model.hastaPeriodo.isNullOrBlank()) {
@@ -134,25 +138,29 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
             val montoTotal = filas.sumOf { it.montoTotal }
             val nombreGenerador = SessionManager.nombre
 
-            viewLifecycleOwner.lifecycleScope.launch {
-                val pdfFile = generarReportePdf(
-                    context = requireContext(),
-                    tituloReporte = titulo,
-                    textoPeriodo = textoPeriodo,
-                    nombreGenerador = nombreGenerador,
-                    nombreColumnaEntidad = columnaEntidad,
-                    filas = filas,
-                    totalOrdenes = totalOrdenes,
-                    montoTotalGeneral = montoTotal,
-                    esConductor = esConductor,
-                    desde = model.desdePeriodo,
-                    hasta = model.hastaPeriodo,
-                    resumen = model.reporteResumen.value.data,
-                    nombreEntidadFiltro = if (esConductor) model.conductorFiltroNombre else model.gasolineraFiltroNombre
-                )
+            binding.btnExportarPdf.isEnabled = false
+            binding.btnExportarExcel.isEnabled = false
+            binding.progress.isVisible = true
 
-                if (pdfFile != null && pdfFile.exists()) {
-                    try {
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val pdfFile = generarReportePdf(
+                        context = requireContext(),
+                        tituloReporte = titulo,
+                        textoPeriodo = textoPeriodo,
+                        nombreGenerador = nombreGenerador,
+                        nombreColumnaEntidad = columnaEntidad,
+                        filas = filas,
+                        totalOrdenes = totalOrdenes,
+                        montoTotalGeneral = montoTotal,
+                        esConductor = esConductor,
+                        desde = model.desdePeriodo,
+                        hasta = model.hastaPeriodo,
+                        resumen = model.reporteResumen.value.data,
+                        nombreEntidadFiltro = if (esConductor) model.conductorFiltroNombre else model.gasolineraFiltroNombre
+                    )
+
+                    if (pdfFile != null && pdfFile.exists()) {
                         val uri = FileProvider.getUriForFile(
                             requireContext(),
                             "${requireContext().packageName}.fileprovider",
@@ -164,27 +172,82 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         startActivity(Intent.createChooser(intent, "Compartir reporte"))
-                    } catch (_: Exception) {
+                    } else {
                         Toast.makeText(requireContext(), "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
                     }
-                } else {
-                    Toast.makeText(requireContext(), "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
+                } finally {
+                    binding.progress.isVisible = false
+                    val dataNotEmpty = if (esConductor) model.reporteConductor.value.data.orEmpty().isNotEmpty() else model.reporteGasolinera.value.data.orEmpty().isNotEmpty()
+                    binding.btnExportarPdf.isEnabled = dataNotEmpty
+                    binding.btnExportarExcel.isEnabled = dataNotEmpty
                 }
             }
         }
 
-        binding.toggleReporte.check(R.id.btnPorConductor)
+        binding.btnExportarExcel.setOnClickListener {
+            val esConductor = model.reportePorConductor
+            val condFiltro = if (esConductor) model.conductorFiltroId else null
+            val gasFiltro = if (!esConductor) model.gasolineraFiltroId else null
+            val nombreEntidadFiltro = if (esConductor) model.conductorFiltroNombre else model.gasolineraFiltroNombre
+
+            val dataNotEmpty = if (esConductor) model.reporteConductor.value.data.orEmpty().isNotEmpty() else model.reporteGasolinera.value.data.orEmpty().isNotEmpty()
+            if (!dataNotEmpty) return@setOnClickListener
+
+            binding.btnExportarPdf.isEnabled = false
+            binding.btnExportarExcel.isEnabled = false
+            binding.progress.isVisible = true
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val file = generarReporteExcel(
+                        context = requireContext(),
+                        tipo = "resumen",
+                        desde = model.desdePeriodo,
+                        hasta = model.hastaPeriodo,
+                        conductorId = condFiltro,
+                        gasolineraId = gasFiltro,
+                        nombreEntidad = nombreEntidadFiltro
+                    )
+                    if (file != null && file.exists()) {
+                        val uri = FileProvider.getUriForFile(
+                            requireContext(),
+                            "${requireContext().packageName}.fileprovider",
+                            file
+                        )
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(intent, "Compartir reporte"))
+                    } else {
+                        Toast.makeText(requireContext(), getString(R.string.no_se_pudo_generar_excel), Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
+                } finally {
+                    binding.progress.isVisible = false
+                    binding.btnExportarPdf.isEnabled = dataNotEmpty
+                    binding.btnExportarExcel.isEnabled = dataNotEmpty
+                }
+            }
+        }
+
         model.cargarListasSinFiltro(model.desdePeriodo, model.hastaPeriodo)
         cargarReporteActual(model.desdePeriodo, model.hastaPeriodo)
         cargarResumenActual(model.desdePeriodo, model.hastaPeriodo)
 
         binding.btnPorConductor.setOnClickListener {
+            model.reportePorConductor = true
             binding.toggleReporte.check(R.id.btnPorConductor)
             actualizarBotonFiltroEntidad()
             cargarReporteActual(model.desdePeriodo, model.hastaPeriodo)
             cargarResumenActual(model.desdePeriodo, model.hastaPeriodo)
         }
         binding.btnPorGasolinera.setOnClickListener {
+            model.reportePorConductor = false
             binding.toggleReporte.check(R.id.btnPorGasolinera)
             actualizarBotonFiltroEntidad()
             cargarReporteActual(model.desdePeriodo, model.hastaPeriodo)
@@ -194,11 +257,13 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.reporteConductor.collect { estado ->
-                    if (binding.toggleReporte.checkedButtonId == R.id.btnPorConductor) {
+                    if (model.reportePorConductor) {
                         binding.progress.isVisible = estado.loading
                         val data = estado.data.orEmpty()
                         binding.textSinResultados.isVisible = (!estado.loading && estado.error == null && data.isEmpty())
-                        binding.btnExportarPdf.isEnabled = !estado.loading && data.isNotEmpty()
+                        val tieneDatos = !estado.loading && data.isNotEmpty()
+                        binding.btnExportarPdf.isEnabled = tieneDatos
+                        binding.btnExportarExcel.isEnabled = tieneDatos
 
                         binding.textTituloReporte.text = getString(R.string.reporte_consumo_conductor)
                         binding.textSubtituloPeriodo.text = if (model.desdePeriodo.isNullOrBlank() || model.hastaPeriodo.isNullOrBlank()) {
@@ -217,20 +282,19 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             FilaDoble(
                                 id = it.conductor_id,
                                 titulo = it.nombre_conductor,
-                                subtitulo = "${it.cantidad_ordenes} órdenes · L $montoFmt"
+                                subtitulo = "${it.cantidad_ordenes} órdenes · L $montoFmt",
+                                tintColor = PaletaGrafica.colorConductor(it.conductor_id)
                             )
                         }
                         binding.recycler.adapter = FilaDobleAdapter(items) { id, _ ->
-                            val rep = data.find { it.conductor_id == id }
-                            if (rep != null) {
-                                model.conductorFiltroId = rep.conductor_id
-                                model.conductorFiltroNombre = rep.nombre_conductor
-                                val bundle = Bundle().apply {
-                                    putString("tipo", "conductor")
-                                    putInt("entidadId", rep.conductor_id)
-                                }
-                                findNavController().navigate(R.id.action_reportes_to_detalle, bundle)
+                            val bundle = Bundle().apply {
+                                putString("tipo", "conductor")
+                                putInt("entidadId", id)
+                                putString("desde", model.desdePeriodo)
+                                putString("hasta", model.hastaPeriodo)
+                                putString("etiqueta", model.periodoSeleccionadoEtiqueta)
                             }
+                            findNavController().navigate(R.id.action_reportes_to_detalle, bundle)
                         }
                     }
                 }
@@ -240,11 +304,13 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.reporteGasolinera.collect { estado ->
-                    if (binding.toggleReporte.checkedButtonId == R.id.btnPorGasolinera) {
+                    if (!model.reportePorConductor) {
                         binding.progress.isVisible = estado.loading
                         val data = estado.data.orEmpty()
                         binding.textSinResultados.isVisible = (!estado.loading && estado.error == null && data.isEmpty())
-                        binding.btnExportarPdf.isEnabled = !estado.loading && data.isNotEmpty()
+                        val tieneDatos = !estado.loading && data.isNotEmpty()
+                        binding.btnExportarPdf.isEnabled = tieneDatos
+                        binding.btnExportarExcel.isEnabled = tieneDatos
 
                         binding.textTituloReporte.text = getString(R.string.reporte_consumo_gasolinera)
                         binding.textSubtituloPeriodo.text = if (model.desdePeriodo.isNullOrBlank() || model.hastaPeriodo.isNullOrBlank()) {
@@ -267,16 +333,14 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             )
                         }
                         binding.recycler.adapter = FilaDobleAdapter(items) { id, _ ->
-                            val rep = data.find { it.gasolinera_id == id }
-                            if (rep != null) {
-                                model.gasolineraFiltroId = rep.gasolinera_id
-                                model.gasolineraFiltroNombre = rep.nombre_gasolinera
-                                val bundle = Bundle().apply {
-                                    putString("tipo", "gasolinera")
-                                    putInt("entidadId", rep.gasolinera_id)
-                                }
-                                findNavController().navigate(R.id.action_reportes_to_detalle, bundle)
+                            val bundle = Bundle().apply {
+                                putString("tipo", "gasolinera")
+                                putInt("entidadId", id)
+                                putString("desde", model.desdePeriodo)
+                                putString("hasta", model.hastaPeriodo)
+                                putString("etiqueta", model.periodoSeleccionadoEtiqueta)
                             }
+                            findNavController().navigate(R.id.action_reportes_to_detalle, bundle)
                         }
                     }
                 }
@@ -304,7 +368,17 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             binding.textGalonesYPromedio.isVisible = false
                         }
 
-                        binding.chartMesesGeneral.setDatos(resp.por_mes.map { BarChartView.Barra(formatearMes(it.mes), it.monto_total) })
+                        val porConductor = model.reportePorConductor
+                        val colorFiltro = if (porConductor && model.conductorFiltroId != null) {
+                            PaletaGrafica.colorConductor(model.conductorFiltroId!!)
+                        } else {
+                            null
+                        }
+
+                        binding.chartMesesGeneral.setDatos(resp.por_mes.map {
+                            BarChartView.Barra(formatearMes(it.mes), it.monto_total, colorFiltro)
+                        })
+
                         val totalGalonesMes = resp.por_mes.sumOf { it.galones_total }
                         if (totalGalonesMes > 0) {
                             binding.textEquivaleGalonesGeneral.isVisible = true
@@ -313,17 +387,20 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             binding.textEquivaleGalonesGeneral.isVisible = false
                         }
 
-                        val porConductor = binding.toggleReporte.checkedButtonId == R.id.btnPorConductor
                         if (porConductor) {
                             binding.textTituloRankingGeneral.text = getString(R.string.top_conductores_por_gasto)
                             binding.chartRankingGeneral.horizontal = true
                             val top = resp.top_conductores.take(8)
-                            val colores = PaletaGrafica.asignar(top.map { it.id })
-                            binding.chartRankingGeneral.setDatos(top.mapIndexed { i, c -> BarChartView.Barra(c.nombre, c.monto_total, colores[i]) })
+                            binding.chartRankingGeneral.setDatos(top.map { c ->
+                                val colorB = colorFiltro ?: PaletaGrafica.colorConductor(c.id)
+                                BarChartView.Barra(c.nombre, c.monto_total, colorB)
+                            })
                         } else {
                             binding.textTituloRankingGeneral.text = getString(R.string.top_gasolineras_por_gasto)
                             binding.chartRankingGeneral.horizontal = true
-                            binding.chartRankingGeneral.setDatos(resp.top_gasolineras.take(8).map { BarChartView.Barra(it.nombre, it.monto_total) })
+                            binding.chartRankingGeneral.setDatos(resp.top_gasolineras.take(8).map {
+                                BarChartView.Barra(it.nombre, it.monto_total, null)
+                            })
                         }
                     }
                 }
@@ -332,16 +409,27 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
     }
 
     private fun actualizarBotonFiltroEntidad() {
-        val porConductor = binding.toggleReporte.checkedButtonId == R.id.btnPorConductor
+        val porConductor = model.reportePorConductor
         if (porConductor) {
             binding.btnFiltroEntidad.text = model.conductorFiltroNombre ?: getString(R.string.todos_los_conductores)
+            val colorC = model.conductorFiltroId?.let { PaletaGrafica.colorConductor(it) }
+            if (colorC != null) {
+                binding.btnFiltroEntidad.strokeColor = ColorStateList.valueOf(colorC)
+            } else {
+                binding.btnFiltroEntidad.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.borde))
+            }
         } else {
             binding.btnFiltroEntidad.text = model.gasolineraFiltroNombre ?: getString(R.string.todas_las_gasolineras)
+            if (model.gasolineraFiltroId != null) {
+                binding.btnFiltroEntidad.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.marca))
+            } else {
+                binding.btnFiltroEntidad.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.borde))
+            }
         }
     }
 
     private fun cargarReporteActual(desde: String?, hasta: String?) {
-        if (binding.toggleReporte.checkedButtonId == R.id.btnPorConductor) {
+        if (model.reportePorConductor) {
             model.cargarReportePorConductor(desde, hasta)
         } else {
             model.cargarReportePorGasolinera(desde, hasta)
@@ -349,7 +437,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
     }
 
     private fun cargarResumenActual(desde: String?, hasta: String?) {
-        val porConductor = binding.toggleReporte.checkedButtonId == R.id.btnPorConductor
+        val porConductor = model.reportePorConductor
         model.cargarReporteResumen(desde, hasta, porConductor)
     }
 

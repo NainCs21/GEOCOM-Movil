@@ -362,4 +362,7 @@
     <string name="tus_ordenes_pendientes">Tus órdenes pendientes</string>
     <string name="subtitulo_ordenes_pendientes">Toca una orden para ver sus detalles y escanear el QR</string>
     <string name="logo_geocom_desc">Logo GEOCOM</string>
+    <string name="exportar_excel">EXPORTAR EXCEL</string>
+    <string name="exportar_excel_icon_desc">Exportar a Excel</string>
+    <string name="no_se_pudo_generar_excel">No se pudo generar el Excel</string>
 </resources>

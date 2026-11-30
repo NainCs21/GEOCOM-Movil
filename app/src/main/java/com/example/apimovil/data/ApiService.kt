@@ -155,6 +155,17 @@ interface ApiService {
         @Path("id") id: Int, @Query("desde") desde: String?, @Query("hasta") hasta: String?
     ): ReporteGasolineraDetalleResp
 
+    @Streaming
+    @GET("reportes/exportar")
+    suspend fun exportarReporte(
+        @Query("tipo") tipo: String,
+        @Query("id") id: Int? = null,
+        @Query("desde") desde: String? = null,
+        @Query("hasta") hasta: String? = null,
+        @Query("conductor_id") conductorId: Int? = null,
+        @Query("gasolinera_id") gasolineraId: Int? = null,
+    ): okhttp3.ResponseBody
+
     @GET("combustibles")
     suspend fun preciosCombustible(@Query("ciudad") ciudad: String? = "san_pedro_sula"): List<PrecioCombustible>
 

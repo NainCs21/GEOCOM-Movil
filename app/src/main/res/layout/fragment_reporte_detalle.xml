@@ -32,6 +32,14 @@
                     android:src="@drawable/ic_back"
                     app:tint="@color/blanco" />
 
+                <View
+                    android:id="@+id/indicadorColorConductor"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_badge_abierta"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -544,15 +552,39 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/blanco"
+        android:orientation="horizontal"
         android:padding="16dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnExportarPdf"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
             android:text="@string/exportar_pdf"
             app:backgroundTint="@color/marca"
-            app:cornerRadius="12dp" />
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_print"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="20dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExportarExcel"
+            style="@style/Widget.App.Button.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:text="@string/exportar_excel"
+            android:textColor="@color/marca"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_excel"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="20dp"
+            app:iconTint="@color/marca"
+            app:strokeColor="@color/marca" />
     </LinearLayout>
 
     <include

@@ -92,6 +92,20 @@
         <argument
             android:name="entidadId"
             app:argType="integer" />
+        <argument
+            android:name="desde"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="hasta"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="etiqueta"
+            app:argType="string"
+            android:defaultValue="Este mes" />
     </fragment>
 
     <fragment

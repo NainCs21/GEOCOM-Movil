@@ -1,6 +1,7 @@
 package com.example.apimovil.ui.admin
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
@@ -47,6 +48,16 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         tipo = arguments?.getString("tipo") ?: "conductor"
         entidadId = arguments?.getInt("entidadId") ?: -1
 
+        val desdeArg = arguments?.getString("desde")
+        val hastaArg = arguments?.getString("hasta")
+        val etiquetaArg = arguments?.getString("etiqueta") ?: "Este mes"
+
+        if (savedInstanceState == null) {
+            model.periodoSeleccionadoEtiqueta = etiquetaArg
+            model.desdePeriodo = if (!desdeArg.isNullOrBlank()) desdeArg else obtenerInicioMesString()
+            model.hastaPeriodo = if (!hastaArg.isNullOrBlank()) hastaArg else obtenerFechaActualString()
+        }
+
         val bottomNav = binding.root.findViewById<BottomNavigationView>(R.id.incluirNavInferior)
             ?: binding.root.findViewById<BottomNavigationView>(R.id.bottomNavAdmin)
         if (SessionManager.esAdmin) {
@@ -85,44 +96,48 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
             val respC = model.detalleConductor.value.data
             val respG = model.detalleGasolinera.value.data
 
-            viewLifecycleOwner.lifecycleScope.launch {
-                val pdfFile = if (tipo == "conductor" && respC != null) {
-                    generarReporteDetallePdf(
-                        context = requireContext(),
-                        tipo = "conductor",
-                        nombre = respC.conductor.nombre,
-                        subtitulo = formatoCargo(respC.conductor.cargo),
-                        textoPeriodo = model.periodoSeleccionadoEtiqueta,
-                        nombreGenerador = SessionManager.nombre,
-                        resumen = respC.resumen,
-                        porMes = respC.por_mes,
-                        porCombustible = respC.por_combustible,
-                        ranking = respC.por_gasolinera,
-                        porVehiculo = respC.por_vehiculo,
-                        ordenes = respC.ordenes,
-                        entidadIdOrNombre = respC.conductor.id.toString()
-                    )
-                } else if (tipo == "gasolinera" && respG != null) {
-                    generarReporteDetallePdf(
-                        context = requireContext(),
-                        tipo = "gasolinera",
-                        nombre = respG.gasolinera.nombre,
-                        subtitulo = respG.gasolinera.direccion,
-                        textoPeriodo = model.periodoSeleccionadoEtiqueta,
-                        nombreGenerador = SessionManager.nombre,
-                        resumen = respG.resumen,
-                        porMes = respG.por_mes,
-                        porCombustible = respG.por_combustible,
-                        ranking = respG.por_conductor,
-                        ordenes = respG.ordenes,
-                        entidadIdOrNombre = respG.gasolinera.id.toString()
-                    )
-                } else {
-                    null
-                }
+            binding.btnExportarPdf.isEnabled = false
+            binding.btnExportarExcel.isEnabled = false
+            binding.progress.isVisible = true
 
-                if (pdfFile != null && pdfFile.exists()) {
-                    try {
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val pdfFile = if (tipo == "conductor" && respC != null) {
+                        generarReporteDetallePdf(
+                            context = requireContext(),
+                            tipo = "conductor",
+                            nombre = respC.conductor.nombre,
+                            subtitulo = formatoCargo(respC.conductor.cargo),
+                            textoPeriodo = model.periodoSeleccionadoEtiqueta,
+                            nombreGenerador = SessionManager.nombre,
+                            resumen = respC.resumen,
+                            porMes = respC.por_mes,
+                            porCombustible = respC.por_combustible,
+                            ranking = respC.por_gasolinera,
+                            porVehiculo = respC.por_vehiculo,
+                            ordenes = respC.ordenes,
+                            entidadIdOrNombre = respC.conductor.id.toString()
+                        )
+                    } else if (tipo == "gasolinera" && respG != null) {
+                        generarReporteDetallePdf(
+                            context = requireContext(),
+                            tipo = "gasolinera",
+                            nombre = respG.gasolinera.nombre,
+                            subtitulo = respG.gasolinera.direccion,
+                            textoPeriodo = model.periodoSeleccionadoEtiqueta,
+                            nombreGenerador = SessionManager.nombre,
+                            resumen = respG.resumen,
+                            porMes = respG.por_mes,
+                            porCombustible = respG.por_combustible,
+                            ranking = respG.por_conductor,
+                            ordenes = respG.ordenes,
+                            entidadIdOrNombre = respG.gasolinera.id.toString()
+                        )
+                    } else {
+                        null
+                    }
+
+                    if (pdfFile != null && pdfFile.exists()) {
                         val uri = FileProvider.getUriForFile(
                             requireContext(),
                             "${requireContext().packageName}.fileprovider",
@@ -134,11 +149,63 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                         startActivity(Intent.createChooser(intent, "Compartir reporte"))
-                    } catch (_: Exception) {
+                    } else {
                         Toast.makeText(requireContext(), "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
                     }
-                } else {
-                    Toast.makeText(requireContext(), "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
+                } finally {
+                    binding.progress.isVisible = false
+                    val sinDatos = if (tipo == "conductor") (respC?.resumen?.cantidad_ordenes == 0) else (respG?.resumen?.cantidad_ordenes == 0)
+                    binding.btnExportarPdf.isEnabled = !sinDatos
+                    binding.btnExportarExcel.isEnabled = !sinDatos
+                }
+            }
+        }
+
+        binding.btnExportarExcel.setOnClickListener {
+            val respC = model.detalleConductor.value.data
+            val respG = model.detalleGasolinera.value.data
+            val sinDatos = if (tipo == "conductor") (respC?.resumen?.cantidad_ordenes == 0) else (respG?.resumen?.cantidad_ordenes == 0)
+
+            if (sinDatos) return@setOnClickListener
+
+            binding.btnExportarPdf.isEnabled = false
+            binding.btnExportarExcel.isEnabled = false
+            binding.progress.isVisible = true
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    val nombreEntidadDetalle = if (tipo == "conductor") respC?.conductor?.nombre else respG?.gasolinera?.nombre
+                    val file = generarReporteExcel(
+                        context = requireContext(),
+                        tipo = tipo,
+                        id = entidadId,
+                        desde = model.desdePeriodo,
+                        hasta = model.hastaPeriodo,
+                        nombreEntidad = nombreEntidadDetalle
+                    )
+                    if (file != null && file.exists()) {
+                        val uri = FileProvider.getUriForFile(
+                            requireContext(),
+                            "${requireContext().packageName}.fileprovider",
+                            file
+                        )
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(intent, "Compartir reporte"))
+                    } else {
+                        Toast.makeText(requireContext(), getString(R.string.no_se_pudo_generar_excel), Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
+                } finally {
+                    binding.progress.isVisible = false
+                    binding.btnExportarPdf.isEnabled = !sinDatos
+                    binding.btnExportarExcel.isEnabled = !sinDatos
                 }
             }
         }
@@ -190,10 +257,15 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         binding.textSubtitulo.text = formatoCargo(resp.conductor.cargo)
         binding.textInactivo.isVisible = !resp.conductor.activo
 
+        val colorC = PaletaGrafica.colorConductor(resp.conductor.id)
+        binding.indicadorColorConductor.isVisible = true
+        binding.indicadorColorConductor.backgroundTintList = ColorStateList.valueOf(colorC)
+
         val sinDatos = resp.resumen.cantidad_ordenes == 0
         binding.layoutContenidoDatos.isVisible = !sinDatos
         binding.textSinDatos.isVisible = sinDatos
         binding.btnExportarPdf.isEnabled = !sinDatos
+        binding.btnExportarExcel.isEnabled = !sinDatos
 
         binding.textGastoTotal.text = String.format(Locale.US, "L %,.2f", resp.resumen.monto_total)
         binding.textCantidadOrdenes.text = resp.resumen.cantidad_ordenes.toString()
@@ -204,16 +276,16 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         pintarCombustible(resp.resumen, resp.por_mes)
 
         // Graficas
-        binding.chartMeses.setDatos(resp.por_mes.map { BarChartView.Barra(formatearMes(it.mes), it.monto_total) })
+        binding.chartMeses.setDatos(resp.por_mes.map { BarChartView.Barra(formatearMes(it.mes), it.monto_total, colorC) })
         binding.chartCombustible.horizontal = true
         binding.chartCombustible.setDatos(resp.por_combustible.map {
             val tipoComb = if (it.tipo_combustible.lowercase().contains("gas")) "Gasolina" else "Diésel"
-            BarChartView.Barra(tipoComb, it.monto_total)
+            BarChartView.Barra(tipoComb, it.monto_total, colorC)
         })
 
         binding.textTituloRanking.text = getString(R.string.gasolineras_donde_cargo)
         binding.chartRanking.horizontal = true
-        binding.chartRanking.setDatos(resp.por_gasolinera.map { BarChartView.Barra(it.nombre, it.monto_total) })
+        binding.chartRanking.setDatos(resp.por_gasolinera.map { BarChartView.Barra(it.nombre, it.monto_total, colorC) })
 
         val vehiculos = resp.por_vehiculo
         binding.cardVehiculos.isVisible = vehiculos.isNotEmpty()
@@ -252,10 +324,13 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         binding.textSubtitulo.text = resp.gasolinera.direccion ?: "—"
         binding.textInactivo.isVisible = !resp.gasolinera.activo
 
+        binding.indicadorColorConductor.isVisible = false
+
         val sinDatos = resp.resumen.cantidad_ordenes == 0
         binding.layoutContenidoDatos.isVisible = !sinDatos
         binding.textSinDatos.isVisible = sinDatos
         binding.btnExportarPdf.isEnabled = !sinDatos
+        binding.btnExportarExcel.isEnabled = !sinDatos
 
         binding.textGastoTotal.text = String.format(Locale.US, "L %,.2f", resp.resumen.monto_total)
         binding.textCantidadOrdenes.text = resp.resumen.cantidad_ordenes.toString()
@@ -275,8 +350,7 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
 
         binding.textTituloRanking.text = getString(R.string.conductores_que_la_usan)
         binding.chartRanking.horizontal = true
-        val colores = PaletaGrafica.asignar(resp.por_conductor.map { it.id })
-        binding.chartRanking.setDatos(resp.por_conductor.mapIndexed { i, c -> BarChartView.Barra(c.nombre, c.monto_total, colores[i]) })
+        binding.chartRanking.setDatos(resp.por_conductor.map { c -> BarChartView.Barra(c.nombre, c.monto_total, PaletaGrafica.colorConductor(c.id)) })
 
         binding.cardVehiculos.isVisible = false
 

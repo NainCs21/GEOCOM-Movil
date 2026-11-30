@@ -238,6 +238,7 @@ class AdminViewModel : ViewModel() {
     }
 
     // Reportes de consumo
+    var reportePorConductor: Boolean = true
     var periodoSeleccionadoEtiqueta: String = "Este mes"
     var desdePeriodo: String? = obtenerInicioMesString()
     var hastaPeriodo: String? = obtenerFechaActualString()
@@ -268,29 +269,37 @@ class AdminViewModel : ViewModel() {
     private val _gasolinerasSinFiltro = MutableStateFlow<List<ReporteGasolinera>>(emptyList())
     val gasolinerasSinFiltro = _gasolinerasSinFiltro.asStateFlow()
 
+    private fun resolverFechas(desde: String?, hasta: String?): Pair<String, String> {
+        val d = if (!desde.isNullOrBlank()) desde else (desdePeriodo?.takeIf { it.isNotBlank() } ?: obtenerInicioMesString())
+        val h = if (!hasta.isNullOrBlank()) hasta else (hastaPeriodo?.takeIf { it.isNotBlank() } ?: obtenerFechaActualString())
+        desdePeriodo = d
+        hastaPeriodo = h
+        return Pair(d, h)
+    }
+
     fun cargarListasSinFiltro(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
+        val (d, h) = resolverFechas(desde, hasta)
         viewModelScope.launch {
             try {
-                _conductoresSinFiltro.value = ApiClient.api.reportePorConductor(desde, hasta, null)
+                _conductoresSinFiltro.value = ApiClient.api.reportePorConductor(d, h, null)
             } catch (_: Exception) {}
             try {
-                _gasolinerasSinFiltro.value = ApiClient.api.reportePorGasolinera(desde, hasta, null)
+                _gasolinerasSinFiltro.value = ApiClient.api.reportePorGasolinera(d, h, null)
             } catch (_: Exception) {}
         }
     }
 
     fun cargarReportePorConductor(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
-        desdePeriodo = desde
-        hastaPeriodo = hasta
+        val (d, h) = resolverFechas(desde, hasta)
         viewModelScope.launch {
             _reporteConductor.value = UiState(loading = true)
             try {
-                val lista = ApiClient.api.reportePorConductor(desde, hasta, conductorFiltroId)
+                val lista = ApiClient.api.reportePorConductor(d, h, conductorFiltroId)
                 _reporteConductor.value = UiState(data = lista)
                 if (conductorFiltroId == null) {
                     _conductoresSinFiltro.value = lista
                 } else if (_conductoresSinFiltro.value.isEmpty()) {
-                    _conductoresSinFiltro.value = ApiClient.api.reportePorConductor(desde, hasta, null)
+                    _conductoresSinFiltro.value = ApiClient.api.reportePorConductor(d, h, null)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -301,17 +310,16 @@ class AdminViewModel : ViewModel() {
     }
 
     fun cargarReportePorGasolinera(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
-        desdePeriodo = desde
-        hastaPeriodo = hasta
+        val (d, h) = resolverFechas(desde, hasta)
         viewModelScope.launch {
             _reporteGasolinera.value = UiState(loading = true)
             try {
-                val lista = ApiClient.api.reportePorGasolinera(desde, hasta, gasolineraFiltroId)
+                val lista = ApiClient.api.reportePorGasolinera(d, h, gasolineraFiltroId)
                 _reporteGasolinera.value = UiState(data = lista)
                 if (gasolineraFiltroId == null) {
                     _gasolinerasSinFiltro.value = lista
                 } else if (_gasolinerasSinFiltro.value.isEmpty()) {
-                    _gasolinerasSinFiltro.value = ApiClient.api.reportePorGasolinera(desde, hasta, null)
+                    _gasolinerasSinFiltro.value = ApiClient.api.reportePorGasolinera(d, h, null)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -322,15 +330,14 @@ class AdminViewModel : ViewModel() {
     }
 
     fun cargarReporteResumen(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo, porConductor: Boolean) {
-        desdePeriodo = desde
-        hastaPeriodo = hasta
+        val (d, h) = resolverFechas(desde, hasta)
         viewModelScope.launch {
             _reporteResumen.value = UiState(loading = true)
             try {
                 _reporteResumen.value = UiState(
                     data = ApiClient.api.reporteResumen(
-                        desde = desde,
-                        hasta = hasta,
+                        desde = d,
+                        hasta = h,
                         conductorId = if (porConductor) conductorFiltroId else null,
                         gasolineraId = if (!porConductor) gasolineraFiltroId else null
                     )
@@ -344,12 +351,11 @@ class AdminViewModel : ViewModel() {
     }
 
     fun cargarDetalleConductor(id: Int, desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
-        desdePeriodo = desde
-        hastaPeriodo = hasta
+        val (d, h) = resolverFechas(desde, hasta)
         viewModelScope.launch {
             _detalleConductor.value = UiState(loading = true)
             try {
-                _detalleConductor.value = UiState(data = ApiClient.api.reporteDetalleConductor(id, desde, hasta))
+                _detalleConductor.value = UiState(data = ApiClient.api.reporteDetalleConductor(id, d, h))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -359,12 +365,11 @@ class AdminViewModel : ViewModel() {
     }
 
     fun cargarDetalleGasolinera(id: Int, desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
-        desdePeriodo = desde
-        hastaPeriodo = hasta
+        val (d, h) = resolverFechas(desde, hasta)
         viewModelScope.launch {
             _detalleGasolinera.value = UiState(loading = true)
             try {
-                _detalleGasolinera.value = UiState(data = ApiClient.api.reporteDetalleGasolinera(id, desde, hasta))
+                _detalleGasolinera.value = UiState(data = ApiClient.api.reporteDetalleGasolinera(id, d, h))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

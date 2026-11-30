@@ -14,7 +14,8 @@ data class FilaDoble(
     val titulo: String,
     val subtitulo: String,
     val iconRes: Int = R.drawable.ic_nav_catalogos,
-    val tintRes: Int? = null
+    val tintRes: Int? = null,
+    val tintColor: Int? = null
 )
 
 // Adapter para listas de catalogos y reportes simples
@@ -39,12 +40,12 @@ class FilaDobleAdapter(
         holder.binding.textSubtitulo.text = item.subtitulo
         holder.binding.imgIcono.setImageResource(item.iconRes)
 
-        val tintColor = if (item.tintRes != null) {
-            ContextCompat.getColor(context, item.tintRes)
-        } else {
-            ContextCompat.getColor(context, R.color.marca)
+        val resolvedColor = when {
+            item.tintColor != null -> item.tintColor
+            item.tintRes != null -> ContextCompat.getColor(context, item.tintRes)
+            else -> ContextCompat.getColor(context, R.color.marca)
         }
-        holder.binding.imgIcono.imageTintList = ColorStateList.valueOf(tintColor)
+        holder.binding.imgIcono.imageTintList = ColorStateList.valueOf(resolvedColor)
 
         holder.binding.root.setOnClickListener {
             onItemClick?.invoke(item.id, item.titulo)

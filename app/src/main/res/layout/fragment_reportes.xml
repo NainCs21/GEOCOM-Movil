@@ -43,12 +43,23 @@
                     android:textStyle="bold" />
 
                 <ImageButton
+                    android:id="@+id/btnExportarExcel"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/exportar_excel_icon_desc"
+                    android:src="@drawable/ic_excel"
+                    app:tint="@color/blanco" />
+
+                <ImageButton
                     android:id="@+id/btnExportarPdf"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
+                    android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/exportar_pdf"
-                    android:src="@android:drawable/ic_menu_save"
+                    android:src="@drawable/ic_print"
                     app:tint="@color/blanco" />
             </LinearLayout>
 

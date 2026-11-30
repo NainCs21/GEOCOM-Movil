@@ -109,4 +109,16 @@ object ApiClient {
         .addConverterFactory(GsonConverterFactory.create(gson))
         .build()
         .create(ApiService::class.java)
+
+    val clientReportes: OkHttpClient = client.newBuilder()
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .build()
+
+    val apiReportes: ApiService = Retrofit.Builder()
+        .baseUrl(BASE_URL)
+        .client(clientReportes)
+        .addConverterFactory(GsonConverterFactory.create(gson))
+        .build()
+        .create(ApiService::class.java)
 }

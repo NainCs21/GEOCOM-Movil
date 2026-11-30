@@ -48,7 +48,7 @@
                     android:layout_height="40dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/exportar_pdf"
-                    android:src="@android:drawable/ic_menu_save"
+                    android:src="@drawable/ic_print"
                     android:visibility="gone"
                     app:tint="@color/blanco" />
             </LinearLayout>
@@ -347,7 +347,7 @@
                     android:layout_marginTop="16dp"
                     android:text="@string/ver_factura_pdf"
                     android:visibility="gone"
-                    app:icon="@android:drawable/ic_menu_save"
+                    app:icon="@drawable/ic_print"
                     app:iconGravity="textStart"
                     app:iconPadding="8dp"
                     app:iconSize="20dp" />
