@@ -346,7 +346,7 @@
     <string name="contrasena_actualizada">Contraseña actualizada.</string>
     <string name="error_rol_requerido">Selecciona el rol.</string>
     <string name="requiere_codigo_qr">Requiere código QR</string>
-    <string name="ayuda_requiere_qr">Si lo desactivas, la orden se abre sin escanear (por ejemplo, gasolineras foráneas).</string>
+    <string name="ayuda_requiere_qr">Si lo desactivas, el conductor abre la orden con un botón, sin escanear (por ejemplo, gasolineras foráneas).</string>
     <string name="sin_qr">Sin QR</string>
     <string name="sin_qr_sufijo"> (sin QR)</string>
     <string name="foto_del_vehiculo">Foto del vehículo</string>
@@ -379,7 +379,12 @@
     <string name="confirma_tu_contrasena_para_continuar">Confirma tu contraseña para continuar</string>
     <string name="contrasena_incorrecta">Contraseña incorrecta</string>
     <string name="tus_ordenes_pendientes">Tus órdenes pendientes</string>
-    <string name="subtitulo_ordenes_pendientes">Toca una orden para ver sus detalles y escanear el QR</string>
+    <string name="subtitulo_ordenes_pendientes">Toca una orden para ver sus detalles y abrirla</string>
+    <string name="ayuda_orden_sin_qr">El monto y la gasolinera se revelarán al abrir la orden. Cuando la abras tendrás 15 minutos para subir las evidencias.</string>
+    <string name="abrir_orden">Abrir orden</string>
+    <string name="titulo_dialogo_abrir_orden">Abrir orden</string>
+    <string name="mensaje_dialogo_abrir_orden">Al abrirla empezarán a correr 15 minutos para subir las evidencias. ¿Abrirla ahora?</string>
+    <string name="boton_abrir">Abrir</string>
     <string name="logo_geocom_desc">Logo GEOCOM</string>
     <string name="exportar_excel">EXPORTAR EXCEL</string>
     <string name="exportar_excel_icon_desc">Exportar a Excel</string>

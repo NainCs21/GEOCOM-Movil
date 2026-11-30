@@ -72,6 +72,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
                     binding.progress.isVisible = estado.loading
                     binding.textError.isVisible = estado.error != null
                     binding.textError.text = estado.error
+                    binding.btnEscanearDesdeDetalle.isEnabled = !estado.loading
 
                     estado.data?.let { orden ->
                         ordenActual = orden
@@ -123,8 +124,26 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
             binding.textPlazoRetiro.text = getString(
                 R.string.plazo_de_retiro, formatoLegible(orden.vence_asignacion)
             )
-            binding.btnEscanearDesdeDetalle.setOnClickListener {
-                findNavController().navigate(R.id.escanearQrFragment)
+
+            if (orden.sin_qr) {
+                binding.textAyudaProtegida.text = getString(R.string.ayuda_orden_sin_qr)
+                binding.btnEscanearDesdeDetalle.text = getString(R.string.abrir_orden)
+                binding.btnEscanearDesdeDetalle.setOnClickListener {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.titulo_dialogo_abrir_orden)
+                        .setMessage(R.string.mensaje_dialogo_abrir_orden)
+                        .setPositiveButton(R.string.boton_abrir) { _, _ ->
+                            model.abrirOrden(orden.id)
+                        }
+                        .setNegativeButton(R.string.cancelar, null)
+                        .show()
+                }
+            } else {
+                binding.textAyudaProtegida.text = getString(R.string.el_monto_y_gasolinera_tras_qr)
+                binding.btnEscanearDesdeDetalle.text = getString(R.string.escanear_qr_de_gasolinera)
+                binding.btnEscanearDesdeDetalle.setOnClickListener {
+                    findNavController().navigate(R.id.escanearQrFragment)
+                }
             }
             return
         }

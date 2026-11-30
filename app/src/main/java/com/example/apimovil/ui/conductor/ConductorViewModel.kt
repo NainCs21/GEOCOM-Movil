@@ -163,6 +163,23 @@ class ConductorViewModel : ViewModel() {
         }
     }
 
+    fun abrirOrden(id: Int) {
+        if (_ordenEscaneada.value.loading) return
+        if (!Validadores.idValido(id)) return
+
+        viewModelScope.launch {
+            _ordenEscaneada.value = UiState(loading = true)
+            try {
+                val orden = ApiClient.api.abrirOrden(id)
+                _ordenEscaneada.value = UiState(data = orden)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ordenEscaneada.value = UiState(error = mensajeDeError(e))
+            }
+        }
+    }
+
     // Valida el codigo QR de la gasolinera
     fun escanear(codigoQr: String) {
         if (_ordenEscaneada.value.loading) return

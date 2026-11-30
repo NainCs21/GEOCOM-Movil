@@ -150,7 +150,8 @@ data class Orden(
     val justificacion: String? = null,
     val gasolinera: Gasolinera? = null,
     val conductor: Conductor? = null,
-    val detalles: List<DetalleOrden>? = null
+    val detalles: List<DetalleOrden>? = null,
+    val sin_qr: Boolean = false
 )
 
 // Modelos para reportes de consumo
