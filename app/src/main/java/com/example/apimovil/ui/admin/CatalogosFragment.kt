@@ -33,6 +33,7 @@ import com.example.apimovil.R
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.models.Conductor
 import com.example.apimovil.data.models.Gasolinera
+import com.example.apimovil.data.models.UsuarioSistema
 import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.DialogFormConductorBinding
 import com.example.apimovil.databinding.DialogFormGasolineraBinding
@@ -48,6 +49,7 @@ import com.example.apimovil.ui.common.esUrlDeApi
 import com.example.apimovil.ui.common.formatoCargo
 import com.example.apimovil.ui.common.normalizarUrlApi
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import kotlinx.coroutines.Dispatchers
@@ -128,6 +130,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
 
         binding.btnNuevo.isVisible = SessionManager.esAdmin
+        binding.btnUsuarios.isVisible = SessionManager.esAdmin
         binding.btnNuevo.setOnClickListener { mostrarDialogoNuevo() }
 
         binding.toggleCatalogo.check(R.id.btnConductores)
@@ -136,6 +139,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         binding.btnConductores.setOnClickListener { mostrarConductores() }
         binding.btnVehiculos.setOnClickListener { mostrarVehiculos() }
         binding.btnGasolineras.setOnClickListener { mostrarGasolineras() }
+        binding.btnUsuarios.setOnClickListener { mostrarUsuarios() }
 
         binding.inputBuscarConductor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -208,8 +212,31 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     }
                 }
                 launch {
+                    model.usuarios.collect { estado ->
+                        val b = _binding ?: return@collect
+                        if (b.toggleCatalogo.checkedButtonId == R.id.btnUsuarios) {
+                            pintar(estado.loading, estado.error, estado.data?.map { u ->
+                                val rolStr = if (u.rol == "admin") getString(R.string.administrador) else getString(R.string.rol_supervisor)
+                                val activoStr = if (!u.activo) " · " + getString(R.string.inactivo) else ""
+                                FilaDoble(
+                                    id = u.id,
+                                    titulo = u.nombre,
+                                    subtitulo = "${u.correo} · $rolStr$activoStr",
+                                    iconRes = R.drawable.ic_person
+                                )
+                            })
+                        }
+                    }
+                }
+                launch {
                     model.accionCatalogo.collect { estado ->
                         val dlg = activeDialog
+                        val mensajeText = when {
+                            model.ultimoTipoAccion == "contrasena" -> getString(R.string.contrasena_actualizada)
+                            model.ultimoTipoAccion == "reactivado" -> getString(R.string.registro_reactivado)
+                            else -> getString(R.string.registro_exitoso)
+                        }
+
                         if (dlg != null && dlg.isShowing) {
                             val posBtn = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
                             posBtn?.isEnabled = !estado.loading
@@ -247,6 +274,25 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                             if (campos.containsKey("codigo_qr")) gb.layoutQr.error = campos["codigo_qr"]
                                         }
                                     }
+                                    "usuario" -> {
+                                        activeConductorBinding?.let { cb ->
+                                            if (campos.containsKey("nombre")) cb.layoutNombre.error = campos["nombre"]
+                                            if (campos.containsKey("correo") || campos.containsKey("email")) cb.layoutCorreo.error = campos["correo"] ?: campos["email"]
+                                            if (campos.containsKey("contrasena") || campos.containsKey("password")) cb.layoutPassword.error = campos["contrasena"] ?: campos["password"]
+                                            if (campos.containsKey("rol")) cb.layoutCargo.error = campos["rol"]
+                                            if (campos.isEmpty()) {
+                                                cb.layoutPassword.error = estado.error
+                                            }
+                                        }
+                                    }
+                                    "usuario_password" -> {
+                                        activeConductorBinding?.let { cb ->
+                                            if (campos.containsKey("contrasena") || campos.containsKey("password")) cb.layoutPassword.error = campos["contrasena"] ?: campos["password"]
+                                            if (campos.isEmpty()) {
+                                                cb.layoutPassword.error = estado.error
+                                            }
+                                        }
+                                    }
                                 }
                             } else if (estado.data == true) {
                                 val avisoFoto = model.avisoFotoVehiculo
@@ -255,12 +301,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                     Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show()
                                     model.avisoFotoVehiculo = null
                                 } else {
-                                    val mensajeRes = if (model.ultimoTipoAccion == "reactivado") {
-                                        R.string.registro_reactivado
-                                    } else {
-                                        R.string.registro_exitoso
-                                    }
-                                    Toast.makeText(requireContext(), mensajeRes, Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(requireContext(), mensajeText, Toast.LENGTH_SHORT).show()
                                 }
                                 dlg.dismiss()
                                 activeDialog = null
@@ -273,12 +314,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                 model.limpiarAccionCatalogo()
                             }
                         } else if (estado.data == true) {
-                            val mensajeRes = if (model.ultimoTipoAccion == "reactivado") {
-                                R.string.registro_reactivado
-                            } else {
-                                R.string.registro_exitoso
-                            }
-                            Toast.makeText(requireContext(), mensajeRes, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), mensajeText, Toast.LENGTH_SHORT).show()
                             model.limpiarAccionCatalogo()
                         } else if (estado.error != null && _binding != null) {
                             Toast.makeText(requireContext(), estado.error, Toast.LENGTH_SHORT).show()
@@ -337,6 +373,24 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         val context = requireContext()
         val toggleId = binding.toggleCatalogo.checkedButtonId
         val esGasolinera = toggleId == R.id.btnGasolineras
+        val esUsuarios = toggleId == R.id.btnUsuarios
+
+        if (esUsuarios) {
+            val usuario = model.usuarios.value.data?.find { it.id == id }
+            if (usuario != null && usuario.rol == "admin" && usuario.id != SessionManager.usuarioId) {
+                Toast.makeText(context, getString(R.string.no_cambiar_password_otro_admin), Toast.LENGTH_SHORT).show()
+                return
+            }
+            val opcionesPares = listOf(Pair(getString(R.string.cambiar_contrasena)) { mostrarDialogoEditar(id) })
+            val textosOpciones = opcionesPares.map { it.first }.toTypedArray()
+            MaterialAlertDialogBuilder(context)
+                .setTitle(titulo)
+                .setItems(textosOpciones) { _, which ->
+                    opcionesPares.getOrNull(which)?.second?.invoke()
+                }
+                .show()
+            return
+        }
 
         val esActivo = when (toggleId) {
             R.id.btnConductores -> model.conductores.value.data?.find { it.id == id }?.activo == true
@@ -453,6 +507,10 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
             }
             R.id.btnGasolineras -> {
                 val item = model.gasolineras.value.data?.find { it.id == id }
+                mostrarDialogoFormulario(item)
+            }
+            R.id.btnUsuarios -> {
+                val item = model.usuarios.value.data?.find { it.id == id }
                 mostrarDialogoFormulario(item)
             }
         }
@@ -819,6 +877,111 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 }
                 d.show()
             }
+            R.id.btnUsuarios -> {
+                val user = item as? UsuarioSistema
+                val esEdicion = user != null
+                val diagBinding = DialogFormConductorBinding.inflate(LayoutInflater.from(context))
+
+                diagBinding.inputNombre.filters = FiltrosEntrada.limiteYLargo(100, "^[\\p{L} .'-]+$")
+                diagBinding.inputCorreo.filters = FiltrosEntrada.limiteYLargo(254)
+                diagBinding.inputPassword.filters = FiltrosEntrada.limiteYLargo(128)
+
+                if (esEdicion) {
+                    diagBinding.layoutNombre.isVisible = false
+                    diagBinding.layoutCorreo.isVisible = false
+                    diagBinding.layoutTelefono.isVisible = false
+                    diagBinding.layoutCargo.isVisible = false
+                    diagBinding.inputPassword.hint = getString(R.string.contrasena)
+                } else {
+                    diagBinding.layoutTelefono.isVisible = false
+                    diagBinding.layoutCargo.hint = getString(R.string.rol)
+                    val opcionesRol = arrayOf(getString(R.string.administrador), getString(R.string.rol_supervisor))
+                    val adapterRol = ArrayAdapter(context, android.R.layout.simple_list_item_1, opcionesRol)
+                    (diagBinding.inputCargo as? MaterialAutoCompleteTextView)?.setAdapter(adapterRol)
+                    diagBinding.inputCargo.setText(opcionesRol[0], false)
+                }
+
+                diagBinding.inputNombre.addTextChangedListener { diagBinding.layoutNombre.error = null }
+                diagBinding.inputCorreo.addTextChangedListener { diagBinding.layoutCorreo.error = null }
+                diagBinding.inputPassword.addTextChangedListener { diagBinding.layoutPassword.error = null }
+                diagBinding.inputCargo.addTextChangedListener { diagBinding.layoutCargo.error = null }
+
+                val tituloDlg = if (esEdicion) getString(R.string.cambiar_contrasena) else getString(R.string.nuevo_usuario_titulo)
+
+                val d = MaterialAlertDialogBuilder(context)
+                    .setTitle(tituloDlg)
+                    .setView(diagBinding.root)
+                    .setPositiveButton(R.string.guardar, null)
+                    .setNegativeButton(R.string.cancelar) { dialog, _ ->
+                        dialog.dismiss()
+                        activeDialog = null
+                        activeDialogType = null
+                        activeConductorBinding = null
+                    }
+                    .create()
+
+                activeDialog = d
+                activeDialogType = if (esEdicion) "usuario_password" else "usuario"
+                activeConductorBinding = diagBinding
+
+                d.setOnShowListener {
+                    d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        if (esEdicion && user != null) {
+                            val passStr = diagBinding.inputPassword.text?.toString()
+                            val resPass = Validadores.contrasenaNueva(passStr, esEdicion = false)
+                            if (!resPass.esOk) {
+                                diagBinding.layoutPassword.error = resPass.mensajeError()
+                                return@setOnClickListener
+                            }
+                            diagBinding.layoutPassword.error = null
+                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                            posBtn.isEnabled = false
+                            posBtn.text = getString(R.string.guardando)
+                            model.cambiarContrasenaUsuario(user.id, resPass.valorOrNull()!!)
+                        } else {
+                            val nombreStr = diagBinding.inputNombre.text?.toString()
+                            val correoStr = diagBinding.inputCorreo.text?.toString()
+                            val passStr = diagBinding.inputPassword.text?.toString()
+                            val rolStr = diagBinding.inputCargo.text?.toString()?.trim()
+
+                            val resNombre = Validadores.nombrePersona(nombreStr)
+                            val resCorreo = Validadores.correo(correoStr)
+                            val resPass = Validadores.contrasenaNueva(passStr, esEdicion = false)
+
+                            var hasError = false
+                            if (!resNombre.esOk) { diagBinding.layoutNombre.error = resNombre.mensajeError(); hasError = true }
+                            if (!resCorreo.esOk) { diagBinding.layoutCorreo.error = resCorreo.mensajeError(); hasError = true }
+                            if (!resPass.esOk) { diagBinding.layoutPassword.error = resPass.mensajeError(); hasError = true }
+
+                            val rolApi = when (rolStr) {
+                                getString(R.string.administrador) -> "admin"
+                                getString(R.string.rol_supervisor) -> "contabilidad"
+                                else -> null
+                            }
+                            if (rolApi == null) {
+                                diagBinding.layoutCargo.error = getString(R.string.error_rol_requerido)
+                                hasError = true
+                            } else {
+                                diagBinding.layoutCargo.error = null
+                            }
+
+                            if (!hasError) {
+                                val map = mapOf(
+                                    "nombre" to resNombre.valorOrNull()!!,
+                                    "correo" to resCorreo.valorOrNull()!!,
+                                    "contrasena" to resPass.valorOrNull()!!,
+                                    "rol" to rolApi!!
+                                )
+                                val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                                posBtn.isEnabled = false
+                                posBtn.text = getString(R.string.guardando)
+                                model.crearUsuario(map)
+                            }
+                        }
+                    }
+                }
+                d.show()
+            }
         }
     }
 
@@ -866,6 +1029,28 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         b.layoutFiltrosVehiculos.isVisible = false
         b.btnNuevo.text = getString(R.string.nuevo_gasolinera_btn)
         model.cargarGasolineras()
+    }
+
+    private fun mostrarUsuarios() {
+        val b = _binding ?: return
+        b.toggleCatalogo.check(R.id.btnUsuarios)
+        b.layoutFiltrosConductores.isVisible = false
+        b.layoutFiltrosVehiculos.isVisible = false
+        b.btnNuevo.text = getString(R.string.nuevo_usuario)
+        val estado = model.usuarios.value
+        if (estado.data != null) {
+            pintar(estado.loading, estado.error, estado.data.map { u ->
+                val rolStr = if (u.rol == "admin") getString(R.string.administrador) else getString(R.string.rol_supervisor)
+                val activoStr = if (!u.activo) " · " + getString(R.string.inactivo) else ""
+                FilaDoble(
+                    id = u.id,
+                    titulo = u.nombre,
+                    subtitulo = "${u.correo} · $rolStr$activoStr",
+                    iconRes = R.drawable.ic_person
+                )
+            })
+        }
+        model.cargarUsuarios()
     }
 
     private fun aplicarFiltrosVehiculos(vehiculos: List<Vehiculo>?): List<FilaDoble> {

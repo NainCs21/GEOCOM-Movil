@@ -18,7 +18,7 @@
     <string name="hola_usuario">Hola, %1$s</string>
     <string name="hola_usuario_rol">Hola, %1$s (%2$s)</string>
     <string name="rol_administrador">Administrador</string>
-    <string name="rol_supervisor">Contabilidad</string>
+    <string name="rol_supervisor">Supervisor</string>
     <string name="cerrar_sesion">Cerrar sesión</string>
 
     <!-- Conductor: inicio -->
@@ -335,6 +335,16 @@
     <string name="ver_ordenes_flecha">Ver órdenes &#62;</string>
     <string name="no_se_encontraron_conductores">No se encontraron conductores</string>
     <string name="hint_buscar_conductor">Buscar por nombre, teléfono o cargo</string>
+    <string name="usuarios">Usuarios</string>
+    <string name="nuevo_usuario">+ Usuario</string>
+    <string name="nuevo_usuario_titulo">Nuevo usuario</string>
+    <string name="cambiar_contrasena">Cambiar contraseña</string>
+    <string name="rol">Rol</string>
+    <string name="administrador">Administrador</string>
+    <string name="contabilidad">Supervisor</string>
+    <string name="no_cambiar_password_otro_admin">No puedes cambiar la contraseña de otro administrador.</string>
+    <string name="contrasena_actualizada">Contraseña actualizada.</string>
+    <string name="error_rol_requerido">Selecciona el rol.</string>
     <string name="requiere_codigo_qr">Requiere código QR</string>
     <string name="ayuda_requiere_qr">Si lo desactivas, la orden se abre sin escanear (por ejemplo, gasolineras foráneas).</string>
     <string name="sin_qr">Sin QR</string>

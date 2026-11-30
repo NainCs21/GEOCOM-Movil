@@ -56,6 +56,14 @@ data class Gasolinera(
     val requiere_qr: Boolean = true
 )
 
+data class UsuarioSistema(
+    val id: Int,
+    val nombre: String,
+    val correo: String,
+    val rol: String?,
+    val activo: Boolean = true
+)
+
 // Modelos para solicitudes de combustible
 data class SolicitudRequest(
     val tipo_destino: String,

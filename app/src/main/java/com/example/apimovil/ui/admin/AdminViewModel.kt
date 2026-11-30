@@ -194,9 +194,12 @@ class AdminViewModel : ViewModel() {
         _rehabilitacion.value = UiState()
     }
 
-    // Catalogos de conductores, vehiculos y gasolineras
+    // Catalogos de conductores, vehiculos, gasolineras y usuarios
     private val _conductores = MutableStateFlow(UiState<List<Conductor>>())
     val conductores = _conductores.asStateFlow()
+
+    private val _usuarios = MutableStateFlow(UiState<List<UsuarioSistema>>())
+    val usuarios = _usuarios.asStateFlow()
 
     fun cargarConductores() {
         viewModelScope.launch {
@@ -207,6 +210,34 @@ class AdminViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 _conductores.value = UiState(error = mensajeDeError(e))
+            }
+        }
+    }
+
+    fun cargarUsuarios() {
+        viewModelScope.launch {
+            _usuarios.value = UiState(loading = true)
+            try {
+                val listaTotal = mutableListOf<UsuarioSistema>()
+                val roles = listOf("admin", "contabilidad")
+                for (r in roles) {
+                    var page = 1
+                    var lastPage = 1
+                    var guard = 0
+                    while (page <= lastPage && guard < 20) {
+                        guard++
+                        val pagina = ApiClient.api.listarUsuarios(rol = r, page = page)
+                        listaTotal.addAll(pagina.data)
+                        lastPage = pagina.last_page ?: page
+                        page++
+                    }
+                }
+                val ordenados = listaTotal.sortedBy { it.nombre.lowercase() }
+                _usuarios.value = UiState(data = ordenados)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _usuarios.value = UiState(error = mensajeDeError(e))
             }
         }
     }
@@ -514,6 +545,40 @@ class AdminViewModel : ViewModel() {
                 ApiClient.api.crearConductor(datos)
                 _accionCatalogo.value = UiState(data = true)
                 cargarConductores()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val interp = interpretarError(e)
+                _accionCatalogo.value = UiState(error = interp.mensaje, camposError = interp.camposError)
+            }
+        }
+    }
+
+    fun crearUsuario(datos: Map<String, Any?>) {
+        ultimoTipoAccion = "exito"
+        viewModelScope.launch {
+            _accionCatalogo.value = UiState(loading = true)
+            try {
+                ApiClient.api.crearUsuario(datos)
+                _accionCatalogo.value = UiState(data = true)
+                cargarUsuarios()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val interp = interpretarError(e)
+                _accionCatalogo.value = UiState(error = interp.mensaje, camposError = interp.camposError)
+            }
+        }
+    }
+
+    fun cambiarContrasenaUsuario(id: Int, contrasena: String) {
+        ultimoTipoAccion = "contrasena"
+        viewModelScope.launch {
+            _accionCatalogo.value = UiState(loading = true)
+            try {
+                ApiClient.api.cambiarContrasenaUsuario(id, mapOf("contrasena" to contrasena))
+                _accionCatalogo.value = UiState(data = true)
+                cargarUsuarios()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

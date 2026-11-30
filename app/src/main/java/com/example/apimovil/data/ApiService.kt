@@ -70,6 +70,23 @@ interface ApiService {
     ): Orden
 
     // Catalogos
+    @GET("usuarios")
+    suspend fun listarUsuarios(
+        @Query("rol") rol: String? = null,
+        @Query("page") page: Int? = null,
+    ): PaginaRespuesta<UsuarioSistema>
+
+    @POST("usuarios")
+    suspend fun crearUsuario(
+        @Body body: Map<String, @JvmSuppressWildcards Any?>,
+    ): UsuarioSistema
+
+    @PUT("usuarios/{id}/contrasena")
+    suspend fun cambiarContrasenaUsuario(
+        @Path("id") id: Int,
+        @Body body: Map<String, @JvmSuppressWildcards Any?>,
+    ): MensajeResponse
+
     @GET("conductores")
     suspend fun listarConductores(): PaginaRespuesta<Conductor>
 
