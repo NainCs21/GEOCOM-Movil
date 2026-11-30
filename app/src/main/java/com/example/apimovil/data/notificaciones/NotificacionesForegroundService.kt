@@ -50,7 +50,7 @@ class NotificacionesForegroundService : Service() {
         )
 
         val notification = NotificationCompat.Builder(this, Notificador.CHANNEL_SERVICIO)
-            .setContentTitle("GEOCOM")
+            .setContentTitle("GESTCOM")
             .setContentText("Monitoreando solicitudes y órdenes en segundo plano")
             .setSmallIcon(R.drawable.ic_bell)
             .setOngoing(true)

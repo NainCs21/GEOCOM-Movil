@@ -390,7 +390,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
                         val saved = saveImageToGalleryOrDownloads(context, bytes, filename)
                         withContext(Dispatchers.Main) {
                             if (saved) {
-                                Toast.makeText(context, "¡Foto descargada con éxito en Imágenes/GeoComEvidencias!", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, "¡Foto descargada con éxito en Imágenes/GestcomEvidencias!", Toast.LENGTH_LONG).show()
                             } else {
                                 Toast.makeText(context, "Error al guardar la foto", Toast.LENGTH_SHORT).show()
                             }
@@ -422,7 +422,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
                 put(MediaStore.Images.Media.DISPLAY_NAME, filename)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GeoComEvidencias")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GestcomEvidencias")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
             }

@@ -253,7 +253,7 @@ object Validadores {
     fun codigoQrEscaneado(input: String?): Resultado<String> {
         val norm = normalizarTexto(input)
         if (norm.isEmpty() || norm.length > 100) {
-            return Resultado.Error("Este código QR no es de una gasolinera de GEOCOM. Intenta con el QR de la estación.")
+            return Resultado.Error("Este código QR no es de una gasolinera de GESTCOM. Intenta con el QR de la estación.")
         }
         return Resultado.Ok(norm)
     }

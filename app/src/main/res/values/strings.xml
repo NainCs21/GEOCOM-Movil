@@ -382,7 +382,7 @@
     <string name="titulo_dialogo_abrir_orden">Abrir orden</string>
     <string name="mensaje_dialogo_abrir_orden">Al abrirla empezarán a correr 15 minutos para subir las evidencias. ¿Abrirla ahora?</string>
     <string name="boton_abrir">Abrir</string>
-    <string name="logo_geocom_desc">Logo GEOCOM</string>
+    <string name="logo_gestcom_desc">Logo GESTCOM</string>
     <string name="exportar_excel">EXPORTAR EXCEL</string>
     <string name="exportar_excel_icon_desc">Exportar a Excel</string>
     <string name="no_se_pudo_generar_excel">No se pudo generar el Excel</string>

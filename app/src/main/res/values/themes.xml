@@ -8,6 +8,7 @@
         <item name="colorOnSecondary">@color/texto_principal</item>
         <item name="android:windowBackground">@color/fondo</item>
         <item name="android:statusBarColor">@color/marca_oscuro</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/blanco</item>
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
     </style>
 

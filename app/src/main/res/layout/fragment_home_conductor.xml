@@ -63,9 +63,9 @@
                     android:id="@+id/imgLogo"
                     android:layout_width="96dp"
                     android:layout_height="64dp"
-                    android:contentDescription="@string/logo_geocom_desc"
+                    android:contentDescription="@string/logo_gestcom_desc"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/logo_geocom" />
+                    android:src="@drawable/logo_gestcom" />
 
                 <LinearLayout
                     android:layout_width="0dp"

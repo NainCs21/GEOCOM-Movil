@@ -47,7 +47,7 @@ suspend fun generarFacturaPdf(
 
         val fechaGen = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("es", "HN")).format(Date())
         val tituloReal = "Orden #${orden.numero_orden}"
-        val notaPie = "Comprobante generado por GEOCOM"
+        val notaPie = "Comprobante generado por GESTCOM"
 
         val document = renderizar(tituloReal, notaPie) { l ->
             encabezado(l, "Factura / Comprobante de orden #${orden.numero_orden}", listOf("Generado el $fechaGen · Estado: ${orden.estado.uppercase()}"))

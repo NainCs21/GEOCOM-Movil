@@ -90,7 +90,7 @@ internal class LienzoPdf(
         canvas.drawRect(0f, 0f, PAGE_W.toFloat(), 6f, p)
         if (numero > 1) {
             val pGris = pintura(8.5f, COLOR_GRIS)
-            val l = texto("GEOCOM · $titulo", pGris, CONTENT_W)
+            val l = texto("GESTCOM · $titulo", pGris, CONTENT_W)
             canvas.save()
             canvas.translate(MARGIN, MARGIN - 12f)
             l.draw(canvas)
@@ -197,7 +197,7 @@ internal fun guardarPdf(context: Context, document: PdfDocument, carpeta: String
 
 internal fun encabezado(l: LienzoPdf, titulo: String, lineas: List<String>) {
     val pMarca = pintura(13f, COLOR_MORADO, true)
-    val lMarca = texto("GEOCOM", pMarca, CONTENT_W * 0.5f)
+    val lMarca = texto("GESTCOM", pMarca, CONTENT_W * 0.5f)
     l.canvas.save()
     l.canvas.translate(MARGIN, l.y)
     lMarca.draw(l.canvas)
