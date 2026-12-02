@@ -1,5 +1,6 @@
 package com.example.apimovil.ui.common
 
+import android.text.Spanned
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,6 +53,41 @@ class ValidadoresTest {
     }
 
     @Test
+    fun correo_rechaza_punto_inicial_o_final_en_local() {
+        val res1 = Validadores.correo(".usuario@empresa.com")
+        assertFalse(res1.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res1.mensajeError())
+        val res2 = Validadores.correo("usuario.@empresa.com")
+        assertFalse(res2.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res2.mensajeError())
+    }
+
+    @Test
+    fun correo_rechaza_local_mas_de_64_caracteres() {
+        val localLargo = "a".repeat(65) + "@empresa.com"
+        val res = Validadores.correo(localLargo)
+        assertFalse(res.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res.mensajeError())
+    }
+
+    @Test
+    fun correo_rechaza_dominio_con_guion_inicial_o_final_en_etiquetas() {
+        val res1 = Validadores.correo("a@-b.com")
+        assertFalse(res1.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res1.mensajeError())
+        val res2 = Validadores.correo("a@b-.com")
+        assertFalse(res2.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res2.mensajeError())
+    }
+
+    @Test
+    fun correo_rechaza_dominio_sin_punto() {
+        val res = Validadores.correo("a@b")
+        assertFalse(res.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res.mensajeError())
+    }
+
+    @Test
     fun contrasenaLogin_valida() {
         val res = Validadores.contrasenaLogin("  Secret123!  ")
         assertTrue(res.esOk)
@@ -87,6 +123,49 @@ class ValidadoresTest {
     }
 
     @Test
+    fun contrasenaNueva_requiere_letras_y_numeros() {
+        val resSoloLetras = Validadores.contrasenaNueva("abcdefgh")
+        assertFalse(resSoloLetras.esOk)
+        assertEquals("Usa letras y números en la contraseña.", resSoloLetras.mensajeError())
+    }
+
+    @Test
+    fun contrasenaNueva_rechaza_comunes() {
+        val res1 = Validadores.contrasenaNueva("qwerty123")
+        assertFalse(res1.esOk)
+        assertEquals("Esa contraseña es muy común. Elige otra.", res1.mensajeError())
+
+        val res2 = Validadores.contrasenaNueva("password1")
+        assertFalse(res2.esOk)
+        assertEquals("Esa contraseña es muy común. Elige otra.", res2.mensajeError())
+    }
+
+    @Test
+    fun contrasenaNueva_rechaza_correo() {
+        val resCorreo = Validadores.contrasenaNueva("juan1234@empresa.com", correo = "juan1234@empresa.com")
+        assertFalse(resCorreo.esOk)
+        assertEquals("La contraseña no puede ser tu correo.", resCorreo.mensajeError())
+
+        val resUsuario = Validadores.contrasenaNueva("juan1234", correo = "juan1234@empresa.com")
+        assertFalse(resUsuario.esOk)
+        assertEquals("La contraseña no puede ser tu correo.", resUsuario.mensajeError())
+    }
+
+    @Test
+    fun contrasenaNueva_rechaza_nombre() {
+        val resNombre = Validadores.contrasenaNueva("juanperez1", nombre = "Juan Perez 1")
+        assertFalse(resNombre.esOk)
+        assertEquals("La contraseña no puede ser tu nombre.", resNombre.mensajeError())
+    }
+
+    @Test
+    fun contrasenaNueva_valida() {
+        val res = Validadores.contrasenaNueva("ClaveUnica123")
+        assertTrue(res.esOk)
+        assertEquals("ClaveUnica123", res.valorOrNull())
+    }
+
+    @Test
     fun nombrePersona_valido() {
         val res = Validadores.nombrePersona("María José O'Brien-Pérez")
         assertTrue(res.esOk)
@@ -99,6 +178,46 @@ class ValidadoresTest {
         assertFalse(res1.esOk)
         val res2 = Validadores.nombrePersona("R2D2")
         assertFalse(res2.esOk)
+    }
+
+    @Test
+    fun nombrePersona_exige_al_menos_2_letras() {
+        val res = Validadores.nombrePersona("A.")
+        assertFalse(res.esOk)
+        assertEquals("El nombre debe tener letras y no signos repetidos.", res.mensajeError())
+    }
+
+    @Test
+    fun nombrePersona_rechaza_signos_repetidos() {
+        val res1 = Validadores.nombrePersona("Ana..Maria")
+        assertFalse(res1.esOk)
+        assertEquals("El nombre debe tener letras y no signos repetidos.", res1.mensajeError())
+
+        val res2 = Validadores.nombrePersona("Juan--Carlos")
+        assertFalse(res2.esOk)
+        assertEquals("El nombre debe tener letras y no signos repetidos.", res2.mensajeError())
+
+        val res3 = Validadores.nombrePersona("O''Brien")
+        assertFalse(res3.esOk)
+        assertEquals("El nombre debe tener letras y no signos repetidos.", res3.mensajeError())
+    }
+
+    @Test
+    fun cargo_valido_etiqueta_y_api() {
+        val resEtiqueta = Validadores.cargo("Técnico")
+        assertTrue(resEtiqueta.esOk)
+        assertEquals("tecnico", resEtiqueta.valorOrNull())
+
+        val resApi = Validadores.cargo("tecnico_jefe_cuadrilla")
+        assertTrue(resApi.esOk)
+        assertEquals("tecnico_jefe_cuadrilla", resApi.valorOrNull())
+    }
+
+    @Test
+    fun cargo_invalido_devuelve_error() {
+        val res = Validadores.cargo("Otro Cargo Desconocido")
+        assertFalse(res.esOk)
+        assertEquals("Selecciona un cargo de la lista.", res.mensajeError())
     }
 
     @Test
@@ -188,6 +307,61 @@ class ValidadoresTest {
         val res = Validadores.textoLibre(textoLegitimo, "actividad", 5, 1000)
         assertTrue(res.esOk)
         assertEquals(textoLegitimo, res.valorOrNull())
+    }
+
+    @Test
+    fun textoLibre_mensajes_de_conteo_largo() {
+        val resMin = Validadores.textoLibre("abc", "la actividad", 5, 1000)
+        assertFalse(resMin.esOk)
+        assertEquals("Escribe al menos 5 caracteres (llevas 3).", resMin.mensajeError())
+
+        val largo = "a".repeat(15) + " 1"
+        val resMax = Validadores.textoLibre(largo, "la actividad", 5, 10)
+        assertFalse(resMax.esOk)
+        assertEquals("La actividad no puede pasar de 10 caracteres (llevas 17).", resMax.mensajeError())
+    }
+
+    @Test
+    fun filtrosEntrada_decimal_comportamiento() {
+        val filtros = FiltrosEntrada.decimal(maxEnteros = 5, maxDecimales = 2)
+        val filtro = filtros[0]
+
+        fun mockSpanned(text: String): Spanned {
+            return object : Spanned, CharSequence by text {
+                override fun <T> getSpans(start: Int, end: Int, type: Class<T>?): Array<T> {
+                    @Suppress("UNCHECKED_CAST")
+                    return java.lang.reflect.Array.newInstance(type ?: Any::class.java, 0) as Array<T>
+                }
+                override fun getSpanStart(tag: Any?): Int = -1
+                override fun getSpanEnd(tag: Any?): Int = -1
+                override fun getSpanFlags(tag: Any?): Int = 0
+                override fun nextSpanTransition(start: Int, limit: Int, type: Class<*>?): Int = limit
+            }
+        }
+
+        // Teclear digito valido
+        assertNull(filtro.filter("1", 0, 1, mockSpanned(""), 0, 0))
+
+        // Rechaza empezar con punto o coma
+        assertEquals("", filtro.filter(".", 0, 1, mockSpanned(""), 0, 0))
+        assertEquals("", filtro.filter(",", 0, 1, mockSpanned(""), 0, 0))
+
+        // Permite punto o coma despues de digitos
+        assertNull(filtro.filter(".", 0, 1, mockSpanned("12"), 2, 2))
+        assertNull(filtro.filter(",", 0, 1, mockSpanned("12"), 2, 2))
+
+        // Rechaza segundo separador
+        assertEquals("", filtro.filter(".", 0, 1, mockSpanned("12.3"), 4, 4))
+        assertEquals("", filtro.filter(",", 0, 1, mockSpanned("12.3"), 4, 4))
+
+        // Excede maxDecimales (2)
+        assertEquals("", filtro.filter("5", 0, 1, mockSpanned("12.34"), 5, 5))
+
+        // Excede maxEnteros (5) sin separador
+        assertEquals("", filtro.filter("6", 0, 1, mockSpanned("12345"), 5, 5))
+
+        // Pegado invalido con texto y varios puntos
+        assertEquals("", filtro.filter("12.3.4", 0, 6, mockSpanned(""), 0, 0))
     }
 
     @Test

@@ -78,6 +78,26 @@ object Validadores {
         if (raw.length > 254) return Resultado.Error("El correo no puede pasar de 254 caracteres.")
         if (raw.contains("..")) return Resultado.Error("Escribe un correo válido, por ejemplo nombre@empresa.com.")
 
+        val partes = raw.split("@")
+        if (partes.size != 2) {
+            return Resultado.Error("Escribe un correo válido, por ejemplo nombre@empresa.com.")
+        }
+        val local = partes[0]
+        val domain = partes[1]
+
+        if (local.isEmpty() || local.length > 64 || local.startsWith(".") || local.endsWith(".")) {
+            return Resultado.Error("Escribe un correo válido, por ejemplo nombre@empresa.com.")
+        }
+
+        if (!domain.contains(".")) {
+            return Resultado.Error("Escribe un correo válido, por ejemplo nombre@empresa.com.")
+        }
+
+        val etiquetasDominio = domain.split(".")
+        if (etiquetasDominio.any { it.isEmpty() || it.startsWith("-") || it.endsWith("-") }) {
+            return Resultado.Error("Escribe un correo válido, por ejemplo nombre@empresa.com.")
+        }
+
         val regex = Regex("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")
         if (!regex.matches(raw)) {
             return Resultado.Error("Escribe un correo válido, por ejemplo nombre@empresa.com.")
@@ -92,7 +112,18 @@ object Validadores {
         return Resultado.Ok(raw)
     }
 
-    fun contrasenaNueva(input: String?, esEdicion: Boolean = false): Resultado<String?> {
+    private val CONTRASENAS_COMUNES = setOf(
+        "12345678", "123456789", "1234567890", "password", "password1",
+        "contraseña", "contrasena1", "qwertyui", "qwerty123", "abcd1234",
+        "11111111", "00000000", "admin123", "gestcom1"
+    )
+
+    fun contrasenaNueva(
+        input: String?,
+        esEdicion: Boolean = false,
+        correo: String? = null,
+        nombre: String? = null
+    ): Resultado<String?> {
         val raw = input.orEmpty()
         if (esEdicion && raw.isEmpty()) return Resultado.Ok(null)
         if (raw.startsWith(" ") || raw.endsWith(" ")) {
@@ -100,6 +131,26 @@ object Validadores {
         }
         if (raw.length < 8 || raw.length > 128) {
             return Resultado.Error("La contraseña debe tener entre 8 y 128 caracteres.")
+        }
+        if (!raw.any { it.isLetter() } || !raw.any { it.isDigit() }) {
+            return Resultado.Error("Usa letras y números en la contraseña.")
+        }
+        if (CONTRASENAS_COMUNES.contains(raw.lowercase())) {
+            return Resultado.Error("Esa contraseña es muy común. Elige otra.")
+        }
+        if (!correo.isNullOrBlank()) {
+            val correoNorm = correo.trim().lowercase()
+            val parteAntesArroba = correoNorm.substringBefore("@")
+            val passLower = raw.lowercase()
+            if (passLower == correoNorm || (parteAntesArroba.isNotEmpty() && passLower == parteAntesArroba)) {
+                return Resultado.Error("La contraseña no puede ser tu correo.")
+            }
+        }
+        if (!nombre.isNullOrBlank()) {
+            val nombreSinEspacios = nombre.replace("\\s+".toRegex(), "").lowercase()
+            if (nombreSinEspacios.isNotEmpty() && raw.lowercase() == nombreSinEspacios) {
+                return Resultado.Error("La contraseña no puede ser tu nombre.")
+            }
         }
         return Resultado.Ok(raw)
     }
@@ -114,6 +165,13 @@ object Validadores {
         if (!regex.matches(norm)) {
             return Resultado.Error("El nombre solo puede tener letras, espacios, punto, apóstrofo y guion.")
         }
+
+        val letrasCount = norm.count { it.isLetter() }
+        val tieneSignosRepetidos = Regex("[.'-]{2,}").containsMatchIn(norm)
+        if (letrasCount < 2 || tieneSignosRepetidos) {
+            return Resultado.Error("El nombre debe tener letras y no signos repetidos.")
+        }
+
         return Resultado.Ok(norm)
     }
 
@@ -151,7 +209,7 @@ object Validadores {
             return Resultado.Ok(enumPorApi.valorApi)
         }
 
-        return Resultado.Ok(norm)
+        return Resultado.Error("Selecciona un cargo de la lista.")
     }
 
     fun placa(input: String?): Resultado<String> {
@@ -275,10 +333,15 @@ object Validadores {
             return if (esObligatorio) Resultado.Error("Ingresa $campoNombre.") else Resultado.Ok(null)
         }
         if (norm.length < minLargo) {
-            return Resultado.Error("Escribe al menos $minLargo caracteres.")
+            return Resultado.Error("Escribe al menos $minLargo caracteres (llevas ${norm.length}).")
         }
         if (norm.length > maxLargo) {
-            return Resultado.Error("La descripción no puede pasar de $maxLargo caracteres.")
+            val nombreCampoCap = if (campoNombre.isNotBlank()) {
+                campoNombre.trim().replaceFirstChar { it.uppercase() }
+            } else {
+                "La descripción"
+            }
+            return Resultado.Error("$nombreCampoCap no puede pasar de $maxLargo caracteres (llevas ${norm.length}).")
         }
         if (!Regex("[\\p{L}0-9]").containsMatchIn(norm)) {
             return Resultado.Error("El texto contiene símbolos o frases no permitidas. Quítalas e intenta de nuevo.")
@@ -352,5 +415,44 @@ object FiltrosEntrada {
             })
         }
         return filtros.toTypedArray()
+    }
+
+    fun decimal(maxEnteros: Int, maxDecimales: Int): Array<InputFilter> {
+        val filtro = InputFilter { source, start, end, dest, dstart, dend ->
+            val insercion = source.subSequence(start, end).toString()
+            val nuevoTexto = dest.substring(0, dstart) + insercion + dest.substring(dend)
+
+            if (nuevoTexto.isEmpty()) return@InputFilter null
+
+            if (nuevoTexto.startsWith(".") || nuevoTexto.startsWith(",")) {
+                return@InputFilter ""
+            }
+
+            val totalSeparadores = nuevoTexto.count { it == '.' || it == ',' }
+            if (totalSeparadores > 1) {
+                return@InputFilter ""
+            }
+
+            if (nuevoTexto.any { !it.isDigit() && it != '.' && it != ',' }) {
+                return@InputFilter ""
+            }
+
+            val sepIndex = nuevoTexto.indexOfFirst { it == '.' || it == ',' }
+            if (sepIndex != -1) {
+                if (maxDecimales <= 0) return@InputFilter ""
+                val parteEntera = nuevoTexto.substring(0, sepIndex)
+                val parteDecimal = nuevoTexto.substring(sepIndex + 1)
+                if (parteEntera.length > maxEnteros || parteDecimal.length > maxDecimales) {
+                    return@InputFilter ""
+                }
+            } else {
+                if (nuevoTexto.length > maxEnteros) {
+                    return@InputFilter ""
+                }
+            }
+
+            null
+        }
+        return arrayOf(filtro)
     }
 }
