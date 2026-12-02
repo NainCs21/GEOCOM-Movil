@@ -306,12 +306,10 @@ class AdminViewModel : ViewModel() {
     private val _gasolinerasSinFiltro = MutableStateFlow<List<ReporteGasolinera>>(emptyList())
     val gasolinerasSinFiltro = _gasolinerasSinFiltro.asStateFlow()
 
-    private fun resolverFechas(desde: String?, hasta: String?): Pair<String, String> {
-        val d = if (!desde.isNullOrBlank()) desde else (desdePeriodo?.takeIf { it.isNotBlank() } ?: obtenerInicioMesString())
-        val h = if (!hasta.isNullOrBlank()) hasta else (hastaPeriodo?.takeIf { it.isNotBlank() } ?: obtenerFechaActualString())
-        desdePeriodo = d
-        hastaPeriodo = h
-        return Pair(d, h)
+    private fun resolverFechas(desde: String?, hasta: String?): Pair<String?, String?> {
+        desdePeriodo = desde
+        hastaPeriodo = hasta
+        return Pair(desde, hasta)
     }
 
     fun cargarListasSinFiltro(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
