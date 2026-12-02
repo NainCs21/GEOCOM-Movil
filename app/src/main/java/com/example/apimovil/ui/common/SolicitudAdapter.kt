@@ -38,7 +38,7 @@ private fun antiguedad(context: Context, createdAt: String?): String {
     }
 }
 
-// Adapter para la lista de solicitudes pendientes o del conductor
+// Adapter para la lista de solicitudes pendientes
 class SolicitudAdapter(
     private val mostrarAccionAsignar: Boolean = true,
     private val onRechazar: ((Solicitud) -> Unit)? = null,
@@ -70,6 +70,7 @@ class SolicitudAdapter(
         holder.binding.textEditar.isVisible = (onEditar != null && solicitud.estado == "pendiente")
         holder.binding.textEditar.setOnClickListener { onEditar?.invoke(solicitud) }
 
-        holder.binding.root.setOnClickListener { onClick(solicitud) }
+        holder.binding.textAsignarMonto.setOnClickListener { onClick(solicitud) }
+        holder.binding.root.setOnClickListener(null)
     }
 }

@@ -97,8 +97,8 @@
     <string name="catalogos_flecha">Catálogos</string>
 
     <!-- Admin/Supervisor: solicitudes pendientes -->
-    <string name="solo_consulta_no_puedes_asignar">Modo solo consulta: contabilidad puede ver solicitudes pero la asignación de montos es exclusiva del administrador.</string>
-    <string name="no_hay_solicitudes_pendientes">No hay solicitudes pendientes en este momento.</string>
+    <string name="solo_consulta_no_puedes_asignar">Modo solo consulta (supervisor)</string>
+    <string name="no_hay_solicitudes_pendientes">No hay solicitudes pendientes</string>
     <string name="asignar_monto_flecha">Asignar monto</string>
 
     <!-- Admin/Supervisor: asignar monto -->
