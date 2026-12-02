@@ -50,6 +50,7 @@ import com.example.apimovil.ui.common.formatoCargo
 import com.example.apimovil.ui.common.normalizarUrlApi
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputLayout
 import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import kotlinx.coroutines.Dispatchers
@@ -538,10 +539,13 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputNombre.filters = FiltrosEntrada.limiteYLargo(100, "^[\\p{L} .'-]+$")
                 diagBinding.inputCorreo.filters = FiltrosEntrada.limiteYLargo(254)
                 diagBinding.inputPassword.filters = FiltrosEntrada.limiteYLargo(128)
+                diagBinding.inputPasswordConfirmar.filters = FiltrosEntrada.limiteYLargo(128)
                 diagBinding.inputTelefono.filters = FiltrosEntrada.limiteYLargo(20, "^[0-9 \\-+()]+$")
 
                 val adapterCargo = ArrayAdapter(context, android.R.layout.simple_list_item_1, CargoConductor.etiquetas())
                 diagBinding.inputCargo.setAdapter(adapterCargo)
+
+                diagBinding.layoutPasswordConfirmar.isVisible = !esEdicion
 
                 if (esEdicion && cond != null) {
                     diagBinding.inputNombre.setText(cond.usuario?.name)
@@ -553,13 +557,28 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     if (cargoEnum != null) {
                         diagBinding.inputCargo.setText(cargoEnum.etiqueta, false)
                     } else {
-                        diagBinding.inputCargo.setText(cond.cargo, false)
+                        diagBinding.inputCargo.setText(CargoConductor.etiquetas()[0], false)
                     }
+                } else {
+                    diagBinding.inputCargo.setText(CargoConductor.etiquetas()[0], false)
                 }
 
                 diagBinding.inputNombre.addTextChangedListener { diagBinding.layoutNombre.error = null }
                 diagBinding.inputCorreo.addTextChangedListener { diagBinding.layoutCorreo.error = null }
-                diagBinding.inputPassword.addTextChangedListener { diagBinding.layoutPassword.error = null }
+                diagBinding.inputPassword.addTextChangedListener {
+                    diagBinding.layoutPassword.error = null
+                    diagBinding.layoutPasswordConfirmar.error = null
+                    if (esEdicion) {
+                        val tieneTexto = !it.isNullOrEmpty()
+                        diagBinding.layoutPasswordConfirmar.isVisible = tieneTexto
+                        if (!tieneTexto) {
+                            diagBinding.inputPasswordConfirmar.setText("")
+                        }
+                    }
+                }
+                diagBinding.inputPasswordConfirmar.addTextChangedListener {
+                    diagBinding.layoutPasswordConfirmar.error = null
+                }
                 diagBinding.inputTelefono.addTextChangedListener { diagBinding.layoutTelefono.error = null }
                 diagBinding.inputCargo.addTextChangedListener { diagBinding.layoutCargo.error = null }
 
@@ -584,12 +603,13 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         val nombreStr = diagBinding.inputNombre.text?.toString()
                         val correoStr = diagBinding.inputCorreo.text?.toString()
                         val passStr = diagBinding.inputPassword.text?.toString()
+                        val passConfirmStr = diagBinding.inputPasswordConfirmar.text?.toString()
                         val telefonoStr = diagBinding.inputTelefono.text?.toString()
                         val cargoStr = diagBinding.inputCargo.text?.toString()
 
                         val resNombre = Validadores.nombrePersona(nombreStr)
                         val resCorreo = Validadores.correo(correoStr)
-                        val resPass = Validadores.contrasenaNueva(passStr, esEdicion)
+                        val resPass = Validadores.contrasenaNueva(passStr, esEdicion, correo = correoStr, nombre = nombreStr)
                         val resTelefono = Validadores.telefono(telefonoStr)
                         val resCargo = Validadores.cargo(cargoStr)
 
@@ -600,29 +620,59 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         if (!resTelefono.esOk) { diagBinding.layoutTelefono.error = resTelefono.mensajeError(); hasError = true }
                         if (!resCargo.esOk) { diagBinding.layoutCargo.error = resCargo.mensajeError(); hasError = true }
 
-                        if (!hasError) {
-                            val cargoFinal = if (esEdicion && cond != null && cargoStr?.trim() == cond.cargo) {
-                                cond.cargo
-                            } else {
-                                resCargo.valorOrNull()!!
+                        val exigeConfirmar = !esEdicion || !passStr.isNullOrEmpty()
+                        if (exigeConfirmar && passStr != passConfirmStr) {
+                            diagBinding.layoutPasswordConfirmar.error = getString(R.string.error_contrasenas_no_coinciden)
+                            hasError = true
+                        }
+
+                        if (!esEdicion && resCorreo.esOk) {
+                            val correoNorm = resCorreo.valorOrNull()!!.lowercase()
+                            val existeCond = model.conductores.value.data?.any { it.usuario?.email?.trim()?.equals(correoNorm, ignoreCase = true) == true } == true
+                            val existeUser = model.usuarios.value.data?.any { it.correo.trim().equals(correoNorm, ignoreCase = true) } == true
+                            if (existeCond || existeUser) {
+                                diagBinding.layoutCorreo.error = getString(R.string.error_duplicado_correo)
+                                hasError = true
                             }
-                            val map = mutableMapOf<String, Any?>(
-                                "nombre" to resNombre.valorOrNull()!!,
-                                "correo" to resCorreo.valorOrNull()!!,
-                                "telefono" to resTelefono.valorOrNull()!!,
-                                "cargo" to cargoFinal
-                            )
-                            if (resPass.valorOrNull() != null) {
-                                map["contrasena"] = resPass.valorOrNull()!!
+                        }
+
+                        if (hasError) return@setOnClickListener
+
+                        val cargoFinal = if (esEdicion && cond != null && cargoStr?.trim() == cond.cargo) {
+                            cond.cargo
+                        } else {
+                            resCargo.valorOrNull()!!
+                        }
+
+                        if (esEdicion && cond != null) {
+                            val sinCambios = (resPass.valorOrNull() == null) &&
+                                    resNombre.valorOrNull() == cond.usuario?.name &&
+                                    resCorreo.valorOrNull().equals(cond.usuario?.email, ignoreCase = true) &&
+                                    resTelefono.valorOrNull() == cond.telefono &&
+                                    cargoFinal == cond.cargo
+                            if (sinCambios) {
+                                d.dismiss()
+                                Toast.makeText(context, getString(R.string.no_hiciste_cambios), Toast.LENGTH_SHORT).show()
+                                return@setOnClickListener
                             }
-                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
-                            posBtn.isEnabled = false
-                            posBtn.text = getString(R.string.guardando)
-                            if (esEdicion && cond != null) {
-                                model.editarConductor(cond.id, map)
-                            } else {
-                                model.crearConductor(map)
-                            }
+                        }
+
+                        val map = mutableMapOf<String, Any?>(
+                            "nombre" to resNombre.valorOrNull()!!,
+                            "correo" to resCorreo.valorOrNull()!!,
+                            "telefono" to resTelefono.valorOrNull()!!,
+                            "cargo" to cargoFinal
+                        )
+                        if (resPass.valorOrNull() != null) {
+                            map["contrasena"] = resPass.valorOrNull()!!
+                        }
+                        val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                        posBtn.isEnabled = false
+                        posBtn.text = getString(R.string.guardando)
+                        if (esEdicion && cond != null) {
+                            model.editarConductor(cond.id, map)
+                        } else {
+                            model.crearConductor(map)
                         }
                     }
                 }
@@ -749,26 +799,54 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         if (!resAnio.esOk) { diagBinding.layoutAnio.error = resAnio.mensajeError(); hasError = true }
                         if (!resRend.esOk) { diagBinding.layoutRendimiento.error = resRend.mensajeError(); hasError = true }
 
-                        if (!hasError) {
-                            val tipoCombustibleVal = mapaCombustible[combStr?.trim()] ?: "diesel"
-                            val map = mutableMapOf<String, Any?>(
-                                "placa" to resPlaca.valorOrNull()!!,
-                                "marca" to resMarca.valorOrNull()!!,
-                                "modelo" to resModelo.valorOrNull()!!,
-                                "anio" to resAnio.valorOrNull(),
-                                "tipo_combustible" to tipoCombustibleVal
-                            )
-                            if (resRend.valorOrNull() != null) {
-                                map["rendimiento_km_litro"] = resRend.valorOrNull()!!
+                        if (resPlaca.esOk) {
+                            val placaNorm = resPlaca.valorOrNull()!!.uppercase().trim()
+                            val existePlaca = model.vehiculos.value.data?.any { v ->
+                                (v.id != veh?.id) && v.placa.trim().equals(placaNorm, ignoreCase = true)
+                            } == true
+                            if (existePlaca) {
+                                diagBinding.layoutPlaca.error = getString(R.string.error_duplicado_placa)
+                                hasError = true
                             }
-                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
-                            posBtn.isEnabled = false
-                            posBtn.text = getString(R.string.guardando)
-                            if (esEdicion && veh != null) {
-                                model.editarVehiculo(veh.id, map, fotoElegidaVehiculo, quitarFotoMarcadaVehiculo)
-                            } else {
-                                model.crearVehiculo(map, fotoElegidaVehiculo)
+                        }
+
+                        if (hasError) return@setOnClickListener
+
+                        val tipoCombustibleVal = mapaCombustible[combStr?.trim()] ?: "diesel"
+
+                        if (esEdicion && veh != null) {
+                            val sinCambios = (fotoElegidaVehiculo == null) &&
+                                    !quitarFotoMarcadaVehiculo &&
+                                    resPlaca.valorOrNull() == veh.placa &&
+                                    resMarca.valorOrNull() == veh.marca &&
+                                    resModelo.valorOrNull() == veh.modelo &&
+                                    resAnio.valorOrNull() == veh.anio &&
+                                    tipoCombustibleVal.lowercase() == veh.tipo_combustible.lowercase() &&
+                                    resRend.valorOrNull() == veh.rendimiento_km_litro
+                            if (sinCambios) {
+                                d.dismiss()
+                                Toast.makeText(context, getString(R.string.no_hiciste_cambios), Toast.LENGTH_SHORT).show()
+                                return@setOnClickListener
                             }
+                        }
+
+                        val map = mutableMapOf<String, Any?>(
+                            "placa" to resPlaca.valorOrNull()!!,
+                            "marca" to resMarca.valorOrNull()!!,
+                            "modelo" to resModelo.valorOrNull()!!,
+                            "anio" to resAnio.valorOrNull(),
+                            "tipo_combustible" to tipoCombustibleVal
+                        )
+                        if (resRend.valorOrNull() != null) {
+                            map["rendimiento_km_litro"] = resRend.valorOrNull()!!
+                        }
+                        val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                        posBtn.isEnabled = false
+                        posBtn.text = getString(R.string.guardando)
+                        if (esEdicion && veh != null) {
+                            model.editarVehiculo(veh.id, map, fotoElegidaVehiculo, quitarFotoMarcadaVehiculo)
+                        } else {
+                            model.crearVehiculo(map, fotoElegidaVehiculo)
                         }
                     }
                 }
@@ -789,18 +867,27 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 if (esEdicion && gas != null) {
                     diagBinding.inputNombre.setText(gas.nombre)
                     diagBinding.inputDireccion.setText(gas.direccion)
-                    diagBinding.inputQr.isEnabled = true
+                    diagBinding.inputQr.isEnabled = false
                     diagBinding.inputQr.setText(gas.codigo_qr)
+                    diagBinding.layoutQr.endIconMode = TextInputLayout.END_ICON_NONE
                 } else {
                     diagBinding.inputQr.isEnabled = false
+                    diagBinding.layoutQr.endIconMode = TextInputLayout.END_ICON_CUSTOM
+                    diagBinding.layoutQr.setEndIconDrawable(android.R.drawable.ic_menu_rotate)
+                    diagBinding.layoutQr.setEndIconContentDescription(getString(R.string.regenerar_qr))
+                    diagBinding.layoutQr.setEndIconOnClickListener {
+                        diagBinding.inputQr.setText(generarQrAleatorio())
+                    }
+                    if (diagBinding.inputQr.text.isNullOrEmpty()) {
+                        diagBinding.inputQr.setText(generarQrAleatorio())
+                    }
                 }
 
                 diagBinding.switchRequiereQr.setOnCheckedChangeListener { _, isChecked ->
                     diagBinding.layoutQr.isVisible = isChecked
                     diagBinding.layoutQr.error = null
-                    if (isChecked && diagBinding.inputQr.text.isNullOrEmpty()) {
-                        val nombreStr = diagBinding.inputNombre.text?.toString().orEmpty()
-                        diagBinding.inputQr.setText(generarQrDesdeNombre(nombreStr))
+                    if (isChecked && !esEdicion && diagBinding.inputQr.text.isNullOrEmpty()) {
+                        diagBinding.inputQr.setText(generarQrAleatorio())
                     }
                 }
 
@@ -808,10 +895,6 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         diagBinding.layoutNombre.error = null
-                        if (!esEdicion && diagBinding.switchRequiereQr.isChecked) {
-                            val nombre = s?.toString().orEmpty()
-                            diagBinding.inputQr.setText(generarQrDesdeNombre(nombre))
-                        }
                     }
                     override fun afterTextChanged(s: Editable?) {}
                 })
@@ -855,23 +938,46 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                             else { resQrValue = resQr.valorOrNull()!! }
                         }
 
-                        if (!hasError) {
-                            val map = mutableMapOf<String, Any?>(
-                                "nombre" to resNombre.valorOrNull()!!,
-                                "direccion" to resDireccion.valorOrNull(),
-                                "requiere_qr" to requiereQr
-                            )
-                            if (requiereQr && resQrValue != null) {
-                                map["codigo_qr"] = resQrValue
+                        if (resNombre.esOk) {
+                            val nombreNorm = normalizarTextoSinAcentos(resNombre.valorOrNull()!!)
+                            val existeGas = model.gasolineras.value.data?.any { g ->
+                                (g.id != gas?.id) && normalizarTextoSinAcentos(g.nombre) == nombreNorm
+                            } == true
+                            if (existeGas) {
+                                diagBinding.layoutNombre.error = getString(R.string.error_duplicado_gasolinera)
+                                hasError = true
                             }
-                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
-                            posBtn.isEnabled = false
-                            posBtn.text = getString(R.string.guardando)
-                            if (esEdicion && gas != null) {
-                                model.editarGasolinera(gas.id, map)
-                            } else {
-                                model.crearGasolinera(map)
+                        }
+
+                        if (hasError) return@setOnClickListener
+
+                        if (esEdicion && gas != null) {
+                            val sinCambios = resNombre.valorOrNull() == gas.nombre &&
+                                    resDireccion.valorOrNull() == gas.direccion &&
+                                    requiereQr == gas.requiere_qr &&
+                                    (!requiereQr || resQrValue == gas.codigo_qr)
+                            if (sinCambios) {
+                                d.dismiss()
+                                Toast.makeText(context, getString(R.string.no_hiciste_cambios), Toast.LENGTH_SHORT).show()
+                                return@setOnClickListener
                             }
+                        }
+
+                        val map = mutableMapOf<String, Any?>(
+                            "nombre" to resNombre.valorOrNull()!!,
+                            "direccion" to resDireccion.valorOrNull(),
+                            "requiere_qr" to requiereQr
+                        )
+                        if (requiereQr && resQrValue != null) {
+                            map["codigo_qr"] = resQrValue
+                        }
+                        val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                        posBtn.isEnabled = false
+                        posBtn.text = getString(R.string.guardando)
+                        if (esEdicion && gas != null) {
+                            model.editarGasolinera(gas.id, map)
+                        } else {
+                            model.crearGasolinera(map)
                         }
                     }
                 }
@@ -885,6 +991,9 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputNombre.filters = FiltrosEntrada.limiteYLargo(100, "^[\\p{L} .'-]+$")
                 diagBinding.inputCorreo.filters = FiltrosEntrada.limiteYLargo(254)
                 diagBinding.inputPassword.filters = FiltrosEntrada.limiteYLargo(128)
+                diagBinding.inputPasswordConfirmar.filters = FiltrosEntrada.limiteYLargo(128)
+
+                diagBinding.layoutPasswordConfirmar.isVisible = true
 
                 if (esEdicion) {
                     diagBinding.layoutNombre.isVisible = false
@@ -903,7 +1012,13 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
                 diagBinding.inputNombre.addTextChangedListener { diagBinding.layoutNombre.error = null }
                 diagBinding.inputCorreo.addTextChangedListener { diagBinding.layoutCorreo.error = null }
-                diagBinding.inputPassword.addTextChangedListener { diagBinding.layoutPassword.error = null }
+                diagBinding.inputPassword.addTextChangedListener {
+                    diagBinding.layoutPassword.error = null
+                    diagBinding.layoutPasswordConfirmar.error = null
+                }
+                diagBinding.inputPasswordConfirmar.addTextChangedListener {
+                    diagBinding.layoutPasswordConfirmar.error = null
+                }
                 diagBinding.inputCargo.addTextChangedListener { diagBinding.layoutCargo.error = null }
 
                 val tituloDlg = if (esEdicion) getString(R.string.cambiar_contrasena) else getString(R.string.nuevo_usuario_titulo)
@@ -928,12 +1043,22 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         if (esEdicion && user != null) {
                             val passStr = diagBinding.inputPassword.text?.toString()
-                            val resPass = Validadores.contrasenaNueva(passStr, esEdicion = false)
+                            val passConfirmStr = diagBinding.inputPasswordConfirmar.text?.toString()
+                            val resPass = Validadores.contrasenaNueva(passStr, esEdicion = false, correo = user.correo, nombre = user.nombre)
+
+                            var hasError = false
                             if (!resPass.esOk) {
                                 diagBinding.layoutPassword.error = resPass.mensajeError()
-                                return@setOnClickListener
+                                hasError = true
                             }
+                            if (passStr != passConfirmStr) {
+                                diagBinding.layoutPasswordConfirmar.error = getString(R.string.error_contrasenas_no_coinciden)
+                                hasError = true
+                            }
+                            if (hasError) return@setOnClickListener
+
                             diagBinding.layoutPassword.error = null
+                            diagBinding.layoutPasswordConfirmar.error = null
                             val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
                             posBtn.isEnabled = false
                             posBtn.text = getString(R.string.guardando)
@@ -942,16 +1067,32 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                             val nombreStr = diagBinding.inputNombre.text?.toString()
                             val correoStr = diagBinding.inputCorreo.text?.toString()
                             val passStr = diagBinding.inputPassword.text?.toString()
+                            val passConfirmStr = diagBinding.inputPasswordConfirmar.text?.toString()
                             val rolStr = diagBinding.inputCargo.text?.toString()?.trim()
 
                             val resNombre = Validadores.nombrePersona(nombreStr)
                             val resCorreo = Validadores.correo(correoStr)
-                            val resPass = Validadores.contrasenaNueva(passStr, esEdicion = false)
+                            val resPass = Validadores.contrasenaNueva(passStr, esEdicion = false, correo = correoStr, nombre = nombreStr)
 
                             var hasError = false
                             if (!resNombre.esOk) { diagBinding.layoutNombre.error = resNombre.mensajeError(); hasError = true }
                             if (!resCorreo.esOk) { diagBinding.layoutCorreo.error = resCorreo.mensajeError(); hasError = true }
                             if (!resPass.esOk) { diagBinding.layoutPassword.error = resPass.mensajeError(); hasError = true }
+
+                            if (passStr != passConfirmStr) {
+                                diagBinding.layoutPasswordConfirmar.error = getString(R.string.error_contrasenas_no_coinciden)
+                                hasError = true
+                            }
+
+                            if (resCorreo.esOk) {
+                                val correoNorm = resCorreo.valorOrNull()!!.lowercase()
+                                val existeCond = model.conductores.value.data?.any { it.usuario?.email?.trim()?.equals(correoNorm, ignoreCase = true) == true } == true
+                                val existeUser = model.usuarios.value.data?.any { it.correo.trim().equals(correoNorm, ignoreCase = true) } == true
+                                if (existeCond || existeUser) {
+                                    diagBinding.layoutCorreo.error = getString(R.string.error_duplicado_correo)
+                                    hasError = true
+                                }
+                            }
 
                             val rolApi = when (rolStr) {
                                 getString(R.string.administrador) -> "admin"
@@ -965,18 +1106,18 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                 diagBinding.layoutCargo.error = null
                             }
 
-                            if (!hasError) {
-                                val map = mapOf(
-                                    "nombre" to resNombre.valorOrNull()!!,
-                                    "correo" to resCorreo.valorOrNull()!!,
-                                    "contrasena" to resPass.valorOrNull()!!,
-                                    "rol" to rolApi!!
-                                )
-                                val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
-                                posBtn.isEnabled = false
-                                posBtn.text = getString(R.string.guardando)
-                                model.crearUsuario(map)
-                            }
+                            if (hasError) return@setOnClickListener
+
+                            val map = mapOf(
+                                "nombre" to resNombre.valorOrNull()!!,
+                                "correo" to resCorreo.valorOrNull()!!,
+                                "contrasena" to resPass.valorOrNull()!!,
+                                "rol" to rolApi!!
+                            )
+                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
+                            posBtn.isEnabled = false
+                            posBtn.text = getString(R.string.guardando)
+                            model.crearUsuario(map)
                         }
                     }
                 }
@@ -985,10 +1126,22 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         }
     }
 
-    private fun generarQrDesdeNombre(nombre: String): String {
-        val limpio = nombre.trim()
-        val transformado = limpio.uppercase().replace(Regex("[^A-Z0-9]+"), "_").trim('_')
-        return ("QR-" + transformado).take(100)
+    private fun normalizarTextoSinAcentos(texto: String): String {
+        val norm = Validadores.normalizarTexto(texto)
+        val temp = java.text.Normalizer.normalize(norm, java.text.Normalizer.Form.NFD)
+        return Regex("\\p{InCombiningDiacriticalMarks}+").replace(temp, "").lowercase()
+    }
+
+    private fun generarQrAleatorio(): String {
+        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        val random = java.security.SecureRandom()
+        val sb = StringBuilder(27)
+        sb.append("GC-")
+        for (i in 0 until 24) {
+            val idx = random.nextInt(chars.length)
+            sb.append(chars[idx])
+        }
+        return sb.toString()
     }
 
     private fun mostrarConductores() {

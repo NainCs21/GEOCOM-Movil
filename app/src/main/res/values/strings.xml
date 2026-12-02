@@ -417,4 +417,11 @@
     <string name="etiqueta_actual">Actual</string>
     <string name="precio_sin_cambio">El precio no ha variado en este periodo</string>
     <string name="precio_lempiras_formato">L. %1$.2f</string>
+    <string name="repite_contrasena">Repite la contraseña</string>
+    <string name="error_duplicado_placa">Ya hay un vehículo con esa placa.</string>
+    <string name="error_duplicado_correo">Ya existe una cuenta con ese correo.</string>
+    <string name="error_duplicado_gasolinera">Ya existe una gasolinera con ese nombre.</string>
+    <string name="no_hiciste_cambios">No hiciste cambios.</string>
+    <string name="error_contrasena_actual_correo">Escribe tu contraseña actual para cambiar el correo.</string>
+    <string name="regenerar_qr">Regenerar</string>
 </resources>

@@ -122,6 +122,7 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
     }
 
     diagBinding.layoutCargo.isVisible = false
+    diagBinding.layoutPasswordConfirmar.isVisible = false
     diagBinding.layoutTelefono.isVisible = esConductor
 
     diagBinding.inputNombre.setText(SessionManager.nombre)
@@ -131,19 +132,21 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
     }
     diagBinding.inputPassword.hint = context.getString(R.string.contrasena_actual_necesaria)
 
+    val correoOriginal = SessionManager.correo.orEmpty()
+    val nombreOriginal = SessionManager.nombre.orEmpty()
+    val telefonoOriginal = SessionManager.telefono.orEmpty()
+
     diagBinding.inputNombre.addTextChangedListener { diagBinding.layoutNombre.error = null }
     diagBinding.inputCorreo.addTextChangedListener {
         diagBinding.layoutCorreo.error = null
-        val correoActual = SessionManager.correo.orEmpty()
         val correoNuevo = it?.toString()?.trim().orEmpty()
-        diagBinding.layoutPassword.isVisible = correoNuevo != correoActual
+        diagBinding.layoutPassword.isVisible = !correoNuevo.equals(correoOriginal, ignoreCase = true)
     }
     diagBinding.inputPassword.addTextChangedListener { diagBinding.layoutPassword.error = null }
     if (esConductor) {
         diagBinding.inputTelefono.addTextChangedListener { diagBinding.layoutTelefono.error = null }
     }
 
-    val correoOriginal = SessionManager.correo.orEmpty()
     diagBinding.layoutPassword.isVisible = false
 
     val d = MaterialAlertDialogBuilder(context)
@@ -169,30 +172,40 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
             if (!resCorreo.esOk) { diagBinding.layoutCorreo.error = resCorreo.mensajeError(); hasError = true }
             if (esConductor && !resTelefono.esOk) { diagBinding.layoutTelefono.error = resTelefono.mensajeError(); hasError = true }
 
-            val correoNuevo = resCorreo.valorOrNull().orEmpty()
-            val cambioCorreo = correoNuevo != correoOriginal
+            if (hasError) return@setOnClickListener
+
+            val nombreNuevo = resNombre.valorOrNull()!!
+            val correoNuevo = resCorreo.valorOrNull()!!
+            val telefonoNuevo = resTelefono.valorOrNull()
+
+            val cambioCorreo = !correoNuevo.equals(correoOriginal, ignoreCase = true)
+            val cambioNombre = nombreNuevo != nombreOriginal
+            val cambioTelefono = esConductor && (telefonoNuevo != telefonoOriginal)
+
+            if (!cambioCorreo && !cambioNombre && !cambioTelefono) {
+                d.dismiss()
+                Toast.makeText(context, context.getString(R.string.no_hiciste_cambios), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
 
             var passActualVal: String? = null
             if (cambioCorreo) {
                 val resPass = Validadores.contrasenaLogin(passStr)
                 if (!resPass.esOk) {
-                    diagBinding.layoutPassword.error = resPass.mensajeError()
-                    hasError = true
-                } else {
-                    passActualVal = resPass.valorOrNull()
+                    diagBinding.layoutPassword.error = context.getString(R.string.error_contrasena_actual_correo)
+                    return@setOnClickListener
                 }
+                passActualVal = resPass.valorOrNull()
             }
 
-            if (!hasError) {
-                d.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-                d.getButton(AlertDialog.BUTTON_POSITIVE).text = context.getString(R.string.guardando)
-                model.guardarPerfil(
-                    nombre = resNombre.valorOrNull()!!,
-                    correo = correoNuevo,
-                    telefono = resTelefono.valorOrNull(),
-                    contrasenaActual = passActualVal
-                )
-            }
+            d.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+            d.getButton(AlertDialog.BUTTON_POSITIVE).text = context.getString(R.string.guardando)
+            model.guardarPerfil(
+                nombre = nombreNuevo,
+                correo = correoNuevo,
+                telefono = telefonoNuevo,
+                contrasenaActual = passActualVal
+            )
         }
     }
 
@@ -263,7 +276,12 @@ fun Fragment.mostrarDialogoCambiarContrasena(model: PerfilViewModel) {
             val confirmarStr = diagBinding.inputPasswordConfirmar.text?.toString()
 
             val valActual = Validadores.contrasenaLogin(actualStr)
-            val valNueva = Validadores.contrasenaNueva(nuevaStr, esEdicion = false)
+            val valNueva = Validadores.contrasenaNueva(
+                nuevaStr,
+                esEdicion = false,
+                correo = SessionManager.correo,
+                nombre = SessionManager.nombre
+            )
 
             var hasError = false
             if (!valActual.esOk) {
