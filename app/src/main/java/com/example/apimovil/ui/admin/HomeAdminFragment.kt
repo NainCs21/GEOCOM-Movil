@@ -2,7 +2,6 @@ package com.example.apimovil.ui.admin
 
 import android.os.Bundle
 import android.view.View
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -26,6 +25,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
@@ -37,13 +37,26 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
     private var _binding: FragmentHomeAdminBinding? = null
     private val binding get() = _binding!!
 
+    private fun actualizarSaludo() {
+        val nombre = SessionManager.nombre?.substringBefore(' ') ?: ""
+        val hora = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val saludo = when (hora) {
+            in 0..11 -> getString(R.string.buen_dia_usuario, nombre)
+            in 12..17 -> getString(R.string.buenas_tardes_usuario, nombre)
+            else -> getString(R.string.buenas_noches_usuario, nombre)
+        }
+        if (_binding != null) {
+            binding.textSaludo.text = saludo
+        }
+    }
+
     @OptIn(ExperimentalBadgeUtils::class)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentHomeAdminBinding.bind(view)
 
         binding.textRolBarra.text = if (SessionManager.esAdmin)
             getString(R.string.rol_administrador) else getString(R.string.rol_supervisor)
-        binding.textSaludo.text = getString(R.string.buen_dia_usuario, SessionManager.nombre ?: "")
+        actualizarSaludo()
         binding.textFecha.text = SimpleDateFormat("EEEE, dd MMM yyyy", Locale("es", "HN"))
             .format(Date()).uppercase()
 
@@ -87,6 +100,9 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
         binding.btnCatalogosRapido.setOnClickListener {
             findNavController().navigate(R.id.catalogosFragment)
         }
+        binding.btnReportesRapido.setOnClickListener {
+            findNavController().navigate(R.id.reportesFragment)
+        }
 
         binding.cardPreciosCombustible.setOnClickListener {
             mostrarBottomSheetPrecios()
@@ -121,7 +137,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
                             .minByOrNull { parseFechaIso(it.vence_apertura!!).time }
 
                         if (proxima != null) {
-                            binding.contenedorProximaAVencer.isVisible = true
+                            binding.contenedorSeccionOrdenesHoy.isVisible = true
                             binding.textOrdenProxima.text = proxima.numero_orden
                             val vence = parseFechaIso(proxima.vence_apertura!!).time
                             val minutosRestantes = ((vence - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
@@ -136,7 +152,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
                                 findNavController().navigate(R.id.ordenDetalleAdminFragment, bundle)
                             }
                         } else {
-                            binding.contenedorProximaAVencer.isVisible = false
+                            binding.contenedorSeccionOrdenesHoy.isVisible = false
                         }
                     }
                 }
@@ -150,39 +166,17 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
                             binding.cardPreciosCombustible.isVisible = true
                             binding.progressPrecios.isVisible = false
 
-                            val primeraVigencia = lista.firstOrNull()?.vigente_desde
-                            if (!primeraVigencia.isNullOrBlank()) {
-                                binding.textPreciosSemana.text = getString(R.string.semana_del_formato, formatearFechaIsoShort(primeraVigencia))
-                            } else {
-                                binding.textPreciosSemana.text = getString(R.string.san_pedro_sula)
-                            }
-
                             for (item in lista) {
                                 val precioFmt = String.format(Locale.US, "L %.2f", item.precio)
-                                val varAbs = abs(item.variacion)
-                                val varFmt = String.format(Locale.US, "%.2f", varAbs)
-                                val (varTexto, colorRes) = when {
-                                    item.variacion > 0 -> Pair("▲ $varFmt", R.color.estado_vencida)
-                                    item.variacion < 0 -> Pair("▼ $varFmt", R.color.estado_completada)
-                                    else -> Pair("= 0.00", R.color.texto_secundario)
-                                }
-                                val colorInt = ContextCompat.getColor(requireContext(), colorRes)
-
                                 when (item.combustible.lowercase().trim()) {
                                     "regular" -> {
                                         binding.textPrecioRegular.text = precioFmt
-                                        binding.textVariacionRegular.text = varTexto
-                                        binding.textVariacionRegular.setTextColor(colorInt)
                                     }
                                     "super", "súper" -> {
                                         binding.textPrecioSuper.text = precioFmt
-                                        binding.textVariacionSuper.text = varTexto
-                                        binding.textVariacionSuper.setTextColor(colorInt)
                                     }
                                     "diesel", "diésel" -> {
                                         binding.textPrecioDiesel.text = precioFmt
-                                        binding.textVariacionDiesel.text = varTexto
-                                        binding.textVariacionDiesel.setTextColor(colorInt)
                                     }
                                 }
                             }
@@ -269,7 +263,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
 
     override fun onResume() {
         super.onResume()
-        binding.textSaludo.text = getString(R.string.buen_dia_usuario, SessionManager.nombre ?: "")
+        actualizarSaludo()
         model.cargarConteosOrdenes()
         model.cargarSolicitudesPendientes()
         model.cargarOrdenes()

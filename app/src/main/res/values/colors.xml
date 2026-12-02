@@ -9,9 +9,12 @@
     <color name="texto_principal">#24212D</color>
     <color name="texto_secundario">#706A7A</color>
     <color name="marca">#6042A6</color>
+    <color name="marca_media">#8466CC</color>
     <color name="marca_oscuro">#342052</color>
     <color name="marca_claro">#EEE7FA</color>
+    <color name="superficie_tonal">#F4F0FA</color>
     <color name="borde">#E5E0EB</color>
+    <color name="borde_suave">#ECE7F3</color>
     <color name="blanco">#FFFFFF</color>
 
     <!-- Badges de estado de orden -->

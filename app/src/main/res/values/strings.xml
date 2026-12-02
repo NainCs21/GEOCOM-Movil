@@ -406,4 +406,8 @@
     <string name="color_ambar">Ámbar</string>
     <string name="color_rojo">Rojo</string>
     <string name="color_morado_oscuro">Morado oscuro</string>
+    <string name="buenas_tardes_usuario">Buenas tardes, %1$s</string>
+    <string name="buenas_noches_usuario">Buenas noches, %1$s</string>
+    <string name="precios_de_hoy">Precios de hoy</string>
+    <string name="vencidas_label">Vencidas</string>
 </resources>
