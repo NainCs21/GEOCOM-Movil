@@ -19,6 +19,11 @@ class BarChartView @JvmOverloads constructor(
 
     data class Barra(val etiqueta: String, val valor: Double, val color: Int? = null)
 
+    var prefijoValor: String = ""
+        set(value) { field = value; invalidate() }
+    var decimalesValor: Int = 0
+        set(value) { field = value; invalidate() }
+
     /** true: barras horizontales (ranking). false: barras verticales (serie por mes). */
     var horizontal: Boolean = false
         set(value) { field = value; requestLayout(); invalidate() }
@@ -78,7 +83,8 @@ class BarChartView @JvmOverloads constructor(
             val alto = ((abajo - arriba) * (b.valor / maxValor)).toFloat()
             paintBarra.color = b.color ?: colorBase
             canvas.drawRoundRect(RectF(cx - anchoBarra / 2, abajo - alto, cx + anchoBarra / 2, abajo), dp(4f), dp(4f), paintBarra)
-            canvas.drawText(formatear(b.valor), cx, abajo - alto - dp(4f), paintTexto)
+            val valTexto = TextUtils.ellipsize(formatear(b.valor), paintTexto, ranura, TextUtils.TruncateAt.END).toString()
+            canvas.drawText(valTexto, cx, abajo - alto - dp(4f), paintTexto)
             val etiqueta = TextUtils.ellipsize(b.etiqueta, paintTexto, ranura, TextUtils.TruncateAt.END).toString()
             canvas.drawText(etiqueta, cx, height - dp(7f), paintTexto)
         }
@@ -104,7 +110,12 @@ class BarChartView @JvmOverloads constructor(
         }
     }
 
-    private fun formatear(v: Double) =
-        if (v >= 1000) String.format(Locale.US, "%.1fk", v / 1000)
-        else String.format(Locale.US, "%.0f", v)
+    private fun formatear(v: Double): String {
+        val base = when {
+            decimalesValor > 0 -> String.format(Locale.US, "%.${decimalesValor}f", v)
+            v >= 1000 -> String.format(Locale.US, "%.1fk", v / 1000)
+            else -> String.format(Locale.US, "%.0f", v)
+        }
+        return prefijoValor + base
+    }
 }

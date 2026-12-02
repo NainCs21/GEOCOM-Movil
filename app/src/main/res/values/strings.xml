@@ -316,7 +316,7 @@
     <string name="super_combustible">Súper</string>
     <string name="diesel_combustible">Diésel</string>
     <string name="evolucion_precio_galon">Evolución del precio por galón</string>
-    <string name="min_max_actual_formato">Mínimo L %1$,.2f · Máximo L %2$,.2f · Actual L %3$,.2f</string>
+    <string name="min_max_actual_formato">Mínimo L. %1$,.2f · Máximo L. %2$,.2f · Actual L. %3$,.2f</string>
     <string name="semana_del_formato">Semana del %1$s · San Pedro Sula</string>
     <string name="san_pedro_sula">San Pedro Sula</string>
     <string name="estimacion_linea_con_km">≈ %.2f gal · ≈ %.0f km · L %.2f/gal</string>
@@ -408,6 +408,13 @@
     <string name="color_morado_oscuro">Morado oscuro</string>
     <string name="buenas_tardes_usuario">Buenas tardes, %1$s</string>
     <string name="buenas_noches_usuario">Buenas noches, %1$s</string>
-    <string name="precios_de_hoy">Precios de hoy</string>
+    <string name="precios_de_hoy">Precios de combustible hoy</string>
     <string name="vencidas_label">Vencidas</string>
+    <string name="precio_vigente_desde_formato">Desde %1$s</string>
+    <string name="precio_semanal_subtitulo">Precio semanal por galón, en lempiras</string>
+    <string name="etiqueta_minimo">Mínimo</string>
+    <string name="etiqueta_maximo">Máximo</string>
+    <string name="etiqueta_actual">Actual</string>
+    <string name="precio_sin_cambio">El precio no ha variado en este periodo</string>
+    <string name="precio_lempiras_formato">L. %1$.2f</string>
 </resources>

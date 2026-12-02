@@ -168,15 +168,38 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
 
                             for (item in lista) {
                                 val precioFmt = String.format(Locale.US, "L %.2f", item.precio)
+                                val fechaFmt = if (!item.vigente_desde.isNullOrBlank()) {
+                                    getString(R.string.precio_vigente_desde_formato, formatearFechaIsoShort(item.vigente_desde))
+                                } else {
+                                    ""
+                                }
                                 when (item.combustible.lowercase().trim()) {
                                     "regular" -> {
                                         binding.textPrecioRegular.text = precioFmt
+                                        if (fechaFmt.isNotBlank()) {
+                                            binding.textFechaRegular.text = fechaFmt
+                                            binding.textFechaRegular.isVisible = true
+                                        } else {
+                                            binding.textFechaRegular.isVisible = false
+                                        }
                                     }
                                     "super", "súper" -> {
                                         binding.textPrecioSuper.text = precioFmt
+                                        if (fechaFmt.isNotBlank()) {
+                                            binding.textFechaSuper.text = fechaFmt
+                                            binding.textFechaSuper.isVisible = true
+                                        } else {
+                                            binding.textFechaSuper.isVisible = false
+                                        }
                                     }
                                     "diesel", "diésel" -> {
                                         binding.textPrecioDiesel.text = precioFmt
+                                        if (fechaFmt.isNotBlank()) {
+                                            binding.textFechaDiesel.text = fechaFmt
+                                            binding.textFechaDiesel.isVisible = true
+                                        } else {
+                                            binding.textFechaDiesel.isVisible = false
+                                        }
                                     }
                                 }
                             }
@@ -197,6 +220,29 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
         val sheetBinding = BottomSheetHistorialPreciosBinding.inflate(layoutInflater)
         val dialog = BottomSheetDialog(requireContext())
         dialog.setContentView(sheetBinding.root)
+
+        (sheetBinding.root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        val density = resources.displayMetrics.density
+        val radiusPx = 28f * density
+        sheetBinding.root.background = com.google.android.material.shape.MaterialShapeDrawable(
+            com.google.android.material.shape.ShapeAppearanceModel.builder()
+                .setTopLeftCornerSize(radiusPx)
+                .setTopRightCornerSize(radiusPx)
+                .build()
+        ).apply {
+            fillColor = android.content.res.ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(requireContext(), R.color.blanco))
+        }
+
+        val bottomSheet = sheetBinding.root.parent as? View
+        if (bottomSheet != null) {
+            val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottomSheet)
+            behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+            behavior.skipCollapsed = true
+        }
+
+        sheetBinding.chartHistorial.prefijoValor = "L. "
+        sheetBinding.chartHistorial.decimalesValor = 2
+        sheetBinding.textSubtituloHistorial.setText(R.string.precio_semanal_subtitulo)
 
         var tipoCombustibleActual = "diesel"
         sheetBinding.toggleCombustible.check(R.id.btnDiesel)
@@ -227,12 +273,29 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
                         R.string.min_max_actual_formato,
                         min, max, actual
                     )
+                    sheetBinding.textMinimo.text = getString(R.string.precio_lempiras_formato, min)
+                    sheetBinding.textMaximo.text = getString(R.string.precio_lempiras_formato, max)
+                    sheetBinding.textActual.text = getString(R.string.precio_lempiras_formato, actual)
+
+                    if (kotlin.math.abs(max - min) < 0.005) {
+                        sheetBinding.textAvisoSinCambio.isVisible = true
+                    } else {
+                        sheetBinding.textAvisoSinCambio.isVisible = false
+                    }
                 } else {
                     sheetBinding.textMinMaxActual.text = ""
+                    sheetBinding.textMinimo.text = ""
+                    sheetBinding.textMaximo.text = ""
+                    sheetBinding.textActual.text = ""
+                    sheetBinding.textAvisoSinCambio.isVisible = false
                 }
             } else {
                 sheetBinding.chartHistorial.setDatos(emptyList())
                 sheetBinding.textMinMaxActual.text = ""
+                sheetBinding.textMinimo.text = ""
+                sheetBinding.textMaximo.text = ""
+                sheetBinding.textActual.text = ""
+                sheetBinding.textAvisoSinCambio.isVisible = false
             }
         }
 

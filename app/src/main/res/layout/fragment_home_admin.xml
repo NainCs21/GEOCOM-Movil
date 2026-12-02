@@ -319,21 +319,30 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/precios_de_hoy"
-                            android:textColor="@color/texto_principal"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <ProgressBar
-                            android:id="@+id/progressPrecios"
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="12dp"
-                            android:visibility="gone" />
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/precios_de_hoy"
+                                android:textColor="@color/texto_principal"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <ProgressBar
+                                android:id="@+id/progressPrecios"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_marginStart="8dp"
+                                android:visibility="gone" />
+                        </LinearLayout>
 
                         <!-- 3 Columnas (Regular, Super, Diesel) con divisor vertical -->
                         <LinearLayout
@@ -366,6 +375,16 @@
                                     android:textColor="@color/texto_principal"
                                     android:textSize="18sp"
                                     android:textStyle="bold" />
+                                <TextView
+                                    android:id="@+id/textFechaRegular"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:textColor="@color/texto_secundario"
+                                    android:textSize="11sp"
+                                    android:visibility="gone" />
                             </LinearLayout>
 
                             <View
@@ -395,6 +414,16 @@
                                     android:textColor="@color/texto_principal"
                                     android:textSize="18sp"
                                     android:textStyle="bold" />
+                                <TextView
+                                    android:id="@+id/textFechaSuper"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:textColor="@color/texto_secundario"
+                                    android:textSize="11sp"
+                                    android:visibility="gone" />
                             </LinearLayout>
 
                             <View
@@ -424,6 +453,16 @@
                                     android:textColor="@color/texto_principal"
                                     android:textSize="18sp"
                                     android:textStyle="bold" />
+                                <TextView
+                                    android:id="@+id/textFechaDiesel"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:textColor="@color/texto_secundario"
+                                    android:textSize="11sp"
+                                    android:visibility="gone" />
                             </LinearLayout>
 
                         </LinearLayout>

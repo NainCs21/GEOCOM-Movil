@@ -5,64 +5,247 @@
     android:layout_height="wrap_content"
     android:background="@color/blanco"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingHorizontal="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="24dp">
+
+    <!-- Manija superior -->
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="16dp"
+        app:cardBackgroundColor="@color/borde"
+        app:cardCornerRadius="2dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
         android:text="@string/evolucion_precio_galon"
         android:textColor="@color/texto_principal"
         android:textSize="18sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/textSubtituloHistorial"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="16dp"
+        android:text="@string/precio_semanal_subtitulo"
+        android:textColor="@color/texto_secundario"
+        android:textSize="13sp" />
 
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/toggleCombustible"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
+        app:selectionRequired="true"
         app:singleSelection="true">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRegular"
-            style="@style/Widget.App.Button.Outlined"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="@string/regular"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:textColor="@color/marca"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/selector_toggle_button_bg"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/marca"
+            app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSuper"
-            style="@style/Widget.App.Button.Outlined"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="@string/super_combustible"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:textColor="@color/marca"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/selector_toggle_button_bg"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/marca"
+            app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDiesel"
-            style="@style/Widget.App.Button.Outlined"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:text="@string/diesel_combustible"
-            android:textSize="12sp" />
+            android:textAllCaps="false"
+            android:textColor="@color/marca"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/selector_toggle_button_bg"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/marca"
+            app:strokeWidth="1dp" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
 
-    <com.example.apimovil.ui.common.BarChartView
-        android:id="@+id/chartHistorial"
+    <!-- Tarjeta del gráfico -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
-        android:layout_height="220dp"
-        android:layout_marginBottom="16dp" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        app:cardBackgroundColor="@color/superficie_tonal"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="0dp"
+        app:contentPadding="8dp"
+        app:strokeWidth="0dp">
+
+        <com.example.apimovil.ui.common.BarChartView
+            android:id="@+id/chartHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="240dp" />
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Fila de tres datos (Mínimo, Máximo, Actual) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/blanco"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="12dp"
+            app:strokeColor="@color/borde_suave"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/etiqueta_minimo"
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/textMinimo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/texto_principal"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/blanco"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="12dp"
+            app:strokeColor="@color/borde_suave"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/etiqueta_maximo"
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/textMaximo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/texto_principal"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="@color/blanco"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:contentPadding="12dp"
+            app:strokeColor="@color/borde_suave"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/etiqueta_actual"
+                    android:textColor="@color/texto_secundario"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/textActual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/texto_principal"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/textMinMaxActual"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/textAvisoSinCambio"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
         android:gravity="center"
+        android:text="@string/precio_sin_cambio"
         android:textColor="@color/texto_secundario"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:visibility="gone" />
 
 </LinearLayout>
