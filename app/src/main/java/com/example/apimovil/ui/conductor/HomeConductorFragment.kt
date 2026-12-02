@@ -17,6 +17,7 @@ import com.example.apimovil.ui.common.OrdenAdapter
 import com.example.apimovil.ui.common.configurarNavegacionConductor
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
 
@@ -28,9 +29,22 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
         findNavController().navigate(R.id.ordenDetalleFragment, bundle)
     }
 
+    private fun actualizarSaludo() {
+        val nombre = SessionManager.nombre?.substringBefore(' ') ?: ""
+        val hora = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val saludo = when (hora) {
+            in 0..11 -> getString(R.string.buen_dia_usuario, nombre)
+            in 12..17 -> getString(R.string.buenas_tardes_usuario, nombre)
+            else -> getString(R.string.buenas_noches_usuario, nombre)
+        }
+        if (_binding != null) {
+            binding.textSaludo.text = saludo
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentHomeConductorBinding.bind(view)
-        binding.textSaludo.text = getString(R.string.hola_usuario, SessionManager.nombre ?: "")
+        actualizarSaludo()
 
         val bottomNav = binding.root.findViewById<BottomNavigationView>(R.id.incluirNavInferior)
             ?: binding.root.findViewById<BottomNavigationView>(R.id.bottomNavConductor)
@@ -65,7 +79,7 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
 
     override fun onResume() {
         super.onResume()
-        binding.textSaludo.text = getString(R.string.hola_usuario, SessionManager.nombre ?: "")
+        actualizarSaludo()
         model.cargarMisOrdenes()
     }
 

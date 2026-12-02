@@ -104,14 +104,13 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/textAsignarMonto"
-                style="@style/Widget.App.Button.Tonal"
+                style="@style/Widget.App.Button.Filled"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
+                android:layout_height="52dp"
                 android:paddingHorizontal="16dp"
                 android:text="@string/asignar_monto_flecha"
-                android:textSize="12sp" />
+                android:textSize="14sp"
+                app:cornerRadius="28dp" />
 
         </LinearLayout>
 

@@ -51,6 +51,11 @@
         <item name="strokeWidth">0dp</item>
     </style>
 
+    <style name="Widget.App.Card.Destacada" parent="Widget.App.Card">
+        <item name="cardElevation">2dp</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
+
     <style name="Widget.App.Card.Tonal" parent="Widget.App.Card">
         <item name="cardBackgroundColor">@color/superficie_tonal</item>
         <item name="strokeWidth">0dp</item>
