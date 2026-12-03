@@ -1,11 +1,17 @@
 package com.example.apimovil.ui.login
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -32,8 +38,26 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
     private val binding get() = _binding!!
     private var countdownJob: Job? = null
 
+    private var colorBarraPrevio = 0
+    private var iconosOscurosPrevio = true
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        activity?.window?.let { w ->
+            colorBarraPrevio = w.statusBarColor
+            val ctrl = WindowInsetsControllerCompat(w, w.decorView)
+            iconosOscurosPrevio = ctrl.isAppearanceLightStatusBars
+            WindowCompat.setDecorFitsSystemWindows(w, false)
+            w.statusBarColor = Color.TRANSPARENT
+            ctrl.isAppearanceLightStatusBars = false
+        }
+
         _binding = FragmentLoginBinding.bind(view)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.loginRaiz) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime())
+            v.updatePadding(bottom = b.bottom)
+            insets
+        }
 
         binding.inputCorreo.filters = FiltrosEntrada.limiteYLargo(254)
         binding.inputContrasena.filters = FiltrosEntrada.limiteYLargo(128)
@@ -56,12 +80,16 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         }
 
         binding.inputContrasena.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_UNSPECIFIED) {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
                 ejecutarLogin()
                 true
             } else {
                 false
             }
+        }
+
+        binding.textOlvido.setOnClickListener {
+            Snackbar.make(binding.root, R.string.login_contacta_admin, Snackbar.LENGTH_LONG).show()
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -123,7 +151,11 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
     }
 
     override fun onDestroyView() {
-        countdownJob?.cancel()
+        activity?.window?.let { w ->
+            w.statusBarColor = colorBarraPrevio
+            WindowInsetsControllerCompat(w, w.decorView).isAppearanceLightStatusBars = iconosOscurosPrevio
+            WindowCompat.setDecorFitsSystemWindows(w, true)
+        }
         _binding = null
         super.onDestroyView()
     }

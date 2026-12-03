@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="340dp"
+    android:viewportWidth="360"
+    android:viewportHeight="340">
+    <path
+        android:fillColor="@color/marca"
+        android:pathData="M0,0 H352 V340 H0 Z" />
+    <path
+        android:fillColor="@color/login_oscuro"
+        android:pathData="M0,0 H275 C285,50 300,90 250,150 C200,205 120,240 60,300 L0,335 Z" />
+    <path
+        android:fillColor="@color/login_violeta_claro"
+        android:pathData="M352,92 C325,95 300,110 282,130 C310,128 335,135 352,150 Z" />
+    <path
+        android:fillColor="@color/login_violeta"
+        android:pathData="M0,125 C45,95 85,95 130,84 C90,115 40,150 0,215 Z" />
+    <path
+        android:fillColor="@color/login_lavanda"
+        android:pathData="M0,0 H258 C252,30 226,50 190,62 C130,85 50,80 0,132 Z" />
+    <path
+        android:fillColor="@color/login_lavanda_clara"
+        android:pathData="M352,118 C300,122 258,148 228,182 C190,222 140,248 100,258 C60,272 25,300 0,335 H352 Z" />
+    <path
+        android:fillColor="@color/login_fondo"
+        android:pathData="M0,340 V300 C18,262 48,216 98,186 C150,158 250,172 352,150 V340 Z" />
+</vector>

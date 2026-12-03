@@ -16,6 +16,24 @@
     <color name="borde">#E5E0EB</color>
     <color name="borde_suave">#ECE7F3</color>
     <color name="blanco">#FFFFFF</color>
+    <color name="onda_clara">#CBB9EE</color>
+    <color name="login_base">#6532BA</color>
+    <color name="login_oscuro">#4A2090</color>
+    <color name="login_violeta">#8A47D6</color>
+    <color name="login_violeta_claro">#7A55D2</color>
+    <color name="login_lavanda">#B08CE8</color>
+    <color name="login_lavanda_clara">#CDB6F3</color>
+    <color name="login_fondo">#F2F2F7</color>
+    <color name="login_titulo">#1A0A3A</color>
+    <color name="login_texto">#2A2238</color>
+    <color name="login_hint">#5E566B</color>
+    <color name="login_campo">#EEEBF6</color>
+    <color name="login_borde">#B9A4DC</color>
+    <color name="login_icono">#6A4E96</color>
+    <color name="login_enlace">#2A1550</color>
+    <color name="login_boton">#401D79</color>
+    <color name="login_nota">#1F1A2B</color>
+    <color name="login_pie">#5A5A63</color>
 
     <!-- Badges de estado de orden -->
     <color name="estado_pendiente">#F5A623</color>
