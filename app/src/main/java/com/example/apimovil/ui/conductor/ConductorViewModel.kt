@@ -210,9 +210,10 @@ class ConductorViewModel : ViewModel() {
     }
 
     fun cargarOrdenPorId(id: Int) {
+        if (_ordenEscaneada.value.loading) return
         if (!Validadores.idValido(id)) return
+        _ordenEscaneada.value = UiState(loading = true)
         viewModelScope.launch {
-            _ordenEscaneada.value = UiState(loading = true)
             try {
                 val orden = ApiClient.api.verOrden(id)
                 _ordenEscaneada.value = UiState(data = orden)

@@ -17,6 +17,7 @@ import com.example.apimovil.databinding.FragmentSolicitudesPendientesBinding
 import com.example.apimovil.ui.common.SolicitudAdapter
 import com.example.apimovil.ui.common.configurarNavegacionAdmin
 import com.example.apimovil.ui.common.configurarNavegacionSupervisor
+import com.example.apimovil.ui.common.navegarSeguro
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
@@ -31,10 +32,11 @@ class SolicitudesPendientesFragment : Fragment(R.layout.fragment_solicitudes_pen
         mostrarAccionAsignar = SessionManager.esAdmin,
         onRechazar = { solicitud ->
             if (SessionManager.esAdmin) {
+                val nombre = solicitud.conductor?.usuario?.name ?: "conductor #${solicitud.conductor_id}"
+                val mensaje = getString(R.string.confirmar_rechazo_solicitud, nombre)
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.rechazar)
-                    .setMessage(R.string.confirmar_rechazo_solicitud)
-                    .setPositiveButton(R.string.aceptar) { _, _ ->
+                    .setMessage(mensaje)
+                    .setPositiveButton(R.string.rechazar) { _, _ ->
                         model.rechazarSolicitud(solicitud.id)
                     }
                     .setNegativeButton(R.string.cancelar, null)
@@ -54,7 +56,7 @@ class SolicitudesPendientesFragment : Fragment(R.layout.fragment_solicitudes_pen
                 solicitud.vehiculo_id?.let { putInt("vehiculoId", it) }
                 solicitud.descripcion_mgp?.let { putString("descripcionMgp", it) }
             }
-            findNavController().navigate(R.id.asignarMontoFragment, bundle)
+            findNavController().navegarSeguro(R.id.asignarMontoFragment, bundle)
         }
     }
 

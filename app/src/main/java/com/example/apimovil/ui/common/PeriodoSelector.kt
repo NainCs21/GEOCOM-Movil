@@ -25,7 +25,7 @@ fun mostrarSelectorPeriodo(
         context.getString(R.string.periodo_personalizado),
     )
     MaterialAlertDialogBuilder(context)
-        .setTitle("Seleccionar periodo")
+        .setTitle(R.string.seleccionar_periodo)
         .setItems(opciones) { _, which ->
             when (which) {
                 0 -> {
@@ -53,7 +53,7 @@ fun mostrarSelectorPeriodo(
 
                     val picker = MaterialDatePicker.Builder.dateRangePicker()
                         .setCalendarConstraints(constraints)
-                        .setTitleText("Seleccionar rango de fechas")
+                        .setTitleText(R.string.rango_de_fechas)
                         .build()
 
                     picker.addOnPositiveButtonClickListener { selection ->
@@ -61,11 +61,15 @@ fun mostrarSelectorPeriodo(
                         val m2 = selection.second
                         val diffDays = (m2 - m1) / (1000 * 60 * 60 * 24)
                         if (diffDays > 366) {
-                            Toast.makeText(context, "El rango no puede ser mayor a un año.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, R.string.rango_mayor_un_anio, Toast.LENGTH_SHORT).show()
                             return@addOnPositiveButtonClickListener
                         }
                         val desde = convertirMillisAFecha(m1)
                         val hasta = convertirMillisAFecha(m2)
+                        if (desde > hasta) {
+                            Toast.makeText(context, R.string.fecha_inicial_mayor_final, Toast.LENGTH_SHORT).show()
+                            return@addOnPositiveButtonClickListener
+                        }
                         val etiqueta = "${formatearFechaIsoShort(desde)} - ${formatearFechaIsoShort(hasta)}"
                         onElegido(desde, hasta, etiqueta)
                     }

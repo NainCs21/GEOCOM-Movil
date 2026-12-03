@@ -183,7 +183,7 @@
     <string name="descargar_foto">Descargar / Exportar foto</string>
     <string name="no_aplica">No aplica</string>
     <string name="rechazar">Rechazar</string>
-    <string name="confirmar_rechazo_solicitud">¿Estás seguro de que deseas rechazar esta solicitud?</string>
+    <string name="confirmar_rechazo_solicitud">¿Rechazar la solicitud de %1$s?</string>
     <string name="solicitud_rechazada">Solicitud rechazada con éxito</string>
     <string name="monto_100">100</string>
     <string name="monto_200">200</string>
@@ -448,4 +448,7 @@
     <string name="login_espera_intentos">Demasiados intentos. Intenta de nuevo en %1$d s</string>
     <string name="reintentar_envio">Reintentar envío</string>
     <string name="error_reintentar_envio_sufijo">Toca \'Reintentar envío\' para volver a intentarlo.</string>
+    <string name="seleccionar_periodo">Seleccionar periodo</string>
+    <string name="rango_mayor_un_anio">El rango no puede ser mayor a un año.</string>
+    <string name="fecha_inicial_mayor_final">La fecha inicial no puede ser mayor que la final.</string>
 </resources>

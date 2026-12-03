@@ -154,3 +154,10 @@ fun BottomNavigationView.vincularBadgeSolicitudes(owner: LifecycleOwner, itemId:
         }
     }
 }
+
+fun NavController.navegarSeguro(destinoId: Int, args: android.os.Bundle? = null, opciones: NavOptions? = null) {
+    try {
+        navigate(destinoId, args, opciones)
+    } catch (_: IllegalArgumentException) {}
+}
+

@@ -16,20 +16,20 @@ import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
-import retrofit2.HttpException
 import java.io.File
-import java.io.IOException
 
-// ViewModel principal para las funciones de administracion y supervision
 class AdminViewModel : ViewModel() {
 
-    // Solicitudes pendientes de asignar monto
+    // Solicitudes pendientes de aprobacion
     private val _solicitudesPendientes = MutableStateFlow(UiState<List<Solicitud>>())
     val solicitudesPendientes = _solicitudesPendientes.asStateFlow()
 
-    // Carga la lista de solicitudes pendientes
+    private var jobSolicitudesPendientes: Job? = null
+
+    // Carga las solicitudes pendientes del servidor
     fun cargarSolicitudesPendientes() {
-        viewModelScope.launch {
+        jobSolicitudesPendientes?.cancel()
+        jobSolicitudesPendientes = viewModelScope.launch {
             _solicitudesPendientes.value = UiState(loading = true, data = _solicitudesPendientes.value.data)
             try {
                 val pagina = ApiClient.api.listarSolicitudes()
@@ -47,8 +47,9 @@ class AdminViewModel : ViewModel() {
 
     // Rechaza una solicitud de combustible
     fun rechazarSolicitud(id: Int) {
+        if (_rechazoSolicitud.value.loading) return
+        _rechazoSolicitud.value = UiState(loading = true)
         viewModelScope.launch {
-            _rechazoSolicitud.value = UiState(loading = true)
             try {
                 ApiClient.api.rechazarSolicitud(id)
                 _rechazoSolicitud.value = UiState(data = true)
@@ -72,8 +73,9 @@ class AdminViewModel : ViewModel() {
         horasVigencia: Int,
         detalles: List<DetalleLineaRequest>
     ) {
+        if (_asignacion.value.loading) return
+        _asignacion.value = UiState(loading = true)
         viewModelScope.launch {
-            _asignacion.value = UiState(loading = true)
             try {
                 ApiClient.api.crearOrden(
                     AsignarOrdenRequest(solicitudId, gasolineraId, horasVigencia, detalles)
@@ -92,8 +94,9 @@ class AdminViewModel : ViewModel() {
     val verificacion = _verificacion.asStateFlow()
 
     fun verificarContrasena(contrasena: String, alExito: () -> Unit) {
+        if (_verificacion.value.loading) return
+        _verificacion.value = UiState(loading = true)
         viewModelScope.launch {
-            _verificacion.value = UiState(loading = true)
             try {
                 val respuesta = ApiClient.api.verificarContrasena(VerificarContrasenaRequest(contrasena))
                 if (respuesta.permitido) {
@@ -119,6 +122,8 @@ class AdminViewModel : ViewModel() {
     private val _ordenes = MutableStateFlow(UiState<List<Orden>>())
     val ordenes = _ordenes.asStateFlow()
 
+    private var jobOrdenes: Job? = null
+
     // Carga las ordenes con filtro opcional por estado, conductor, gasolinera o rango de fechas
     fun cargarOrdenes(
         estado: String? = null,
@@ -127,7 +132,8 @@ class AdminViewModel : ViewModel() {
         desde: String? = null,
         hasta: String? = null
     ) {
-        viewModelScope.launch {
+        jobOrdenes?.cancel()
+        jobOrdenes = viewModelScope.launch {
             _ordenes.value = UiState(loading = true, data = _ordenes.value.data)
             try {
                 val pagina = ApiClient.api.listarOrdenes(
@@ -149,8 +155,11 @@ class AdminViewModel : ViewModel() {
     private val _conteosOrdenes = MutableStateFlow(UiState<Triple<Int, Int, Int>>())
     val conteosOrdenes = _conteosOrdenes.asStateFlow()
 
+    private var jobConteosOrdenes: Job? = null
+
     fun cargarConteosOrdenes() {
-        viewModelScope.launch {
+        jobConteosOrdenes?.cancel()
+        jobConteosOrdenes = viewModelScope.launch {
             _conteosOrdenes.value = UiState(loading = true, data = _conteosOrdenes.value.data)
             try {
                 val resAbiertas = ApiClient.api.listarOrdenes(estado = "abierta,abierta_tarde")
@@ -175,8 +184,9 @@ class AdminViewModel : ViewModel() {
     val rehabilitacion = _rehabilitacion.asStateFlow()
 
     fun rehabilitarOrden(ordenId: Int, horas: Int, onSuccess: () -> Unit) {
+        if (_rehabilitacion.value.loading) return
+        _rehabilitacion.value = UiState(loading = true)
         viewModelScope.launch {
-            _rehabilitacion.value = UiState(loading = true)
             try {
                 ApiClient.api.rehabilitarOrden(ordenId, RehabilitarOrdenRequest(horas))
                 _rehabilitacion.value = UiState(data = true)
@@ -194,18 +204,68 @@ class AdminViewModel : ViewModel() {
         _rehabilitacion.value = UiState()
     }
 
+    // Estimacion de combustible
+    private val _estimacionVehiculo = MutableStateFlow(UiState<EstimacionCombustible>())
+    val estimacionVehiculo = _estimacionVehiculo.asStateFlow()
+
+    private var jobEstimarVehiculo: Job? = null
+    private var jobEstimarMgp: Job? = null
+
+    fun estimarVehiculo(monto: Double, vehiculoId: Int) {
+        if (monto <= 0) {
+            jobEstimarVehiculo?.cancel()
+            _estimacionVehiculo.value = UiState()
+            return
+        }
+        jobEstimarVehiculo?.cancel()
+        jobEstimarVehiculo = viewModelScope.launch {
+            _estimacionVehiculo.value = UiState(loading = true)
+            try {
+                delay(400)
+                val res = ApiClient.api.estimarCombustible(EstimacionRequest(monto = monto, vehiculo_id = vehiculoId))
+                _estimacionVehiculo.value = UiState(data = res)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _estimacionVehiculo.value = UiState(error = mensajeDeError(e))
+            }
+        }
+    }
+
+    private val _estimacionMgp = MutableStateFlow(UiState<EstimacionCombustible>())
+    val estimacionMgp = _estimacionMgp.asStateFlow()
+
+    fun estimarMgp(monto: Double) {
+        if (monto <= 0) {
+            jobEstimarMgp?.cancel()
+            _estimacionMgp.value = UiState()
+            return
+        }
+        jobEstimarMgp?.cancel()
+        jobEstimarMgp = viewModelScope.launch {
+            _estimacionMgp.value = UiState(loading = true)
+            try {
+                delay(400)
+                val res = ApiClient.api.estimarCombustible(EstimacionRequest(monto = monto, tipo_combustible = "gasolina"))
+                _estimacionMgp.value = UiState(data = res)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _estimacionMgp.value = UiState(error = mensajeDeError(e))
+            }
+        }
+    }
+
     // Catalogos de conductores, vehiculos, gasolineras y usuarios
     private val _conductores = MutableStateFlow(UiState<List<Conductor>>())
     val conductores = _conductores.asStateFlow()
 
-    private val _usuarios = MutableStateFlow(UiState<List<UsuarioSistema>>())
-    val usuarios = _usuarios.asStateFlow()
-
     fun cargarConductores() {
         viewModelScope.launch {
-            _conductores.value = UiState(loading = true)
+            _conductores.value = UiState(loading = true, data = _conductores.value.data)
             try {
-                _conductores.value = UiState(data = ApiClient.api.listarConductores().data)
+                val lista = ApiClient.api.listarConductores().data
+                _conductores.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -214,9 +274,12 @@ class AdminViewModel : ViewModel() {
         }
     }
 
+    private val _usuarios = MutableStateFlow(UiState<List<UsuarioSistema>>())
+    val usuarios = _usuarios.asStateFlow()
+
     fun cargarUsuarios() {
         viewModelScope.launch {
-            _usuarios.value = UiState(loading = true)
+            _usuarios.value = UiState(loading = true, data = _usuarios.value.data)
             try {
                 val listaTotal = mutableListOf<UsuarioSistema>()
                 val roles = listOf("admin", "contabilidad")
@@ -247,9 +310,10 @@ class AdminViewModel : ViewModel() {
 
     fun cargarVehiculos() {
         viewModelScope.launch {
-            _vehiculos.value = UiState(loading = true)
+            _vehiculos.value = UiState(loading = true, data = _vehiculos.value.data)
             try {
-                _vehiculos.value = UiState(data = ApiClient.api.listarVehiculos(todos = 1).data)
+                val lista = ApiClient.api.listarVehiculos(todos = 1).data
+                _vehiculos.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -263,9 +327,10 @@ class AdminViewModel : ViewModel() {
 
     fun cargarGasolineras() {
         viewModelScope.launch {
-            _gasolineras.value = UiState(loading = true)
+            _gasolineras.value = UiState(loading = true, data = _gasolineras.value.data)
             try {
-                _gasolineras.value = UiState(data = ApiClient.api.listarGasolineras().data)
+                val lista = ApiClient.api.listarGasolineras().data
+                _gasolineras.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -312,21 +377,29 @@ class AdminViewModel : ViewModel() {
         return Pair(desde, hasta)
     }
 
+    private var jobReportes: Job? = null
+
     fun cargarListasSinFiltro(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        viewModelScope.launch {
+        jobReportes?.cancel()
+        jobReportes = viewModelScope.launch {
             try {
                 _conductoresSinFiltro.value = ApiClient.api.reportePorConductor(d, h, null)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {}
             try {
                 _gasolinerasSinFiltro.value = ApiClient.api.reportePorGasolinera(d, h, null)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {}
         }
     }
 
     fun cargarReportePorConductor(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        viewModelScope.launch {
+        jobReportes?.cancel()
+        jobReportes = viewModelScope.launch {
             _reporteConductor.value = UiState(loading = true)
             try {
                 val lista = ApiClient.api.reportePorConductor(d, h, conductorFiltroId)
@@ -346,7 +419,8 @@ class AdminViewModel : ViewModel() {
 
     fun cargarReportePorGasolinera(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        viewModelScope.launch {
+        jobReportes?.cancel()
+        jobReportes = viewModelScope.launch {
             _reporteGasolinera.value = UiState(loading = true)
             try {
                 val lista = ApiClient.api.reportePorGasolinera(d, h, gasolineraFiltroId)
@@ -366,7 +440,8 @@ class AdminViewModel : ViewModel() {
 
     fun cargarReporteResumen(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo, porConductor: Boolean) {
         val (d, h) = resolverFechas(desde, hasta)
-        viewModelScope.launch {
+        jobReportes?.cancel()
+        jobReportes = viewModelScope.launch {
             _reporteResumen.value = UiState(loading = true)
             try {
                 _reporteResumen.value = UiState(
@@ -387,7 +462,8 @@ class AdminViewModel : ViewModel() {
 
     fun cargarDetalleConductor(id: Int, desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        viewModelScope.launch {
+        jobReportes?.cancel()
+        jobReportes = viewModelScope.launch {
             _detalleConductor.value = UiState(loading = true)
             try {
                 _detalleConductor.value = UiState(data = ApiClient.api.reporteDetalleConductor(id, d, h))
@@ -401,7 +477,8 @@ class AdminViewModel : ViewModel() {
 
     fun cargarDetalleGasolinera(id: Int, desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        viewModelScope.launch {
+        jobReportes?.cancel()
+        jobReportes = viewModelScope.launch {
             _detalleGasolinera.value = UiState(loading = true)
             try {
                 _detalleGasolinera.value = UiState(data = ApiClient.api.reporteDetalleGasolinera(id, d, h))
@@ -409,57 +486,6 @@ class AdminViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 _detalleGasolinera.value = UiState(error = mensajeDeError(e))
-            }
-        }
-    }
-
-    private val _estimacionVehiculo = MutableStateFlow(UiState<EstimacionCombustible>())
-    val estimacionVehiculo = _estimacionVehiculo.asStateFlow()
-
-    private val _estimacionMgp = MutableStateFlow(UiState<EstimacionCombustible>())
-    val estimacionMgp = _estimacionMgp.asStateFlow()
-
-    private var jobEstimarVehiculo: Job? = null
-    private var jobEstimarMgp: Job? = null
-
-    fun estimarVehiculo(monto: Double, vehiculoId: Int) {
-        if (monto <= 0) {
-            jobEstimarVehiculo?.cancel()
-            _estimacionVehiculo.value = UiState()
-            return
-        }
-        jobEstimarVehiculo?.cancel()
-        jobEstimarVehiculo = viewModelScope.launch {
-            _estimacionVehiculo.value = UiState(loading = true)
-            try {
-                delay(400)
-                val res = ApiClient.api.estimarCombustible(EstimacionRequest(monto = monto, vehiculo_id = vehiculoId))
-                _estimacionVehiculo.value = UiState(data = res)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _estimacionVehiculo.value = UiState(error = mensajeDeError(e))
-            }
-        }
-    }
-
-    fun estimarMgp(monto: Double) {
-        if (monto <= 0) {
-            jobEstimarMgp?.cancel()
-            _estimacionMgp.value = UiState()
-            return
-        }
-        jobEstimarMgp?.cancel()
-        jobEstimarMgp = viewModelScope.launch {
-            _estimacionMgp.value = UiState(loading = true)
-            try {
-                delay(400)
-                val res = ApiClient.api.estimarCombustible(EstimacionRequest(monto = monto, tipo_combustible = "gasolina"))
-                _estimacionMgp.value = UiState(data = res)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _estimacionMgp.value = UiState(error = mensajeDeError(e))
             }
         }
     }
@@ -536,9 +562,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun crearConductor(datos: Map<String, Any?>) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.crearConductor(datos)
                 _accionCatalogo.value = UiState(data = true)
@@ -553,9 +580,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun crearUsuario(datos: Map<String, Any?>) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.crearUsuario(datos)
                 _accionCatalogo.value = UiState(data = true)
@@ -570,9 +598,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun cambiarContrasenaUsuario(id: Int, contrasena: String) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "contrasena"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.cambiarContrasenaUsuario(id, mapOf("contrasena" to contrasena))
                 _accionCatalogo.value = UiState(data = true)
@@ -587,10 +616,11 @@ class AdminViewModel : ViewModel() {
     }
 
     fun crearVehiculo(datos: Map<String, Any?>, fotoOriginal: File? = null) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         avisoFotoVehiculo = null
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 val veh = ApiClient.api.crearVehiculo(datos)
                 if (fotoOriginal != null && fotoOriginal.exists()) {
@@ -608,9 +638,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun crearGasolinera(datos: Map<String, Any?>) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.crearGasolinera(datos)
                 _accionCatalogo.value = UiState(data = true)
@@ -625,9 +656,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun desactivarConductor(id: Int) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.desactivarConductor(id)
                 _accionCatalogo.value = UiState(data = true)
@@ -642,9 +674,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun desactivarVehiculo(id: Int) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.desactivarVehiculo(id)
                 _accionCatalogo.value = UiState(data = true)
@@ -659,9 +692,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun desactivarGasolinera(id: Int) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "exito"
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.desactivarGasolinera(id)
                 _accionCatalogo.value = UiState(data = true)
@@ -676,8 +710,9 @@ class AdminViewModel : ViewModel() {
     }
 
     fun editarConductor(id: Int, datos: Map<String, Any?>) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.editarConductor(id, datos)
                 _accionCatalogo.value = UiState(data = true)
@@ -692,9 +727,10 @@ class AdminViewModel : ViewModel() {
     }
 
     fun editarVehiculo(id: Int, datos: Map<String, Any?>, fotoOriginal: File? = null, quitarFoto: Boolean = false) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         avisoFotoVehiculo = null
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 val veh = ApiClient.api.editarVehiculo(id, datos)
                 if ((fotoOriginal != null && fotoOriginal.exists()) || quitarFoto) {
@@ -712,8 +748,9 @@ class AdminViewModel : ViewModel() {
     }
 
     fun editarGasolinera(id: Int, datos: Map<String, Any?>) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         viewModelScope.launch {
-            _accionCatalogo.value = UiState(loading = true)
             try {
                 ApiClient.api.editarGasolinera(id, datos)
                 _accionCatalogo.value = UiState(data = true)
@@ -728,17 +765,56 @@ class AdminViewModel : ViewModel() {
     }
 
     fun reactivarConductor(id: Int) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "reactivado"
-        editarConductor(id, mapOf("activo" to true))
+        viewModelScope.launch {
+            try {
+                ApiClient.api.editarConductor(id, mapOf("activo" to true))
+                _accionCatalogo.value = UiState(data = true)
+                cargarConductores()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val interp = interpretarError(e)
+                _accionCatalogo.value = UiState(error = interp.mensaje, camposError = interp.camposError)
+            }
+        }
     }
 
     fun reactivarVehiculo(id: Int) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "reactivado"
-        editarVehiculo(id, mapOf("activo" to true))
+        viewModelScope.launch {
+            try {
+                ApiClient.api.editarVehiculo(id, mapOf("activo" to true))
+                _accionCatalogo.value = UiState(data = true)
+                cargarVehiculos()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val interp = interpretarError(e)
+                _accionCatalogo.value = UiState(error = interp.mensaje, camposError = interp.camposError)
+            }
+        }
     }
 
     fun reactivarGasolinera(id: Int) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "reactivado"
-        editarGasolinera(id, mapOf("activo" to true))
+        viewModelScope.launch {
+            try {
+                ApiClient.api.editarGasolinera(id, mapOf("activo" to true))
+                _accionCatalogo.value = UiState(data = true)
+                cargarGasolineras()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val interp = interpretarError(e)
+                _accionCatalogo.value = UiState(error = interp.mensaje, camposError = interp.camposError)
+            }
+        }
     }
 }

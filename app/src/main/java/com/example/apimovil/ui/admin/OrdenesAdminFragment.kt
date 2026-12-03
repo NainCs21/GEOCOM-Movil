@@ -27,6 +27,7 @@ import com.example.apimovil.ui.common.FiltroAdapter
 import com.example.apimovil.ui.common.OrdenAdapter
 import com.example.apimovil.ui.common.configurarNavegacionAdmin
 import com.example.apimovil.ui.common.configurarNavegacionSupervisor
+import com.example.apimovil.ui.common.navegarSeguro
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.chip.Chip
@@ -48,7 +49,7 @@ class OrdenesAdminFragment : Fragment(R.layout.fragment_ordenes_admin) {
     private val binding get() = _binding!!
     private val adapter = OrdenAdapter(mostrarConductor = true) { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
-        findNavController().navigate(R.id.ordenDetalleAdminFragment, bundle)
+        findNavController().navegarSeguro(R.id.ordenDetalleAdminFragment, bundle)
     }
 
     private val opcionesEstado by lazy {
@@ -372,12 +373,18 @@ class OrdenesAdminFragment : Fragment(R.layout.fragment_ordenes_admin) {
                 if (startUtc != null && endUtc != null) {
                     val diffDays = (endUtc - startUtc) / (1000 * 60 * 60 * 24)
                     if (diffDays > 366) {
-                        Toast.makeText(requireContext(), "El rango no puede ser mayor a un año.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.rango_mayor_un_anio, Toast.LENGTH_SHORT).show()
                         return@addOnPositiveButtonClickListener
                     }
                     val sdfApi = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-                    tempDesde = sdfApi.format(Date(startUtc))
-                    tempHasta = sdfApi.format(Date(endUtc))
+                    val dStr = sdfApi.format(Date(startUtc))
+                    val hStr = sdfApi.format(Date(endUtc))
+                    if (dStr > hStr) {
+                        Toast.makeText(requireContext(), R.string.fecha_inicial_mayor_final, Toast.LENGTH_SHORT).show()
+                        return@addOnPositiveButtonClickListener
+                    }
+                    tempDesde = dStr
+                    tempHasta = hStr
                     actualizarTextoFechas()
                 }
             }
