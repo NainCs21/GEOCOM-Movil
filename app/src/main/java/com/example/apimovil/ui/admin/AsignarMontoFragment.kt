@@ -20,7 +20,6 @@ import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.data.models.DetalleLineaRequest
 import com.example.apimovil.data.models.Gasolinera
-import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentAsignarMontoBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
 import com.example.apimovil.ui.common.Validadores
@@ -28,6 +27,8 @@ import com.example.apimovil.ui.common.formatearFechaIsoShort
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
@@ -37,21 +38,38 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     private val binding get() = _binding!!
 
     private var listaGasolineras: List<Gasolinera> = emptyList()
+    private var nombresGasolineras: List<String> = emptyList()
     private var gasolineraIdSeleccionada: Int? = null
-    private var listaVehiculos: List<Vehiculo> = emptyList()
     private var vehiculoIdSolicitud: Int? = null
 
     private var galonesVehiculo: Double = 0.0
     private var galonesMgp: Double = 0.0
 
-    private val actualizarTotal = object : TextWatcher {
+    private var jobEstimacionVehiculo: Job? = null
+    private var jobEstimacionMgp: Job? = null
+
+    private val actualizarMontoVehiculo = object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
             binding.layoutMontoVehiculo.error = null
+            binding.textError.isVisible = false
+        }
+        override fun afterTextChanged(s: Editable?) {
+            recalcularTotal()
+            programarEstimacionVehiculo()
+        }
+    }
+
+    private val actualizarMontoMgp = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
             binding.layoutMontoMgp.error = null
             binding.textError.isVisible = false
         }
-        override fun afterTextChanged(s: Editable?) = recalcularTotal()
+        override fun afterTextChanged(s: Editable?) {
+            recalcularTotal()
+            programarEstimacionMgp()
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -72,8 +90,8 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         val conductorId = arguments?.getInt("conductorId") ?: 0
 
         binding.inputHorasVigencia.filters = FiltrosEntrada.limiteYLargo(1, "^[1-3]$")
-        binding.inputMontoVehiculo.filters = FiltrosEntrada.limiteYLargo(11, "^[0-9.,]+$")
-        binding.inputMontoMgp.filters = FiltrosEntrada.limiteYLargo(11, "^[0-9.,]+$")
+        binding.inputMontoVehiculo.filters = FiltrosEntrada.decimal(maxEnteros = 8, maxDecimales = 2)
+        binding.inputMontoMgp.filters = FiltrosEntrada.decimal(maxEnteros = 8, maxDecimales = 2)
 
         binding.inputHorasVigencia.addTextChangedListener { binding.layoutHorasVigencia.error = null }
         binding.spinnerGasolinera.addTextChangedListener { binding.layoutGasolinera.error = null }
@@ -99,49 +117,41 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         binding.tarjetaMontoVehiculo.isVisible = esVehiculo
         binding.tarjetaMontoMgp.isVisible = esMgp
 
-        binding.inputMontoVehiculo.addTextChangedListener(actualizarTotal)
-        binding.inputMontoMgp.addTextChangedListener(actualizarTotal)
+        binding.inputMontoVehiculo.addTextChangedListener(actualizarMontoVehiculo)
+        binding.inputMontoMgp.addTextChangedListener(actualizarMontoMgp)
 
         binding.btnMonto100Vehiculo.setOnClickListener {
             binding.inputMontoVehiculo.setText("100")
             binding.layoutMontoVehiculo.error = null
-            recalcularTotal()
         }
         binding.btnMonto200Vehiculo.setOnClickListener {
             binding.inputMontoVehiculo.setText("200")
             binding.layoutMontoVehiculo.error = null
-            recalcularTotal()
         }
         binding.btnMonto500Vehiculo.setOnClickListener {
             binding.inputMontoVehiculo.setText("500")
             binding.layoutMontoVehiculo.error = null
-            recalcularTotal()
         }
         binding.btnMonto1000Vehiculo.setOnClickListener {
             binding.inputMontoVehiculo.setText("1000")
             binding.layoutMontoVehiculo.error = null
-            recalcularTotal()
         }
 
         binding.btnMonto100Mgp.setOnClickListener {
             binding.inputMontoMgp.setText("100")
             binding.layoutMontoMgp.error = null
-            recalcularTotal()
         }
         binding.btnMonto200Mgp.setOnClickListener {
             binding.inputMontoMgp.setText("200")
             binding.layoutMontoMgp.error = null
-            recalcularTotal()
         }
         binding.btnMonto500Mgp.setOnClickListener {
             binding.inputMontoMgp.setText("500")
             binding.layoutMontoMgp.error = null
-            recalcularTotal()
         }
         binding.btnMonto1000Mgp.setOnClickListener {
             binding.inputMontoMgp.setText("1000")
             binding.layoutMontoMgp.error = null
-            recalcularTotal()
         }
 
         recalcularTotal()
@@ -154,17 +164,9 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         }
 
         model.cargarGasolineras()
-        model.cargarVehiculos()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    model.vehiculos.collect { estado ->
-                        listaVehiculos = estado.data.orEmpty()
-                        recalcularTotal()
-                    }
-                }
-
                 launch {
                     model.gasolineras.collect { estado ->
                         val gasolineras = estado.data.orEmpty().filter { it.activo }
@@ -174,17 +176,23 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                                 val base = if (!g.direccion.isNullOrBlank()) "${g.nombre} (${g.direccion})" else g.nombre
                                 if (!g.requiere_qr) base + getString(R.string.sin_qr_sufijo) else base
                             }
+                            nombresGasolineras = nombres
                             binding.spinnerGasolinera.setAdapter(
                                 ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, nombres),
                             )
-                            if ((gasolineraIdSeleccionada == null) || binding.spinnerGasolinera.text.isNullOrEmpty()) {
+                            if (gasolineraIdSeleccionada == null || binding.spinnerGasolinera.text.isNullOrEmpty()) {
                                 val primera = gasolineras.first()
                                 gasolineraIdSeleccionada = primera.id
                                 binding.spinnerGasolinera.setText(nombres.first(), false)
                             }
+                            binding.layoutGasolinera.error = null
+                            binding.btnAsignar.isEnabled = true
                         } else {
+                            nombresGasolineras = emptyList()
                             binding.spinnerGasolinera.setText("", false)
                             gasolineraIdSeleccionada = null
+                            binding.layoutGasolinera.error = "No hay gasolineras activas. Activa una en Catálogos."
+                            binding.btnAsignar.isEnabled = false
                         }
                     }
                 }
@@ -192,7 +200,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                 launch {
                     model.asignacion.collect { estado ->
                         binding.progress.isVisible = estado.loading
-                        binding.btnAsignar.isEnabled = !estado.loading
+                        binding.btnAsignar.isEnabled = !estado.loading && listaGasolineras.isNotEmpty()
                         if (estado.error != null) {
                             binding.textError.isVisible = true
                             binding.textError.text = estado.error
@@ -273,40 +281,47 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
             binding.layoutMontoVehiculo.error = null
             binding.layoutMontoMgp.error = null
 
-            val gasolineraId = gasolineraIdSeleccionada ?: run {
-                val txt = binding.spinnerGasolinera.text?.toString()?.trim().orEmpty()
-                listaGasolineras.find { g -> txt.contains(g.nombre, ignoreCase = true) }?.id
-            }
+            var hasError = false
+            var primerErrorView: View? = null
+
+            val txtGas = binding.spinnerGasolinera.text?.toString()?.trim().orEmpty()
+            val indexGas = nombresGasolineras.indexOfFirst { it.equals(txtGas, ignoreCase = true) }
+            val gasolineraId = if (indexGas in listaGasolineras.indices) listaGasolineras[indexGas].id else null
 
             if (gasolineraId == null) {
-                binding.layoutGasolinera.error = "Selecciona una gasolinera."
-                return@setOnClickListener
+                binding.layoutGasolinera.error = if (listaGasolineras.isEmpty()) {
+                    "No hay gasolineras activas. Activa una en Catálogos."
+                } else {
+                    "Selecciona una gasolinera de la lista."
+                }
+                if (primerErrorView == null) primerErrorView = binding.layoutGasolinera
+                hasError = true
             }
 
             val resHoras = Validadores.horasVigencia(binding.inputHorasVigencia.text?.toString())
             if (!resHoras.esOk) {
                 binding.layoutHorasVigencia.error = resHoras.mensajeError()
-                return@setOnClickListener
+                if (primerErrorView == null) primerErrorView = binding.layoutHorasVigencia
+                hasError = true
             }
-            val horasVal = resHoras.valorOrNull()!!
 
-            var hasError = false
             val detalles = mutableListOf<DetalleLineaRequest>()
 
             if (esVehiculo) {
-                val targetVehiculoId = vehiculoIdSolicitud ?: listaVehiculos.firstOrNull()?.id
-                if (!Validadores.idValido(targetVehiculoId)) {
+                if (vehiculoIdSolicitud == null || !Validadores.idValido(vehiculoIdSolicitud)) {
                     binding.textError.isVisible = true
-                    binding.textError.text = "No se pudo identificar el vehículo de la solicitud. Vuelve a abrirla."
-                    return@setOnClickListener
-                }
-
-                val resMontoV = Validadores.monto(binding.inputMontoVehiculo.text?.toString(), "monto del vehículo")
-                if (!resMontoV.esOk) {
-                    binding.layoutMontoVehiculo.error = resMontoV.mensajeError()
+                    binding.textError.text = "Esta solicitud no tiene vehículo asignado. Pídele al conductor que la edite."
+                    if (primerErrorView == null) primerErrorView = binding.tarjetaMontoVehiculo
                     hasError = true
                 } else {
-                    detalles += DetalleLineaRequest("vehiculo", vehiculo_id = targetVehiculoId, monto = resMontoV.valorOrNull()!!)
+                    val resMontoV = Validadores.monto(binding.inputMontoVehiculo.text?.toString(), "monto del vehículo")
+                    if (!resMontoV.esOk) {
+                        binding.layoutMontoVehiculo.error = resMontoV.mensajeError()
+                        if (primerErrorView == null) primerErrorView = binding.layoutMontoVehiculo
+                        hasError = true
+                    } else {
+                        detalles += DetalleLineaRequest("vehiculo", vehiculo_id = vehiculoIdSolicitud, monto = resMontoV.valorOrNull()!!)
+                    }
                 }
             }
 
@@ -314,21 +329,89 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                 val resMontoM = Validadores.monto(binding.inputMontoMgp.text?.toString(), "monto de MGP")
                 if (!resMontoM.esOk) {
                     binding.layoutMontoMgp.error = resMontoM.mensajeError()
+                    if (primerErrorView == null) primerErrorView = binding.layoutMontoMgp
                     hasError = true
                 } else {
                     detalles += DetalleLineaRequest("mgp", descripcion_mgp = descripcionMgp, monto = resMontoM.valorOrNull()!!)
                 }
             }
 
-            if (hasError) return@setOnClickListener
-
-            if (detalles.isEmpty()) {
+            if (!hasError && detalles.isEmpty()) {
                 binding.textError.isVisible = true
                 binding.textError.text = getString(R.string.ingresa_al_menos_un_monto)
+                if (primerErrorView == null) primerErrorView = binding.textError
+                hasError = true
+            }
+
+            if (hasError) {
+                primerErrorView?.let { scrollToView(it) }
                 return@setOnClickListener
             }
 
-            mostrarDialogoConfirmarContrasena(solicitudId, gasolineraId, horasVal, detalles)
+            mostrarDialogoConfirmarContrasena(solicitudId, gasolineraId!!, resHoras.valorOrNull()!!, detalles)
+        }
+    }
+
+    private fun scrollToView(view: View) {
+        binding.scrollAsignar.post {
+            var top = view.top
+            var parent = view.parent
+            while (parent is View && parent !== binding.scrollAsignar) {
+                top += (parent as View).top
+                parent = (parent as View).parent
+            }
+            binding.scrollAsignar.smoothScrollTo(0, top)
+        }
+    }
+
+    private fun programarEstimacionVehiculo() {
+        jobEstimacionVehiculo?.cancel()
+        if (!binding.tarjetaMontoVehiculo.isVisible) {
+            galonesVehiculo = 0.0
+            binding.textEstimacionVehiculo.isVisible = false
+            recalcularTotal()
+            return
+        }
+
+        val targetVehiculoId = vehiculoIdSolicitud
+        val texto = binding.inputMontoVehiculo.text?.toString()
+        val resMonto = Validadores.monto(texto, "monto del vehículo")
+
+        if (resMonto.esOk && targetVehiculoId != null && Validadores.idValido(targetVehiculoId)) {
+            val montoDouble = resMonto.valorOrNull()!!
+            jobEstimacionVehiculo = viewLifecycleOwner.lifecycleScope.launch {
+                delay(400)
+                model.estimarVehiculo(montoDouble, targetVehiculoId)
+            }
+        } else {
+            galonesVehiculo = 0.0
+            binding.textEstimacionVehiculo.isVisible = false
+            recalcularTotal()
+        }
+    }
+
+    private fun programarEstimacionMgp() {
+        jobEstimacionMgp?.cancel()
+        if (!binding.tarjetaMontoMgp.isVisible) {
+            galonesMgp = 0.0
+            binding.textEstimacionMgp.isVisible = false
+            recalcularTotal()
+            return
+        }
+
+        val texto = binding.inputMontoMgp.text?.toString()
+        val resMonto = Validadores.monto(texto, "monto de MGP")
+
+        if (resMonto.esOk) {
+            val montoDouble = resMonto.valorOrNull()!!
+            jobEstimacionMgp = viewLifecycleOwner.lifecycleScope.launch {
+                delay(400)
+                model.estimarMgp(montoDouble)
+            }
+        } else {
+            galonesMgp = 0.0
+            binding.textEstimacionMgp.isVisible = false
+            recalcularTotal()
         }
     }
 
@@ -411,25 +494,13 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     }
 
     private fun recalcularTotal() {
+        val montoVehiculoStr = binding.inputMontoVehiculo.text?.toString()?.trim()?.replace(',', '.')
         val montoVehiculo = if (binding.tarjetaMontoVehiculo.isVisible)
-            binding.inputMontoVehiculo.text?.toString()?.toDoubleOrNull() ?: 0.0 else 0.0
+            montoVehiculoStr?.toDoubleOrNull() ?: 0.0 else 0.0
+
+        val montoMgpStr = binding.inputMontoMgp.text?.toString()?.trim()?.replace(',', '.')
         val montoMgp = if (binding.tarjetaMontoMgp.isVisible)
-            binding.inputMontoMgp.text?.toString()?.toDoubleOrNull() ?: 0.0 else 0.0
-
-        val targetVehiculoId = vehiculoIdSolicitud ?: listaVehiculos.firstOrNull()?.id
-        if (binding.tarjetaMontoVehiculo.isVisible && targetVehiculoId != null) {
-            model.estimarVehiculo(montoVehiculo, targetVehiculoId)
-        } else {
-            galonesVehiculo = 0.0
-            binding.textEstimacionVehiculo.isVisible = false
-        }
-
-        if (binding.tarjetaMontoMgp.isVisible) {
-            model.estimarMgp(montoMgp)
-        } else {
-            galonesMgp = 0.0
-            binding.textEstimacionMgp.isVisible = false
-        }
+            montoMgpStr?.toDoubleOrNull() ?: 0.0 else 0.0
 
         val totalMonto = montoVehiculo + montoMgp
         val totalGalones = galonesVehiculo + galonesMgp
@@ -443,6 +514,8 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     }
 
     override fun onDestroyView() {
+        jobEstimacionVehiculo?.cancel()
+        jobEstimacionMgp?.cancel()
         _binding = null
         super.onDestroyView()
     }

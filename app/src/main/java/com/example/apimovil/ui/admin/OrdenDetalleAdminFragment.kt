@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
+import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -237,6 +238,9 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         var jobRehabilitacion: Job? = null
         var isEnviando = false
 
+        dialogBinding.inputHoras.filters = FiltrosEntrada.limiteYLargo(1, "^[1-3]$")
+        dialogBinding.inputHoras.addTextChangedListener { dialogBinding.layoutHoras.error = null }
+
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogBinding.root)
             .setPositiveButton(R.string.confirmar, null)
@@ -257,13 +261,15 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
                 val resHoras = Validadores.horasVigencia(horasStr)
 
                 if (!resHoras.esOk) {
-                    dialogBinding.inputHoras.error = resHoras.mensajeError()
+                    dialogBinding.layoutHoras.error = resHoras.mensajeError()
                     return@setOnClickListener
                 } else {
-                    dialogBinding.inputHoras.error = null
+                    dialogBinding.layoutHoras.error = null
                 }
 
                 isEnviando = true
+                dialog.setCancelable(false)
+                dialog.setCanceledOnTouchOutside(false)
                 dialogBinding.progressDialog.isVisible = true
                 dialogBinding.textErrorDialog.isVisible = false
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.isEnabled = false
@@ -280,9 +286,14 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.rehabilitacion.collect { estado ->
                     if (estado.loading) {
+                        isEnviando = true
+                        dialog.setCancelable(false)
+                        dialog.setCanceledOnTouchOutside(false)
                         dialogBinding.progressDialog.isVisible = true
                     } else if (estado.error != null) {
                         isEnviando = false
+                        dialog.setCancelable(true)
+                        dialog.setCanceledOnTouchOutside(true)
                         dialogBinding.progressDialog.isVisible = false
                         dialogBinding.textErrorDialog.isVisible = true
                         dialogBinding.textErrorDialog.text = estado.error
@@ -291,6 +302,8 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
                         dialogBinding.inputHoras.isEnabled = true
                     } else if (estado.data == true) {
                         isEnviando = false
+                        dialog.setCancelable(true)
+                        dialog.setCanceledOnTouchOutside(true)
                         dialogBinding.progressDialog.isVisible = false
                         Toast.makeText(requireContext(), R.string.orden_rehabilitada, Toast.LENGTH_SHORT).show()
                         dialog.dismiss()
