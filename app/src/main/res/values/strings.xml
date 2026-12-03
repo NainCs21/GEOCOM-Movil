@@ -424,4 +424,6 @@
     <string name="no_hiciste_cambios">No hiciste cambios.</string>
     <string name="error_contrasena_actual_correo">Escribe tu contraseña actual para cambiar el correo.</string>
     <string name="regenerar_qr">Regenerar</string>
+    <string name="helper_actividad">Explica para qué es el combustible (mínimo 5 caracteres).</string>
+    <string name="helper_mgp">Describe el equipo, por ejemplo: Planta eléctrica 20 kW.</string>
 </resources>

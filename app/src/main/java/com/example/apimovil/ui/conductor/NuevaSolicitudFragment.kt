@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
+import com.example.apimovil.data.models.Solicitud
 import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentNuevaSolicitudBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
@@ -30,8 +31,10 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
     private val binding get() = _binding!!
 
     private var listaVehiculos: List<Vehiculo> = emptyList()
+    private var nombresVehiculos: List<String> = emptyList()
     private var vehiculoSeleccionadoId: Int? = null
     private var solicitudId: Int = -1
+    private var solicitudOriginal: Solicitud? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentNuevaSolicitudBinding.bind(view)
@@ -56,6 +59,26 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         binding.inputDescripcionMgp.addTextChangedListener {
             binding.layoutDescripcionMgp.error = null
             binding.textError.isVisible = false
+        }
+
+        binding.inputActividad.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val texto = binding.inputActividad.text?.toString()
+                if (!texto.isNullOrEmpty()) {
+                    val res = Validadores.textoLibre(texto, "la actividad", 5, 1000, esObligatorio = true)
+                    binding.layoutActividad.error = if (!res.esOk) res.mensajeError() else null
+                }
+            }
+        }
+
+        binding.inputDescripcionMgp.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val texto = binding.inputDescripcionMgp.text?.toString()
+                if (!texto.isNullOrEmpty()) {
+                    val res = Validadores.textoLibre(texto, "la descripción del equipo MGP", 3, 150, esObligatorio = true)
+                    binding.layoutDescripcionMgp.error = if (!res.esOk) res.mensajeError() else null
+                }
+            }
         }
 
         if (esEdicion) {
@@ -86,6 +109,8 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             }
         }
 
+        binding.spinnerVehiculo.addTextChangedListener { binding.layoutVehiculo.error = null }
+
         binding.btnEnviar.setOnClickListener { enviarSolicitud() }
 
         model.cargarVehiculos()
@@ -94,10 +119,14 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     model.vehiculos.collect { estado ->
-                        val vehiculos = estado.data.orEmpty()
-                        listaVehiculos = vehiculos
-                        if (vehiculos.isNotEmpty()) {
-                            val nombresVehiculos = vehiculos.map { v ->
+                        val todosVehiculos = estado.data.orEmpty()
+                        val vehiculosActivos = todosVehiculos.filter { it.activo }
+                        listaVehiculos = vehiculosActivos
+
+                        val necesitaVehiculo = binding.layoutVehiculo.isVisible
+
+                        if (vehiculosActivos.isNotEmpty()) {
+                            val nombres = vehiculosActivos.map { v ->
                                 val partes = listOfNotNull(
                                     v.placa.takeIf { it.isNotBlank() },
                                     v.marca.takeIf { it.isNotBlank() },
@@ -105,25 +134,50 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                                 )
                                 if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${v.id}"
                             }
-                            val adapterVehiculos = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, nombresVehiculos)
-                            binding.spinnerVehiculo.setAdapter(adapterVehiculos)
+                            nombresVehiculos = nombres
+                            binding.spinnerVehiculo.setAdapter(
+                                ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, nombres),
+                            )
 
-                            if (!esEdicion && (vehiculoSeleccionadoId == null || binding.spinnerVehiculo.text.isNullOrEmpty())) {
-                                val primerVehiculo = vehiculos.first()
+                            if (!esEdicion && necesitaVehiculo && (vehiculoSeleccionadoId == null || binding.spinnerVehiculo.text.isNullOrEmpty())) {
+                                val primerVehiculo = vehiculosActivos.first()
                                 vehiculoSeleccionadoId = primerVehiculo.id
-                                binding.spinnerVehiculo.setText(nombresVehiculos.first(), false)
+                                binding.spinnerVehiculo.setText(nombres.first(), false)
                             } else if (esEdicion && vehiculoSeleccionadoId != null) {
-                                val veh = vehiculos.find { it.id == vehiculoSeleccionadoId }
-                                if (veh != null) {
-                                    val idx = vehiculos.indexOf(veh)
-                                    if (idx in nombresVehiculos.indices) {
-                                        binding.spinnerVehiculo.setText(nombresVehiculos[idx], false)
+                                val vehActivo = vehiculosActivos.find { it.id == vehiculoSeleccionadoId }
+                                if (vehActivo != null) {
+                                    val idx = vehiculosActivos.indexOf(vehActivo)
+                                    if (idx in nombres.indices) {
+                                        binding.spinnerVehiculo.setText(nombres[idx], false)
+                                    }
+                                } else {
+                                    val vehInactivo = todosVehiculos.find { it.id == vehiculoSeleccionadoId }
+                                    if (vehInactivo != null) {
+                                        val partes = listOfNotNull(
+                                            vehInactivo.placa.takeIf { it.isNotBlank() },
+                                            vehInactivo.marca.takeIf { it.isNotBlank() },
+                                            vehInactivo.modelo.takeIf { it.isNotBlank() },
+                                        )
+                                        val nombreInactivo = if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${vehInactivo.id}"
+                                        binding.spinnerVehiculo.setText(nombreInactivo, false)
+                                        binding.layoutVehiculo.error = "Ese vehículo ya no está activo. Elige otro."
                                     }
                                 }
                             }
+                            if (binding.layoutVehiculo.error?.toString() != "Ese vehículo ya no está activo. Elige otro.") {
+                                binding.layoutVehiculo.error = null
+                            }
+                            if (necesitaVehiculo) {
+                                binding.btnEnviar.isEnabled = true
+                            }
                         } else {
+                            nombresVehiculos = emptyList()
                             binding.spinnerVehiculo.setText("", false)
                             vehiculoSeleccionadoId = null
+                            if (necesitaVehiculo) {
+                                binding.layoutVehiculo.error = "No hay vehículos activos. Pide al administrador que registre uno."
+                                binding.btnEnviar.isEnabled = false
+                            }
                         }
                     }
                 }
@@ -133,6 +187,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                         model.solicitudDetalle.collect { estado ->
                             binding.progress.isVisible = estado.loading
                             estado.data?.let { sol ->
+                                solicitudOriginal = sol
                                 when (sol.tipo_destino) {
                                     "vehiculo" -> binding.toggleDestino.check(R.id.btnDestinoVehiculo)
                                     "mgp" -> binding.toggleDestino.check(R.id.btnDestinoMgp)
@@ -143,14 +198,23 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
                                 if (sol.vehiculo_id != null) {
                                     vehiculoSeleccionadoId = sol.vehiculo_id
-                                    val veh = listaVehiculos.find { it.id == sol.vehiculo_id }
+                                    val todosVehiculos = model.vehiculos.value.data.orEmpty()
+                                    val veh = todosVehiculos.find { it.id == sol.vehiculo_id }
                                     if (veh != null) {
-                                        val nombresVehiculos = listaVehiculos.map { v ->
-                                            listOfNotNull(v.placa.takeIf { it.isNotBlank() }, v.marca, v.modelo).joinToString(" - ")
-                                        }
-                                        val idx = listaVehiculos.indexOf(veh)
-                                        if (idx in nombresVehiculos.indices) {
-                                            binding.spinnerVehiculo.setText(nombresVehiculos[idx], false)
+                                        val partes = listOfNotNull(
+                                            veh.placa.takeIf { it.isNotBlank() },
+                                            veh.marca.takeIf { it.isNotBlank() },
+                                            veh.modelo.takeIf { it.isNotBlank() },
+                                        )
+                                        val nombreVeh = if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${veh.id}"
+                                        if (!veh.activo) {
+                                            binding.spinnerVehiculo.setText(nombreVeh, false)
+                                            binding.layoutVehiculo.error = "Ese vehículo ya no está activo. Elige otro."
+                                        } else {
+                                            val idx = listaVehiculos.indexOf(veh)
+                                            if (idx in nombresVehiculos.indices) {
+                                                binding.spinnerVehiculo.setText(nombresVehiculos[idx], false)
+                                            }
                                         }
                                     }
                                 }
@@ -168,7 +232,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                     launch {
                         model.edicionSolicitud.collect { estado ->
                             binding.progress.isVisible = estado.loading
-                            binding.btnEnviar.isEnabled = !estado.loading
+                            binding.btnEnviar.isEnabled = !estado.loading && (listaVehiculos.isNotEmpty() || !binding.layoutVehiculo.isVisible)
                             binding.textError.isVisible = estado.error != null
                             binding.textError.text = estado.error
 
@@ -194,7 +258,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                     launch {
                         model.solicitud.collect { estado ->
                             binding.progress.isVisible = estado.loading
-                            binding.btnEnviar.isEnabled = !estado.loading
+                            binding.btnEnviar.isEnabled = !estado.loading && (listaVehiculos.isNotEmpty() || !binding.layoutVehiculo.isVisible)
                             binding.textError.isVisible = estado.error != null
                             binding.textError.text = estado.error
 
@@ -225,13 +289,29 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         val necesitaMgp = codigoDestino == "mgp" || codigoDestino == "ambos"
 
         binding.layoutVehiculo.isVisible = necesitaVehiculo
+        if (!necesitaVehiculo) {
+            binding.layoutVehiculo.error = null
+        } else {
+            if (listaVehiculos.isEmpty()) {
+                binding.layoutVehiculo.error = "No hay vehículos activos. Pide al administrador que registre uno."
+                binding.btnEnviar.isEnabled = false
+            } else {
+                binding.btnEnviar.isEnabled = true
+            }
+        }
+
         binding.layoutDescripcionMgp.isVisible = necesitaMgp
+        if (!necesitaMgp) {
+            binding.layoutDescripcionMgp.error = null
+        }
     }
 
     private fun enviarSolicitud() {
         binding.layoutActividad.error = null
         binding.layoutDescripcionMgp.error = null
-        binding.layoutVehiculo.error = null
+        if (binding.layoutVehiculo.error?.toString() != "Ese vehículo ya no está activo. Elige otro.") {
+            binding.layoutVehiculo.error = null
+        }
         binding.textError.isVisible = false
 
         val codigoDestino = when (binding.toggleDestino.checkedButtonId) {
@@ -243,19 +323,26 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         val necesitaVehiculo = codigoDestino == "vehiculo" || codigoDestino == "ambos"
         val necesitaMgp = codigoDestino == "mgp" || codigoDestino == "ambos"
 
-        val vehiculoId = if (necesitaVehiculo) {
-            vehiculoSeleccionadoId ?: run {
-                val txt = binding.spinnerVehiculo.text?.toString()?.trim().orEmpty()
-                listaVehiculos.find { v -> txt.contains(v.placa, ignoreCase = true) }?.id
-            }
-        } else null
-
         var hasError = false
 
-        if (necesitaVehiculo && !Validadores.idValido(vehiculoId)) {
-            binding.layoutVehiculo.error = getString(R.string.elige_un_destino_valido)
-            hasError = true
-        }
+        val vehiculoId = if (necesitaVehiculo) {
+            if (listaVehiculos.isEmpty()) {
+                binding.layoutVehiculo.error = "No hay vehículos activos. Pide al administrador que registre uno."
+                hasError = true
+                null
+            } else {
+                val txtVeh = binding.spinnerVehiculo.text?.toString()?.trim().orEmpty()
+                val indexVeh = nombresVehiculos.indexOfFirst { it.equals(txtVeh, ignoreCase = true) }
+                val vId = if (indexVeh in listaVehiculos.indices) listaVehiculos[indexVeh].id else null
+                if (!Validadores.idValido(vId)) {
+                    binding.layoutVehiculo.error = "Selecciona un vehículo de la lista."
+                    hasError = true
+                    null
+                } else {
+                    vId
+                }
+            }
+        } else null
 
         val actividadInput = binding.inputActividad.text?.toString()
         val resActividad = Validadores.textoLibre(actividadInput, "la actividad", 5, 1000, esObligatorio = true)
@@ -278,20 +365,36 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
         if (hasError) return
 
+        val actividadLimpia = resActividad.valorOrNull()!!
+
+        if (solicitudId != -1 && solicitudOriginal != null) {
+            val orgDestino = solicitudOriginal?.tipo_destino ?: "vehiculo"
+            val orgVehiculo = solicitudOriginal?.vehiculo_id
+            val orgMgp = solicitudOriginal?.descripcion_mgp?.trim()?.takeIf { it.isNotEmpty() }
+            val newMgp = descripcionMgpLimpia?.trim()?.takeIf { it.isNotEmpty() }
+            val orgActividad = solicitudOriginal?.descripcion_actividad?.trim().orEmpty()
+            val newActividad = actividadLimpia.trim()
+
+            if (orgDestino == codigoDestino && orgVehiculo == vehiculoId && orgMgp == newMgp && orgActividad == newActividad) {
+                Toast.makeText(requireContext(), "No hiciste cambios.", Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+
         if (solicitudId != -1) {
             model.editarSolicitud(
                 id = solicitudId,
                 tipoDestino = codigoDestino,
                 vehiculoId = vehiculoId,
                 descripcionMgp = descripcionMgpLimpia,
-                descripcionActividad = resActividad.valorOrNull()!!
+                descripcionActividad = actividadLimpia
             )
         } else {
             model.crearSolicitud(
                 tipoDestino = codigoDestino,
                 vehiculoId = vehiculoId,
                 descripcionMgp = descripcionMgpLimpia,
-                descripcionActividad = resActividad.valorOrNull()!!
+                descripcionActividad = actividadLimpia
             )
         }
     }

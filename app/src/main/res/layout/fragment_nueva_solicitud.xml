@@ -151,7 +151,8 @@
                 app:boxCornerRadiusTopEnd="12dp"
                 app:boxCornerRadiusTopStart="12dp"
                 app:counterEnabled="true"
-                app:counterMaxLength="150">
+                app:counterMaxLength="150"
+                app:helperText="@string/helper_mgp">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/inputDescripcionMgp"
@@ -177,6 +178,7 @@
                 app:boxCornerRadiusTopStart="12dp"
                 app:counterEnabled="true"
                 app:counterMaxLength="1000"
+                app:helperText="@string/helper_actividad"
                 app:placeholderText="@string/hint_actividad_ejemplo">
 
                 <com.google.android.material.textfield.TextInputEditText
