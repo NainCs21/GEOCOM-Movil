@@ -1,8 +1,11 @@
 package com.example.apimovil.ui.conductor
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -15,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.databinding.FragmentEscanearQrBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
@@ -31,6 +35,20 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
     ) { isGranted ->
         if (isGranted) {
             iniciarCamara()
+        } else {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Permiso de cámara necesario")
+                .setMessage("Necesitamos acceso a la cámara para escanear el código QR de la orden. Por favor, actívalo en los ajustes de la aplicación.")
+                .setPositiveButton("Abrir ajustes") { _, _ ->
+                    try {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.parse("package:${requireContext().packageName}")
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {}
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
         }
     }
 
