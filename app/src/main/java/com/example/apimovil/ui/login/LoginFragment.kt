@@ -96,24 +96,24 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.state.collect { estado ->
                     binding.progress.isVisible = estado.loading
-                    binding.btnIngresar.isEnabled = !estado.loading && estado.reintentarEnSeg == null
+                    actualizarBoton(!estado.loading && estado.reintentarEnSeg == null)
                     binding.textError.isVisible = estado.error != null
                     binding.textError.text = estado.error
 
                     if (estado.reintentarEnSeg != null) {
                         val segundosTotales = estado.reintentarEnSeg
-                        binding.btnIngresar.isEnabled = false
+                        actualizarBoton(false)
                         countdownJob?.cancel()
                         countdownJob = viewLifecycleOwner.lifecycleScope.launch {
                             var restante = segundosTotales
                             while (restante > 0) {
                                 binding.textError.isVisible = true
-                                binding.textError.text = "Demasiados intentos. Intenta de nuevo en $restante s"
+                                binding.textError.text = getString(R.string.login_espera_intentos, restante)
                                 delay(1000L)
                                 restante--
                             }
                             binding.textError.isVisible = false
-                            binding.btnIngresar.isEnabled = true
+                            actualizarBoton(true)
                             model.consumirLogin()
                         }
                     }
@@ -131,6 +131,11 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                 }
             }
         }
+    }
+
+    private fun actualizarBoton(habilitado: Boolean) {
+        binding.btnIngresar.isEnabled = habilitado
+        binding.btnIngresar.alpha = if (habilitado) 1f else 0.5f
     }
 
     private fun ocultarTeclado() {
@@ -156,6 +161,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             WindowInsetsControllerCompat(w, w.decorView).isAppearanceLightStatusBars = iconosOscurosPrevio
             WindowCompat.setDecorFitsSystemWindows(w, true)
         }
+        countdownJob?.cancel()
         _binding = null
         super.onDestroyView()
     }

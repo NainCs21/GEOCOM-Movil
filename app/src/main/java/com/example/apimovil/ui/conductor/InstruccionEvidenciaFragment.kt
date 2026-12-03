@@ -173,7 +173,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                         binding.textError.isVisible = true
                         if (fotoPendiente != null) {
                             binding.btnAbrirCamara.text = getString(R.string.reintentar_envio)
-                            binding.textError.text = "${estado.error}${getString(R.string.error_reintentar_envio_sufijo)}"
+                            binding.textError.text = "${estado.error} ${getString(R.string.error_reintentar_envio_sufijo)}"
                         } else {
                             binding.textError.text = estado.error
                             binding.btnAbrirCamara.text = getString(R.string.abrir_camara_evidencia)

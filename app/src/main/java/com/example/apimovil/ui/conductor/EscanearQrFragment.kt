@@ -45,7 +45,7 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
             binding.contenedorMensaje.isVisible = true
             MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.permiso_camara_titulo))
-                .setMessage(getString(R.string.permiso_camara_mensaje))
+                .setMessage(getString(R.string.permiso_camara_mensaje_qr))
                 .setPositiveButton(getString(R.string.notif_abrir_ajustes)) { _, _ ->
                     try {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {

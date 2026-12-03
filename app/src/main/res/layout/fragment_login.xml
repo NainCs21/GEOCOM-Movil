@@ -9,7 +9,7 @@
     <FrameLayout
         android:id="@+id/loginRaiz"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent">
 
         <ImageView
             android:layout_width="match_parent"
@@ -87,6 +87,11 @@
                 android:id="@+id/inputCorreo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:autofillHints="emailAddress"
+                android:imeOptions="actionNext"
+                android:importantForAutofill="yes"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:hint="@string/login_hint_correo"
                 android:inputType="textEmailAddress"
                 android:minHeight="56dp"
@@ -119,6 +124,11 @@
                 android:id="@+id/inputContrasena"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:autofillHints="password"
+                android:imeOptions="actionDone"
+                android:importantForAutofill="yes"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:hint="@string/login_hint_contrasena"
                 android:inputType="textPassword"
                 android:minHeight="56dp"

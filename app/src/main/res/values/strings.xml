@@ -444,6 +444,8 @@
     <string name="error_sin_permiso_camara">Necesitamos permiso de cámara para escanear el código QR.</string>
     <string name="permiso_camara_titulo">Permiso de cámara necesario</string>
     <string name="permiso_camara_mensaje">Necesitamos acceso a la cámara para tomar las fotos de evidencia. Por favor, actívalo en los ajustes de la aplicación.</string>
+    <string name="permiso_camara_mensaje_qr">Necesitamos acceso a la cámara para escanear el código QR de la orden. Por favor, actívalo en los ajustes de la aplicación.</string>
+    <string name="login_espera_intentos">Demasiados intentos. Intenta de nuevo en %1$d s</string>
     <string name="reintentar_envio">Reintentar envío</string>
     <string name="error_reintentar_envio_sufijo">Toca \'Reintentar envío\' para volver a intentarlo.</string>
 </resources>
