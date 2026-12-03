@@ -1,7 +1,10 @@
 package com.example.apimovil.ui.login
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -18,6 +21,8 @@ import com.example.apimovil.data.notificaciones.programarSincronizacionNotificac
 import com.example.apimovil.databinding.FragmentLoginBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment(R.layout.fragment_login) {
@@ -25,6 +30,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
     private val model: LoginViewModel by viewModels()
     private var _binding: FragmentLoginBinding? = null
     private val binding get() = _binding!!
+    private var countdownJob: Job? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentLoginBinding.bind(view)
@@ -32,28 +38,60 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         binding.inputCorreo.filters = FiltrosEntrada.limiteYLargo(254)
         binding.inputContrasena.filters = FiltrosEntrada.limiteYLargo(128)
 
-        // Mostrar mensaje de sesion expirada o inactividad si existe
         val mensajeSalida = SessionManager.obtenerYLimpiarMensajeSalida()
         if (!mensajeSalida.isNullOrBlank()) {
             Snackbar.make(binding.root, mensajeSalida, Snackbar.LENGTH_LONG).show()
         }
         SesionEventos.reiniciarGuardia()
 
-        binding.btnIngresar.setOnClickListener {
+        val ejecutarLogin = {
+            ocultarTeclado()
             val correo = binding.inputCorreo.text?.toString()
             val contrasena = binding.inputContrasena.text?.toString()
             model.login(correo, contrasena)
+        }
+
+        binding.btnIngresar.setOnClickListener {
+            ejecutarLogin()
+        }
+
+        binding.inputContrasena.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_UNSPECIFIED) {
+                ejecutarLogin()
+                true
+            } else {
+                false
+            }
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.state.collect { estado ->
                     binding.progress.isVisible = estado.loading
-                    binding.btnIngresar.isEnabled = !estado.loading
+                    binding.btnIngresar.isEnabled = !estado.loading && estado.reintentarEnSeg == null
                     binding.textError.isVisible = estado.error != null
                     binding.textError.text = estado.error
 
+                    if (estado.reintentarEnSeg != null) {
+                        val segundosTotales = estado.reintentarEnSeg
+                        binding.btnIngresar.isEnabled = false
+                        countdownJob?.cancel()
+                        countdownJob = viewLifecycleOwner.lifecycleScope.launch {
+                            var restante = segundosTotales
+                            while (restante > 0) {
+                                binding.textError.isVisible = true
+                                binding.textError.text = "Demasiados intentos. Intenta de nuevo en $restante s"
+                                delay(1000L)
+                                restante--
+                            }
+                            binding.textError.isVisible = false
+                            binding.btnIngresar.isEnabled = true
+                            model.consumirLogin()
+                        }
+                    }
+
                     if (estado.data == true) {
+                        model.consumirLogin()
                         val appContext = requireContext().applicationContext
                         if (SessionManager.puedeConsultar) {
                             NotificacionesForegroundService.iniciar(appContext)
@@ -67,15 +105,25 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         }
     }
 
+    private fun ocultarTeclado() {
+        try {
+            val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.hideSoftInputFromWindow(binding.root.windowToken, 0)
+        } catch (_: Exception) {}
+    }
+
     private fun irAHome() {
-        val destino = when {
-            SessionManager.esConductor -> R.id.homeConductorFragment
-            else -> R.id.homeAdminFragment
+        val rol = SessionManager.rol?.trim()?.lowercase()
+        val destino = when (rol) {
+            "conductor" -> R.id.homeConductorFragment
+            "admin", "contabilidad" -> R.id.homeAdminFragment
+            else -> return
         }
         findNavController().navigate(destino)
     }
 
     override fun onDestroyView() {
+        countdownJob?.cancel()
         _binding = null
         super.onDestroyView()
     }

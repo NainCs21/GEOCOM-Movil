@@ -9,6 +9,7 @@ object SesionEventos {
     private val _sesionExpirada = MutableSharedFlow<String>(replay = 0)
     val sesionExpirada: SharedFlow<String> = _sesionExpirada.asSharedFlow()
 
+    @Volatile
     private var emitido = false
 
     suspend fun notificarSesionExpirada(mensaje: String) {

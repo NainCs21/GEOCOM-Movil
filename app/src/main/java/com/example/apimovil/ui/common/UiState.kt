@@ -15,13 +15,15 @@ data class UiState<T>(
     val loading: Boolean = false,
     val data: T? = null,
     val error: String? = null,
-    val camposError: Map<String, String> = emptyMap()
+    val camposError: Map<String, String> = emptyMap(),
+    val reintentarEnSeg: Int? = null
 )
 
 data class ErrorInterpretado(
     val codigo: Int?,
     val mensaje: String,
-    val camposError: Map<String, String> = emptyMap()
+    val camposError: Map<String, String> = emptyMap(),
+    val reintentarEnSeg: Int? = null
 )
 
 fun mensajeDeError(error: Exception): String {
@@ -74,13 +76,9 @@ fun interpretarError(error: Exception): ErrorInterpretado {
             }
             429 -> {
                 val retryHeader = error.response()?.headers()?.get("Retry-After")
-                val retrySecs = retryHeader?.toIntOrNull()
-                val msg = if (retrySecs != null) {
-                    "Demasiados intentos. Espera $retrySecs segundos e intenta de nuevo."
-                } else {
-                    "Demasiados intentos. Espera un minuto e intenta de nuevo."
-                }
-                return ErrorInterpretado(code, msg)
+                val retrySecs = retryHeader?.toIntOrNull() ?: 60
+                val msg = "Demasiados intentos. Intenta de nuevo en $retrySecs s"
+                return ErrorInterpretado(code, msg, reintentarEnSeg = retrySecs)
             }
             in 500..599 -> return ErrorInterpretado(code, "El servidor tuvo un problema. Intenta de nuevo en unos minutos.")
             else -> return ErrorInterpretado(code, serverMsg ?: "Ocurrió un error inesperado. Intenta de nuevo.")
@@ -98,52 +96,23 @@ fun interpretarError(error: Exception): ErrorInterpretado {
 }
 
 private fun contieneEspanol(texto: String): Boolean {
-    val palabrasIngles = listOf(
-        "the ", "field ", "must ", "required", "invalid", "taken", "already", "selected",
-        "unauthorized", "unauthenticated", "this action", "given data"
-    )
-    val min = texto.lowercase()
-    return palabrasIngles.none { min.contains(it) }
+    val minus = texto.lowercase()
+    return minus.contains("á") || minus.contains("é") || minus.contains("í") ||
+            minus.contains("ó") || minus.contains("ú") || minus.contains("ñ") ||
+            minus.contains(" de ") || minus.contains(" no ") || minus.contains(" la ") ||
+            minus.contains(" el ") || minus.contains(" que ") || minus.contains(" es ") ||
+            minus.contains("cuenta") || minus.contains("admin") || minus.contains("acceso") ||
+            minus.contains("permiso") || minus.contains("contraseña") || minus.contains("correo")
 }
 
 private fun mapearErrorCampo(campo: String, rawMsg: String): String {
-    val isTaken = rawMsg.contains("taken", ignoreCase = true) ||
-                  rawMsg.contains("already", ignoreCase = true) ||
-                  rawMsg.contains("ya esta en uso", ignoreCase = true) ||
-                  rawMsg.contains("ya existe", ignoreCase = true)
-
-    if (isTaken) {
-        return when (campo) {
-            "correo", "email" -> "Ya existe una cuenta con ese correo."
-            "placa" -> "Ya existe un vehículo con esa placa."
-            "codigo_qr" -> "Ya existe una gasolinera con ese código QR."
-            else -> "Ese dato ya está en uso."
+    val msgLower = rawMsg.lowercase()
+    if (msgLower.contains("unique") || msgLower.contains("already been taken") || msgLower.contains("ya existe")) {
+        when (campo) {
+            "correo" -> return "Ya existe una cuenta con ese correo."
+            "placa" -> return "Ya hay un vehículo con esa placa."
+            "nombre" -> return "Ya existe un registro con ese nombre."
         }
     }
-
-    val etiqueta = when (campo) {
-        "correo", "email" -> "correo"
-        "contrasena", "password" -> "contraseña"
-        "telefono" -> "teléfono"
-        "nombre" -> "nombre"
-        "cargo" -> "cargo"
-        "placa" -> "placa"
-        "marca" -> "marca"
-        "modelo" -> "modelo"
-        "anio" -> "año"
-        "rendimiento_km_litro" -> "rendimiento"
-        "direccion" -> "dirección"
-        "codigo_qr" -> "código QR"
-        "descripcion_actividad" -> "actividad"
-        "descripcion_mgp" -> "equipo MGP"
-        "monto" -> "monto"
-        "justificacion" -> "justificación"
-        else -> campo.replace("_", " ")
-    }
-
-    if (rawMsg.isNotBlank() && contieneEspanol(rawMsg)) {
-        return rawMsg
-    }
-
-    return "El campo $etiqueta no es válido."
+    return "El campo $campo no es válido."
 }

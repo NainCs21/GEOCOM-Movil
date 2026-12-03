@@ -56,6 +56,7 @@ private class SessionExpiredInterceptor : Interceptor {
                 if (BuildConfig.DEBUG) {
                     Log.w("GeoComSync", "401 en ${original.url.encodedPath}: se cierra la sesión local")
                 }
+                SessionManager.guardarMensajeSalida("Tu sesión expiró. Inicia sesión de nuevo.")
                 SessionManager.cerrarSesion()
                 runBlocking {
                     SesionEventos.notificarSesionExpirada("Tu sesión expiró. Inicia sesión de nuevo.")

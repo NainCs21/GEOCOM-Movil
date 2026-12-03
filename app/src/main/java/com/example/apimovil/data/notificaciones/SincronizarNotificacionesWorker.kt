@@ -28,6 +28,9 @@ class SincronizarNotificacionesWorker(
         }
 
         if (!haySesion || !SessionManager.puedeConsultar) {
+            if (!haySesion) {
+                cancelarSincronizacionNotificaciones(applicationContext)
+            }
             if (BuildConfig.DEBUG) {
                 Log.w("GeoComSync", "doWork salida temprana: haySesion=$haySesion, puedeConsultar=${SessionManager.puedeConsultar}")
             }

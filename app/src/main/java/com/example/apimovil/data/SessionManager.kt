@@ -137,6 +137,7 @@ object SessionManager {
         if (telefono != null) editor.putString(KEY_TELEFONO, telefono) else editor.remove(KEY_TELEFONO)
         if (cargo != null) editor.putString(KEY_CARGO, cargo) else editor.remove(KEY_CARGO)
         editor.apply()
+        SesionEventos.reiniciarGuardia()
     }
 
     // Actualiza los datos del usuario sin modificar el token
