@@ -377,12 +377,17 @@ class AdminViewModel : ViewModel() {
         return Pair(desde, hasta)
     }
 
-    private var jobReportes: Job? = null
+    private var jobListasSinFiltro: Job? = null
+    private var jobReporteConductor: Job? = null
+    private var jobReporteGasolinera: Job? = null
+    private var jobReporteResumen: Job? = null
+    private var jobDetalleConductor: Job? = null
+    private var jobDetalleGasolinera: Job? = null
 
     fun cargarListasSinFiltro(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        jobReportes?.cancel()
-        jobReportes = viewModelScope.launch {
+        jobListasSinFiltro?.cancel()
+        jobListasSinFiltro = viewModelScope.launch {
             try {
                 _conductoresSinFiltro.value = ApiClient.api.reportePorConductor(d, h, null)
             } catch (e: CancellationException) {
@@ -398,9 +403,9 @@ class AdminViewModel : ViewModel() {
 
     fun cargarReportePorConductor(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        jobReportes?.cancel()
-        jobReportes = viewModelScope.launch {
-            _reporteConductor.value = UiState(loading = true)
+        jobReporteConductor?.cancel()
+        jobReporteConductor = viewModelScope.launch {
+            _reporteConductor.value = UiState(loading = true, data = _reporteConductor.value.data)
             try {
                 val lista = ApiClient.api.reportePorConductor(d, h, conductorFiltroId)
                 _reporteConductor.value = UiState(data = lista)
@@ -419,9 +424,9 @@ class AdminViewModel : ViewModel() {
 
     fun cargarReportePorGasolinera(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        jobReportes?.cancel()
-        jobReportes = viewModelScope.launch {
-            _reporteGasolinera.value = UiState(loading = true)
+        jobReporteGasolinera?.cancel()
+        jobReporteGasolinera = viewModelScope.launch {
+            _reporteGasolinera.value = UiState(loading = true, data = _reporteGasolinera.value.data)
             try {
                 val lista = ApiClient.api.reportePorGasolinera(d, h, gasolineraFiltroId)
                 _reporteGasolinera.value = UiState(data = lista)
@@ -440,9 +445,9 @@ class AdminViewModel : ViewModel() {
 
     fun cargarReporteResumen(desde: String? = desdePeriodo, hasta: String? = hastaPeriodo, porConductor: Boolean) {
         val (d, h) = resolverFechas(desde, hasta)
-        jobReportes?.cancel()
-        jobReportes = viewModelScope.launch {
-            _reporteResumen.value = UiState(loading = true)
+        jobReporteResumen?.cancel()
+        jobReporteResumen = viewModelScope.launch {
+            _reporteResumen.value = UiState(loading = true, data = _reporteResumen.value.data)
             try {
                 _reporteResumen.value = UiState(
                     data = ApiClient.api.reporteResumen(
@@ -462,9 +467,9 @@ class AdminViewModel : ViewModel() {
 
     fun cargarDetalleConductor(id: Int, desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        jobReportes?.cancel()
-        jobReportes = viewModelScope.launch {
-            _detalleConductor.value = UiState(loading = true)
+        jobDetalleConductor?.cancel()
+        jobDetalleConductor = viewModelScope.launch {
+            _detalleConductor.value = UiState(loading = true, data = _detalleConductor.value.data)
             try {
                 _detalleConductor.value = UiState(data = ApiClient.api.reporteDetalleConductor(id, d, h))
             } catch (e: CancellationException) {
@@ -477,9 +482,9 @@ class AdminViewModel : ViewModel() {
 
     fun cargarDetalleGasolinera(id: Int, desde: String? = desdePeriodo, hasta: String? = hastaPeriodo) {
         val (d, h) = resolverFechas(desde, hasta)
-        jobReportes?.cancel()
-        jobReportes = viewModelScope.launch {
-            _detalleGasolinera.value = UiState(loading = true)
+        jobDetalleGasolinera?.cancel()
+        jobDetalleGasolinera = viewModelScope.launch {
+            _detalleGasolinera.value = UiState(loading = true, data = _detalleGasolinera.value.data)
             try {
                 _detalleGasolinera.value = UiState(data = ApiClient.api.reporteDetalleGasolinera(id, d, h))
             } catch (e: CancellationException) {
