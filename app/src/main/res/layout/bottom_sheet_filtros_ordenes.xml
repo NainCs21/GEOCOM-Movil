@@ -8,124 +8,139 @@
     android:padding="20dp">
 
     <TextView
+        style="@style/Widget.App.FormTitulo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        android:text="@string/filtros_de_ordenes"
-        android:textColor="@color/texto_principal"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:text="@string/filtros_de_ordenes" />
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+    <!-- Estado -->
+    <TextView
+        style="@style/Widget.App.FormEtiqueta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/filtrar_por_estado"
-        app:boxCornerRadiusBottomEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusTopStart="12dp">
+        android:labelFor="@+id/spinnerEstado"
+        android:text="@string/label_estado" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.App.CampoDropdown"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp">
 
         <com.google.android.material.textfield.MaterialAutoCompleteTextView
             android:id="@+id/spinnerEstado"
+            style="@style/Widget.App.CampoDropdownTexto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:dropDownHeight="200dp"
+            android:hint="@string/hint_estado"
             android:inputType="none" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+    <!-- Conductor -->
+    <TextView
+        style="@style/Widget.App.FormEtiqueta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/filtrar_por_conductor"
-        app:boxCornerRadiusBottomEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusTopStart="12dp">
+        android:layout_marginTop="14dp"
+        android:labelFor="@+id/spinnerConductor"
+        android:text="@string/label_conductor" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.App.CampoDropdown"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp">
 
         <com.google.android.material.textfield.MaterialAutoCompleteTextView
             android:id="@+id/spinnerConductor"
+            style="@style/Widget.App.CampoDropdownTexto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:completionThreshold="1"
             android:dropDownHeight="200dp"
+            android:hint="@string/hint_conductor"
             android:imeOptions="actionDone"
             android:inputType="textCapWords" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+    <!-- Gasolinera -->
+    <TextView
+        style="@style/Widget.App.FormEtiqueta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/filtrar_por_gasolinera"
-        app:boxCornerRadiusBottomEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusTopStart="12dp">
+        android:layout_marginTop="14dp"
+        android:labelFor="@+id/spinnerGasolinera"
+        android:text="@string/label_gasolinera_filtro" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.App.CampoDropdown"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp">
 
         <com.google.android.material.textfield.MaterialAutoCompleteTextView
             android:id="@+id/spinnerGasolinera"
+            style="@style/Widget.App.CampoDropdownTexto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:completionThreshold="1"
             android:dropDownHeight="200dp"
+            android:hint="@string/hint_gasolinera_filtro"
             android:imeOptions="actionDone"
             android:inputType="textCapWords" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <com.google.android.material.textfield.TextInputLayout
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+    <!-- Rango de fechas -->
+    <TextView
+        style="@style/Widget.App.FormEtiqueta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="@string/rango_de_fechas"
-        app:boxCornerRadiusBottomEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusTopStart="12dp"
-        app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
+        android:layout_marginTop="14dp"
+        android:labelFor="@+id/inputRangoFechas"
+        android:text="@string/label_rango_fechas" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.App.Campo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:endIconDrawable="@drawable/ic_calendario"
         app:endIconMode="custom">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/inputRangoFechas"
+            style="@style/Widget.App.CampoTexto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clickable="true"
             android:cursorVisible="false"
             android:focusable="false"
+            android:hint="@string/hint_rango_fechas"
             android:inputType="none" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Botones de acción -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:gravity="end"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLimpiarBottomSheet"
-            style="@style/Widget.App.Button.Outlined"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/limpiar"
-            android:textColor="@color/texto_principal"
-            android:textSize="13sp"
-            app:cornerRadius="20dp"
-            app:strokeColor="@color/borde" />
+        android:orientation="vertical">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAplicarBottomSheet"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="@string/aplicar"
-            android:textSize="13sp"
-            app:backgroundTint="@color/marca"
-            app:cornerRadius="20dp" />
+            style="@style/Widget.App.BotonPrincipal"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:text="@string/aplicar" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLimpiarBottomSheet"
+            style="@style/Widget.App.BotonSecundario"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="12dp"
+            android:text="@string/limpiar" />
 
     </LinearLayout>
 

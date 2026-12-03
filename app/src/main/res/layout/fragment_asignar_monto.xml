@@ -83,33 +83,26 @@
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.FormTitulo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/asignar_monto"
-                        android:textColor="@color/texto_principal"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:text="@string/asignar_monto" />
 
                     <TextView
+                        style="@style/Widget.App.FormSubtitulo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="@string/subtitulo_asignar_monto"
-                        android:textColor="@color/texto_secundario"
-                        android:textSize="13sp" />
+                        android:text="@string/subtitulo_asignar_monto" />
                 </LinearLayout>
             </LinearLayout>
 
             <!-- Resumen de la solicitud card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/blanco"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:contentPadding="16dp"
-                app:strokeColor="@color/borde"
-                app:strokeWidth="1dp">
+                app:contentPadding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -143,56 +136,62 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutGasolinera"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            <!-- Gasolinera -->
+            <TextView
+                style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="@string/gasolinera"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:labelFor="@+id/spinnerGasolinera"
+                android:text="@string/label_gasolinera" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutGasolinera"
+                style="@style/Widget.App.CampoDropdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/spinnerGasolinera"
+                    style="@style/Widget.App.CampoDropdownTexto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="@string/hint_gasolinera"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutHorasVigencia"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            <!-- Horas de vigencia -->
+            <TextView
+                style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/horas_de_vigencia_1_a_3"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:layout_marginTop="14dp"
+                android:labelFor="@+id/inputHorasVigencia"
+                android:text="@string/label_horas_vigencia" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutHorasVigencia"
+                style="@style/Widget.App.Campo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/inputHorasVigencia"
+                    style="@style/Widget.App.CampoTexto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="@string/hint_horas_vigencia"
                     android:inputType="number" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Monto vehiculo card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/tarjetaMontoVehiculo"
+                style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/blanco"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:contentPadding="16dp"
-                app:strokeColor="@color/borde"
-                app:strokeWidth="1dp">
+                app:contentPadding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -207,23 +206,37 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutMontoVehiculo"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    <TextView
+                        android:id="@+id/textVehiculoMontoDetalle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:hint="@string/monto_vehiculo_lempiras"
-                        app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxCornerRadiusBottomStart="12dp"
-                        app:boxCornerRadiusTopEnd="12dp"
-                        app:boxCornerRadiusTopStart="12dp"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/marca"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
+                        style="@style/Widget.App.FormEtiqueta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:labelFor="@+id/inputMontoVehiculo"
+                        android:text="@string/label_monto_vehiculo" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutMontoVehiculo"
+                        style="@style/Widget.App.Campo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         app:prefixText="L ">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/inputMontoVehiculo"
+                            style="@style/Widget.App.CampoTexto"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:hint="@string/hint_monto_vehiculo"
                             android:inputType="numberDecimal"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -238,43 +251,31 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto100Vehiculo"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_100"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_100" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto200Vehiculo"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_200"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_200" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto500Vehiculo"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_500"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_500" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto1000Vehiculo"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_1000"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_1000" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <TextView
@@ -291,15 +292,11 @@
             <!-- Monto MGP card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/tarjetaMontoMgp"
+                style="@style/Widget.App.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/blanco"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:contentPadding="16dp"
-                app:strokeColor="@color/borde"
-                app:strokeWidth="1dp">
+                app:contentPadding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -314,23 +311,27 @@
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutMontoMgp"
-                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    <TextView
+                        style="@style/Widget.App.FormEtiqueta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:hint="@string/monto_mgp_lempiras"
-                        app:boxCornerRadiusBottomEnd="12dp"
-                        app:boxCornerRadiusBottomStart="12dp"
-                        app:boxCornerRadiusTopEnd="12dp"
-                        app:boxCornerRadiusTopStart="12dp"
+                        android:layout_marginTop="10dp"
+                        android:labelFor="@+id/inputMontoMgp"
+                        android:text="@string/label_monto_mgp" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutMontoMgp"
+                        style="@style/Widget.App.Campo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         app:prefixText="L ">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/inputMontoMgp"
+                            style="@style/Widget.App.CampoTexto"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:hint="@string/hint_monto_mgp"
                             android:inputType="numberDecimal"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -345,43 +346,31 @@
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto100Mgp"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_100"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_100" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto200Mgp"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_200"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_200" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto500Mgp"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_500"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_500" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/btnMonto1000Mgp"
-                            style="@style/Widget.MaterialComponents.Chip.Action"
+                            style="@style/Widget.App.ChipMonto"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/monto_1000"
-                            android:textColor="@color/marca"
-                            app:chipBackgroundColor="@color/marca_claro"
-                            app:chipCornerRadius="10dp" />
+                            android:text="@string/monto_1000" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <TextView
@@ -397,14 +386,11 @@
 
             <!-- Total card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.App.Card.Tonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardBackgroundColor="@color/marca_claro"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:contentPadding="16dp"
-                app:strokeWidth="0dp">
+                app:contentPadding="16dp">
 
                 <TextView
                     android:id="@+id/textTotalAsignado"
@@ -417,12 +403,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAsignar"
+                style="@style/Widget.App.BotonPrincipal"
                 android:layout_width="match_parent"
-                android:layout_height="52dp"
+                android:layout_height="54dp"
                 android:layout_marginTop="20dp"
-                android:text="@string/asignar_y_generar_orden"
-                app:backgroundTint="@color/marca"
-                app:cornerRadius="14dp" />
+                android:text="@string/asignar_y_generar_orden" />
 
             <ProgressBar
                 android:id="@+id/progress"

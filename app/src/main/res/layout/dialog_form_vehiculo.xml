@@ -11,51 +11,26 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Encabezado -->
-        <LinearLayout
+        <!-- Subtítulo -->
+        <TextView
+            style="@style/Widget.App.FormSubtitulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_tarjeta_info"
-                android:contentDescription="@null"
-                android:padding="10dp"
-                android:src="@drawable/ic_vehiculo"
-                app:tint="@color/marca" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="@string/subtitulo_form_vehiculo"
-                android:textColor="@color/texto_secundario"
-                android:textSize="13sp" />
-        </LinearLayout>
+            android:text="@string/subtitulo_form_vehiculo" />
 
         <!-- Foto del vehículo -->
         <TextView
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:text="@string/foto_del_vehiculo"
-            android:textColor="@color/texto_principal"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:text="@string/label_foto_vehiculo" />
 
         <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.App.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/borde"
-            app:strokeWidth="1dp">
+            android:layout_marginBottom="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -84,20 +59,19 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnElegirFoto"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.App.BotonSecundario"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="48dp"
                         android:layout_marginEnd="8dp"
-                        android:text="@string/elegir_foto"
-                        app:strokeColor="@color/marca" />
+                        android:text="@string/elegir_foto" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnQuitarFoto"
                         style="@style/Widget.MaterialComponents.Button.TextButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="48dp"
                         android:text="@string/quitar_foto"
-                        android:textColor="@color/estado_vencida"
+                        android:textColor="@color/login_boton"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
@@ -110,51 +84,71 @@
             android:layout_marginBottom="12dp"
             android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutPlaca"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1.2"
-                android:hint="@string/placa"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/inputPlaca"
+                <TextView
+                    style="@style/Widget.App.FormEtiqueta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:imeOptions="actionNext"
-                    android:inputType="textCapCharacters"
-                    android:maxLength="20"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:labelFor="@+id/inputPlaca"
+                    android:text="@string/label_placa" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutAnio"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutPlaca"
+                    style="@style/Widget.App.Campo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputPlaca"
+                        style="@style/Widget.App.CampoTexto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/hint_placa"
+                        android:imeOptions="actionNext"
+                        android:inputType="textCapCharacters"
+                        android:maxLength="20"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="0.8"
-                android:hint="@string/anio"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/inputAnio"
+                <TextView
+                    style="@style/Widget.App.FormEtiqueta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:imeOptions="actionNext"
-                    android:inputType="number"
-                    android:maxLength="4"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:labelFor="@+id/inputAnio"
+                    android:text="@string/label_anio" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutAnio"
+                    style="@style/Widget.App.Campo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputAnio"
+                        style="@style/Widget.App.CampoTexto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/hint_anio"
+                        android:imeOptions="actionNext"
+                        android:inputType="number"
+                        android:maxLength="4"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Fila 2: Marca y Modelo -->
@@ -164,91 +158,119 @@
             android:layout_marginBottom="12dp"
             android:orientation="horizontal">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutMarca"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:hint="@string/marca"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/inputMarca"
+                <TextView
+                    style="@style/Widget.App.FormEtiqueta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:imeOptions="actionNext"
-                    android:inputType="textPersonName|textCapWords"
-                    android:maxLength="50"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:labelFor="@+id/inputMarca"
+                    android:text="@string/label_marca" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutModelo"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutMarca"
+                    style="@style/Widget.App.Campo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputMarca"
+                        style="@style/Widget.App.CampoTexto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/hint_marca"
+                        android:imeOptions="actionNext"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLength="50"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:hint="@string/modelo"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:orientation="vertical">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/inputModelo"
+                <TextView
+                    style="@style/Widget.App.FormEtiqueta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:imeOptions="actionNext"
-                    android:inputType="textPersonName|textCapWords"
-                    android:maxLength="50"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:labelFor="@+id/inputModelo"
+                    android:text="@string/label_modelo" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutModelo"
+                    style="@style/Widget.App.Campo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/inputModelo"
+                        style="@style/Widget.App.CampoTexto"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/hint_modelo"
+                        android:imeOptions="actionNext"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLength="50"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Tipo de combustible -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutCombustible"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        <TextView
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/tipo_combustible"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp">
+            android:labelFor="@+id/inputCombustible"
+            android:text="@string/label_tipo_combustible" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutCombustible"
+            style="@style/Widget.App.CampoDropdown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/inputCombustible"
+                style="@style/Widget.App.CampoDropdownTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/hint_tipo_combustible"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Rendimiento -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutRendimiento"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/rendimiento_km_litro"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
+            android:labelFor="@+id/inputRendimiento"
+            android:text="@string/label_rendimiento" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutRendimiento"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             app:helperText="@string/rendimiento_ayuda"
             app:suffixText="km/L">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputRendimiento"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/hint_rendimiento"
                 android:imeOptions="actionDone"
                 android:inputType="numberDecimal"
                 android:maxLength="10"

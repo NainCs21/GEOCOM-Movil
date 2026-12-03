@@ -58,13 +58,11 @@
             android:padding="20dp">
 
             <TextView
+                style="@style/Widget.App.FormTitulo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:text="@string/para_que_necesitas_combustible"
-                android:textColor="@color/texto_principal"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:text="@string/para_que_necesitas_combustible" />
 
             <!-- Selector de destino tipo segmented / toggle group -->
             <com.google.android.material.button.MaterialButtonToggleGroup
@@ -75,107 +73,107 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDestinoVehiculo"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.App.Segmento"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_weight="1"
                     android:maxLines="1"
                     android:text="@string/destino_vehiculo"
-                    android:textAllCaps="false"
-                    android:textColor="@color/selector_toggle_button_text"
-                    android:textSize="14sp"
-                    app:backgroundTint="@color/selector_toggle_button_bg"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="@color/borde" />
+                    android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDestinoMgp"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.App.Segmento"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_weight="1"
                     android:maxLines="1"
                     android:text="@string/destino_mgp"
-                    android:textAllCaps="false"
-                    android:textColor="@color/selector_toggle_button_text"
-                    android:textSize="14sp"
-                    app:backgroundTint="@color/selector_toggle_button_bg"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="@color/borde" />
+                    android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDestinoAmbos"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.App.Segmento"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_weight="1"
                     android:maxLines="1"
                     android:text="@string/destino_ambos"
-                    android:textAllCaps="false"
-                    android:textColor="@color/selector_toggle_button_text"
-                    android:textSize="14sp"
-                    app:backgroundTint="@color/selector_toggle_button_bg"
-                    app:cornerRadius="12dp"
-                    app:strokeColor="@color/borde" />
+                    android:textSize="14sp" />
 
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutVehiculo"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            <!-- Campo Vehículo -->
+            <TextView
+                style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/vehiculo"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp">
+                android:layout_marginTop="14dp"
+                android:labelFor="@+id/spinnerVehiculo"
+                android:text="@string/label_vehiculo" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutVehiculo"
+                style="@style/Widget.App.CampoDropdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/spinnerVehiculo"
+                    style="@style/Widget.App.CampoDropdownTexto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="@string/hint_vehiculo"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutDescripcionMgp"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            <!-- Campo Descripción MGP -->
+            <TextView
+                style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/descripcion_de_la_planta_mgp"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
+                android:layout_marginTop="14dp"
+                android:labelFor="@+id/inputDescripcionMgp"
+                android:text="@string/label_descripcion_mgp" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutDescripcionMgp"
+                style="@style/Widget.App.Campo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
                 app:counterEnabled="true"
                 app:counterMaxLength="150"
                 app:helperText="@string/helper_mgp">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/inputDescripcionMgp"
+                    style="@style/Widget.App.CampoTextoMultilinea"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top|start"
+                    android:hint="@string/hint_descripcion_mgp"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLength="150"
                     android:maxLines="4"
                     android:minLines="2" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutActividad"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            <!-- Campo Actividad -->
+            <TextView
+                style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/descripcion_de_la_actividad"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
+                android:layout_marginTop="14dp"
+                android:labelFor="@+id/inputActividad"
+                android:text="@string/label_descripcion_actividad" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutActividad"
+                style="@style/Widget.App.Campo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
                 app:counterEnabled="true"
                 app:counterMaxLength="1000"
                 app:helperText="@string/helper_actividad"
@@ -183,9 +181,10 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/inputActividad"
+                    style="@style/Widget.App.CampoTextoMultilinea"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top|start"
+                    android:hint="@string/hint_descripcion_actividad"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLength="1000"
                     android:maxLines="6"
@@ -194,12 +193,11 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEnviar"
+                style="@style/Widget.App.BotonPrincipal"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="54dp"
                 android:layout_marginTop="24dp"
-                android:text="@string/enviar_solicitud"
-                app:backgroundTint="@color/marca"
-                app:cornerRadius="16dp" />
+                android:text="@string/enviar_solicitud" />
 
             <ProgressBar
                 android:id="@+id/progress"

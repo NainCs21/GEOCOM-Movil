@@ -58,6 +58,9 @@ class SolicitudesPendientesFragment : Fragment(R.layout.fragment_solicitudes_pen
                 putString("descripcionActividad", solicitud.descripcion_actividad)
                 solicitud.vehiculo_id?.let { putInt("vehiculoId", it) }
                 solicitud.descripcion_mgp?.let { putString("descripcionMgp", it) }
+                solicitud.vehiculo?.let { v ->
+                    putString("vehiculoInfo", "${v.placa} · ${v.marca} ${v.modelo}")
+                }
             }
             findNavController().navegarSeguro(R.id.asignarMontoFragment, bundle)
         }

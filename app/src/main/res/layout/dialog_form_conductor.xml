@@ -11,53 +11,36 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Encabezado -->
-        <LinearLayout
+        <!-- Subtítulo -->
+        <TextView
+            style="@style/Widget.App.FormSubtitulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_tarjeta_info"
-                android:contentDescription="@null"
-                android:padding="10dp"
-                android:src="@drawable/ic_person"
-                app:tint="@color/marca" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="@string/subtitulo_form_conductor"
-                android:textColor="@color/texto_secundario"
-                android:textSize="13sp" />
-        </LinearLayout>
+            android:text="@string/subtitulo_form_conductor" />
 
         <!-- Campo Nombre -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutNombre"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            android:id="@+id/textLabelNombre"
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/nombre"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:startIconDrawable="@drawable/ic_person"
-            app:startIconTint="@color/marca">
+            android:text="@string/label_nombre_completo" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutNombre"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputNombre"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="name"
+                android:hint="@string/hint_nombre_completo"
                 android:imeOptions="actionNext"
                 android:inputType="textPersonName|textCapWords"
                 android:maxLength="100"
@@ -65,25 +48,28 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Correo -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutCorreo"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            android:id="@+id/textLabelCorreo"
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/correo"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:startIconDrawable="@android:drawable/sym_action_email"
-            app:startIconTint="@color/marca">
+            android:layout_marginTop="14dp"
+            android:text="@string/label_correo_electronico" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutCorreo"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputCorreo"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="emailAddress"
+                android:hint="@string/hint_correo_electronico"
                 android:imeOptions="actionNext"
                 android:inputType="textEmailAddress"
                 android:maxLength="254"
@@ -91,27 +77,29 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Contraseña -->
+        <TextView
+            android:id="@+id/textLabelPassword"
+            style="@style/Widget.App.FormEtiqueta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/label_contrasena" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutPassword"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.Campo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:hint="@string/contrasena"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:endIconMode="password_toggle"
-            app:endIconTint="@color/marca"
-            app:startIconDrawable="@android:drawable/ic_lock_lock"
-            app:startIconTint="@color/marca">
+            app:endIconMode="password_toggle">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputPassword"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="newPassword"
+                android:hint="@string/hint_contrasena_crear"
                 android:imeOptions="actionNext"
                 android:inputType="textPassword"
                 android:maxLength="128"
@@ -119,28 +107,31 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Confirmar Contraseña -->
+        <TextView
+            android:id="@+id/textLabelPasswordConfirmar"
+            style="@style/Widget.App.FormEtiqueta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/label_repite_contrasena"
+            android:visibility="gone" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutPasswordConfirmar"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.App.Campo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:hint="@string/repite_contrasena"
             android:visibility="gone"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:endIconMode="password_toggle"
-            app:endIconTint="@color/marca"
-            app:startIconDrawable="@android:drawable/ic_lock_lock"
-            app:startIconTint="@color/marca">
+            app:endIconMode="password_toggle">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputPasswordConfirmar"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="newPassword"
+                android:hint="@string/hint_contrasena_repetir"
                 android:imeOptions="actionNext"
                 android:inputType="textPassword"
                 android:maxLength="128"
@@ -148,25 +139,28 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Teléfono -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutTelefono"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            android:id="@+id/textLabelTelefono"
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/telefono"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:startIconDrawable="@android:drawable/sym_action_call"
-            app:startIconTint="@color/marca">
+            android:layout_marginTop="14dp"
+            android:text="@string/label_telefono" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutTelefono"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputTelefono"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:autofillHints="phone"
+                android:hint="@string/hint_telefono"
                 android:imeOptions="actionDone"
                 android:inputType="phone"
                 android:maxLength="20"
@@ -174,23 +168,26 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Cargo -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutCargo"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+        <TextView
+            android:id="@+id/textLabelCargo"
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/cargo"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
-            app:startIconDrawable="@drawable/ic_person"
-            app:startIconTint="@color/marca">
+            android:layout_marginTop="14dp"
+            android:text="@string/label_cargo" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutCargo"
+            style="@style/Widget.App.CampoDropdown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/inputCargo"
+                style="@style/Widget.App.CampoDropdownTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/hint_cargo"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 

@@ -248,10 +248,26 @@
                             android:textColor="@color/texto_principal"
                             android:textSize="15sp"
                             android:textStyle="bold" />
-                        <com.example.apimovil.ui.common.BarChartView
-                            android:id="@+id/chartMesesGeneral"
+                        <FrameLayout
                             android:layout_width="match_parent"
-                            android:layout_height="220dp" />
+                            android:layout_height="220dp">
+
+                            <com.example.apimovil.ui.common.BarChartView
+                                android:id="@+id/chartMesesGeneral"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+
+                            <TextView
+                                android:id="@+id/textSinResultados"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center"
+                                android:text="@string/no_hay_ordenes_periodo"
+                                android:textColor="@color/texto_secundario"
+                                android:textSize="14sp"
+                                android:visibility="gone" />
+                        </FrameLayout>
                         <TextView
                             android:id="@+id/textEquivaleGalonesGeneral"
                             android:layout_width="match_parent"
@@ -300,17 +316,6 @@
                     android:nestedScrollingEnabled="false" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
-
-        <TextView
-            android:id="@+id/textSinResultados"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:text="@string/no_hay_ordenes_periodo"
-            android:textColor="@color/texto_secundario"
-            android:textSize="14sp"
-            android:visibility="gone" />
 
         <ProgressBar
             android:id="@+id/progress"

@@ -7,31 +7,26 @@
     android:padding="24dp">
 
     <TextView
+        style="@style/Widget.App.FormSubtitulo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        android:text="@string/confirma_tu_contrasena_para_continuar"
-        android:textColor="@color/texto_secundario"
-        android:textSize="13sp" />
+        android:text="@string/confirma_tu_contrasena_para_continuar" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layoutContrasenaAdmin"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.App.Campo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/contrasena"
-        app:boxCornerRadiusBottomEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusTopStart="12dp"
         app:endIconMode="password_toggle"
-        app:startIconDrawable="@android:drawable/ic_lock_lock"
-        app:startIconTint="@color/marca">
+        app:startIconDrawable="@drawable/ic_candado">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/inputContrasenaAdmin"
+            style="@style/Widget.App.CampoTexto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="@string/hint_tu_contrasena"
             android:inputType="textPassword" />
     </com.google.android.material.textfield.TextInputLayout>
 

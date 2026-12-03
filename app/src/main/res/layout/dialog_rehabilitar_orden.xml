@@ -8,37 +8,31 @@
     android:padding="24dp">
 
     <TextView
+        style="@style/Widget.App.FormTitulo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:text="@string/rehabilitar_orden"
-        android:textColor="@color/texto_principal"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+        android:text="@string/rehabilitar_orden" />
 
     <TextView
+        style="@style/Widget.App.FormSubtitulo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
-        android:text="@string/rehabilitacion_ayuda_admin_dialogo"
-        android:textColor="@color/texto_secundario"
-        android:textSize="13sp" />
+        android:text="@string/rehabilitacion_ayuda_admin_dialogo" />
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/layoutHoras"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.App.Campo"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/horas_de_vigencia_1_a_3"
-        app:boxCornerRadiusBottomEnd="12dp"
-        app:boxCornerRadiusBottomStart="12dp"
-        app:boxCornerRadiusTopEnd="12dp"
-        app:boxCornerRadiusTopStart="12dp">
+        android:layout_height="wrap_content">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/inputHoras"
+            style="@style/Widget.App.CampoTexto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="@string/hint_horas_vigencia_rehabilitar"
             android:inputType="number"
             android:maxLength="1" />
     </com.google.android.material.textfield.TextInputLayout>

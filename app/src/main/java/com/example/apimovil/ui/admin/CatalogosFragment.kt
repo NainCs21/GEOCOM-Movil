@@ -996,13 +996,24 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.layoutPasswordConfirmar.isVisible = true
 
                 if (esEdicion) {
+                    diagBinding.textLabelNombre.isVisible = false
                     diagBinding.layoutNombre.isVisible = false
+                    diagBinding.textLabelCorreo.isVisible = false
                     diagBinding.layoutCorreo.isVisible = false
+                    diagBinding.textLabelTelefono.isVisible = false
                     diagBinding.layoutTelefono.isVisible = false
+                    diagBinding.textLabelCargo.isVisible = false
                     diagBinding.layoutCargo.isVisible = false
                     diagBinding.inputPassword.hint = getString(R.string.contrasena)
                 } else {
-                    diagBinding.layoutTelefono.isVisible = false
+                    diagBinding.textLabelNombre.isVisible = true
+                    diagBinding.layoutNombre.isVisible = true
+                    diagBinding.textLabelCorreo.isVisible = true
+                    diagBinding.layoutCorreo.isVisible = true
+                    diagBinding.textLabelTelefono.isVisible = true
+                    diagBinding.layoutTelefono.isVisible = true
+                    diagBinding.textLabelCargo.isVisible = true
+                    diagBinding.layoutCargo.isVisible = true
                     diagBinding.layoutCargo.hint = getString(R.string.rol)
                     val opcionesRol = arrayOf(getString(R.string.administrador), getString(R.string.rol_supervisor))
                     val adapterRol = ArrayAdapter(context, android.R.layout.simple_list_item_1, opcionesRol)

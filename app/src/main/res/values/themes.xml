@@ -129,6 +129,11 @@
 
     <style name="ThemeOverlay.App.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Widget.App.DialogTitulo</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Widget.App.DialogCuerpo</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.App.DialogBotonPositivo</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.App.DialogBotonNegativo</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.App.DialogBotonNegativo</item>
     </style>
 
     <style name="ShapeAppearance.App.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
@@ -148,5 +153,145 @@
         <item name="cornerSizeTopRight">28dp</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="Widget.App.Campo" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/login_campo</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxStrokeColor">@color/login_borde</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="errorTextColor">@color/estado_vencida</item>
+        <item name="hintEnabled">false</item>
+        <item name="startIconTint">@color/login_icono</item>
+        <item name="endIconTint">@color/login_hint</item>
+        <item name="helperTextTextColor">@color/login_hint</item>
+        <item name="counterTextColor">@color/login_hint</item>
+        <item name="prefixTextColor">@color/login_texto</item>
+        <item name="suffixTextColor">@color/login_hint</item>
+    </style>
+
+    <style name="Widget.App.CampoDropdown" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxBackgroundColor">@color/login_campo</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxStrokeColor">@color/login_borde</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="errorTextColor">@color/estado_vencida</item>
+        <item name="hintEnabled">false</item>
+        <item name="startIconTint">@color/login_icono</item>
+        <item name="endIconTint">@color/login_icono</item>
+        <item name="helperTextTextColor">@color/login_hint</item>
+    </style>
+
+    <style name="Widget.App.CampoTexto" parent="android:Widget.EditText">
+        <item name="android:textColor">@color/login_texto</item>
+        <item name="android:textColorHint">@color/login_hint</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">56dp</item>
+    </style>
+
+    <style name="Widget.App.CampoTextoMultilinea" parent="Widget.App.CampoTexto">
+        <item name="android:minHeight">112dp</item>
+        <item name="android:gravity">top|start</item>
+    </style>
+
+    <style name="Widget.App.CampoDropdownTexto" parent="android:Widget.AutoCompleteTextView">
+        <item name="android:textColor">@color/login_texto</item>
+        <item name="android:textColorHint">@color/login_hint</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">56dp</item>
+    </style>
+
+    <style name="Widget.App.FormTitulo" parent="android:Widget.TextView">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/login_titulo</item>
+    </style>
+
+    <style name="Widget.App.FormSubtitulo" parent="android:Widget.TextView">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/login_hint</item>
+    </style>
+
+    <style name="Widget.App.FormEtiqueta" parent="android:Widget.TextView">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/login_texto</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+
+    <style name="Widget.App.BotonPrincipal" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/login_boton</item>
+        <item name="android:textColor">@color/blanco</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <style name="Widget.App.BotonSecundario" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="strokeColor">@color/login_borde</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/login_boton</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+
+    <style name="Widget.App.Segmento" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="backgroundTint">@color/selector_toggle_button_bg</item>
+        <item name="android:textColor">@color/selector_toggle_button_text</item>
+        <item name="strokeColor">@color/login_borde</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="rippleColor">@color/login_borde</item>
+    </style>
+
+    <style name="Widget.App.ChipMonto" parent="Widget.MaterialComponents.Chip.Action">
+        <item name="chipBackgroundColor">@color/login_campo</item>
+        <item name="chipStrokeColor">@color/login_borde</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/login_boton</item>
+        <item name="android:textSize">13sp</item>
+        <item name="rippleColor">@color/login_borde</item>
+    </style>
+
+    <style name="Widget.App.DialogTitulo" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/login_titulo</item>
+    </style>
+
+    <style name="Widget.App.DialogCuerpo" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/login_texto</item>
+    </style>
+
+    <style name="Widget.App.DialogBotonPositivo" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/login_boton</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="Widget.App.DialogBotonNegativo" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/login_hint</item>
+        <item name="android:textAllCaps">false</item>
     </style>
 </resources>

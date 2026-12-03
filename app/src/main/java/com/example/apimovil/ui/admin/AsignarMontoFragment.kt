@@ -20,6 +20,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.data.models.DetalleLineaRequest
 import com.example.apimovil.data.models.Gasolinera
+import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentAsignarMontoBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
 import com.example.apimovil.ui.common.Validadores
@@ -38,6 +39,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     private val binding get() = _binding!!
 
     private var listaGasolineras: List<Gasolinera> = emptyList()
+    private var listaVehiculos: List<Vehiculo> = emptyList()
     private var nombresGasolineras: List<String> = emptyList()
     private var gasolineraIdSeleccionada: Int? = null
     private var vehiculoIdSolicitud: Int? = null
@@ -88,6 +90,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         val descripcionActividad = arguments?.getString("descripcionActividad").orEmpty()
         val conductorNombre = arguments?.getString("conductorNombre")
         val conductorId = arguments?.getInt("conductorId") ?: 0
+        val vehiculoInfoBundle = arguments?.getString("vehiculoInfo")
 
         binding.inputHorasVigencia.filters = FiltrosEntrada.limiteYLargo(1, "^[1-3]$")
         binding.inputMontoVehiculo.filters = FiltrosEntrada.decimal(maxEnteros = 8, maxDecimales = 2)
@@ -103,6 +106,11 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
             tipoDestino.equals("vehiculo", ignoreCase = true) -> getString(R.string.vehiculo)
             tipoDestino.equals("mgp", ignoreCase = true) -> getString(R.string.planta_generadora)
             else -> getString(R.string.vehiculo) + " + " + getString(R.string.planta_generadora)
+        }
+
+        if (!vehiculoInfoBundle.isNullOrBlank()) {
+            binding.textVehiculoMontoDetalle.isVisible = true
+            binding.textVehiculoMontoDetalle.text = vehiculoInfoBundle
         }
 
         val esVehiculo = tipoDestino.equals("vehiculo", ignoreCase = true) ||
@@ -164,9 +172,24 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         }
 
         model.cargarGasolineras()
+        model.cargarVehiculos()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    model.vehiculos.collect { estado ->
+                        listaVehiculos = estado.data.orEmpty()
+                        if (vehiculoIdSolicitud != null && binding.textVehiculoMontoDetalle.text.isNullOrBlank()) {
+                            val v = listaVehiculos.find { it.id == vehiculoIdSolicitud }
+                            if (v != null) {
+                                val info = "${v.placa} · ${v.marca} ${v.modelo}"
+                                binding.textVehiculoMontoDetalle.isVisible = true
+                                binding.textVehiculoMontoDetalle.text = info
+                            }
+                        }
+                    }
+                }
+
                 launch {
                     model.gasolineras.collect { estado ->
                         val gasolineras = estado.data.orEmpty().filter { it.activo }

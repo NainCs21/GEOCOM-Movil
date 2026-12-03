@@ -11,50 +11,35 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Encabezado -->
-        <LinearLayout
+        <!-- Subtítulo -->
+        <TextView
+            style="@style/Widget.App.FormSubtitulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_tarjeta_info"
-                android:contentDescription="@null"
-                android:padding="10dp"
-                android:src="@drawable/ic_gas_pump"
-                app:tint="@color/marca" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="@string/subtitulo_form_gasolinera"
-                android:textColor="@color/texto_secundario"
-                android:textSize="13sp" />
-        </LinearLayout>
+            android:text="@string/subtitulo_form_gasolinera" />
 
         <!-- Campo Nombre -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutNombre"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/nombre"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp">
+            android:labelFor="@+id/inputNombre"
+            android:text="@string/label_nombre_gasolinera" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutNombre"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputNombre"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/hint_nombre_gasolinera"
                 android:imeOptions="actionNext"
                 android:inputType="textPersonName|textCapWords"
                 android:maxLength="100"
@@ -62,22 +47,27 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Dirección -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutDireccion"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/direccion"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp">
+            android:layout_marginTop="14dp"
+            android:labelFor="@+id/inputDireccion"
+            android:text="@string/label_direccion_gasolinera" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutDireccion"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputDireccion"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/hint_direccion_gasolinera"
                 android:imeOptions="actionNext"
                 android:inputType="text|textCapSentences"
                 android:maxLength="150"
@@ -89,39 +79,44 @@
             android:id="@+id/switchRequiereQr"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:layout_marginBottom="2dp"
             android:checked="true"
             android:text="@string/requiere_codigo_qr"
-            android:textColor="@color/texto_principal"
+            android:textColor="@color/login_texto"
             android:textSize="15sp" />
 
         <TextView
             android:id="@+id/textAyudaRequiereQr"
+            style="@style/Widget.App.FormSubtitulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            android:text="@string/ayuda_requiere_qr"
-            android:textColor="@color/texto_secundario"
-            android:textSize="12sp" />
+            android:text="@string/ayuda_requiere_qr" />
 
         <!-- Campo Código QR -->
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutQr"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        <TextView
+            style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/codigo_qr"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
+            android:layout_marginTop="14dp"
+            android:labelFor="@+id/inputQr"
+            android:text="@string/label_codigo_qr" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/layoutQr"
+            style="@style/Widget.App.Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             app:helperText="@string/qr_generado_helper">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/inputQr"
+                style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:enabled="false"
+                android:hint="@string/hint_codigo_qr"
                 android:imeOptions="actionDone"
                 android:inputType="text"
                 android:maxLength="50"
