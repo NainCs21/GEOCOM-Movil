@@ -20,6 +20,8 @@ import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
 import kotlinx.coroutines.launch
 
+import com.example.apimovil.ui.common.navegarSeguro
+
 @ExperimentalBadgeUtils
 @Suppress("RestrictedApi")
 class MasFragment : Fragment(R.layout.fragment_mas) {
@@ -54,10 +56,10 @@ class MasFragment : Fragment(R.layout.fragment_mas) {
             }
         }
 
-        binding.opcionNotificaciones.setOnClickListener { findNavController().navigate(R.id.notificacionesFragment) }
+        binding.opcionNotificaciones.setOnClickListener { findNavController().navegarSeguro(R.id.notificacionesFragment) }
         binding.opcionCatalogos.isVisible = SessionManager.esAdmin
-        binding.opcionCatalogos.setOnClickListener { findNavController().navigate(R.id.catalogosFragment) }
-        binding.opcionPerfil.setOnClickListener { findNavController().navigate(R.id.perfilAdminFragment) }
+        binding.opcionCatalogos.setOnClickListener { findNavController().navegarSeguro(R.id.catalogosFragment) }
+        binding.opcionPerfil.setOnClickListener { findNavController().navegarSeguro(R.id.perfilAdminFragment) }
     }
 
     override fun onDestroyView() {

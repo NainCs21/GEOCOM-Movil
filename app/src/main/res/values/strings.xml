@@ -470,4 +470,6 @@
     <string name="permitir">Permitir</string>
     <string name="ahora_no">Ahora no</string>
     <string name="reintentar">Reintentar</string>
+    <string name="resumen_ordenes_monto_corto">%1$d órdenes · L %2$s</string>
+    <string name="error_generar_pdf">No se pudo generar el PDF</string>
 </resources>

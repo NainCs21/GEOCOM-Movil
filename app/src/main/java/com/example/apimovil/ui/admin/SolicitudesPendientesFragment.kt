@@ -22,11 +22,14 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
+import com.google.android.material.snackbar.Snackbar
+
 class SolicitudesPendientesFragment : Fragment(R.layout.fragment_solicitudes_pendientes) {
 
     private val model: AdminViewModel by viewModels()
     private var _binding: FragmentSolicitudesPendientesBinding? = null
     private val binding get() = _binding!!
+    private var ultimoError: String? = null
 
     private val adapter = SolicitudAdapter(
         mostrarAccionAsignar = SessionManager.esAdmin,
@@ -88,6 +91,14 @@ class SolicitudesPendientesFragment : Fragment(R.layout.fragment_solicitudes_pen
                         binding.textError.isVisible = estado.error != null
                         binding.textError.text = estado.error
                         adapter.submitList(estado.data.orEmpty())
+
+                        val errorActual = estado.error
+                        if (errorActual != null && estado.data.isNullOrEmpty() && errorActual != ultimoError) {
+                            Snackbar.make(binding.root, errorActual, Snackbar.LENGTH_INDEFINITE)
+                                .setAction(R.string.reintentar) { model.cargarSolicitudesPendientes() }
+                                .show()
+                        }
+                        ultimoError = errorActual
                     }
                 }
 

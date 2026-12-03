@@ -18,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.databinding.FragmentEscanearQrBinding
+import com.example.apimovil.ui.common.navegarSeguro
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
@@ -104,7 +105,7 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
                     val orden = estado.data
                     if (orden != null) {
                         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
-                        findNavController().navigate(R.id.ordenDetalleFragment, bundle)
+                        findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle)
                     }
                 }
             }

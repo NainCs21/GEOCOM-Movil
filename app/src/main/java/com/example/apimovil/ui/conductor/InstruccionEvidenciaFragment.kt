@@ -56,7 +56,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                 model.subirEvidencia(detalleId, tipo, justificacionTardanza, archivo, ordenId)
             } else {
                 archivo?.delete()
-                Toast.makeText(requireContext(), "La foto no se guardó bien. Vuelve a tomarla.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), R.string.foto_no_guardada, Toast.LENGTH_SHORT).show()
             }
         } else {
             archivo?.delete()
@@ -126,7 +126,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         justificacionTardanza = arguments?.getString("justificacionTardanza")
 
         if (!Validadores.idValido(detalleId) || !Validadores.idValido(ordenId) || !Validadores.tipoEvidenciaValido(tipo)) {
-            Toast.makeText(requireContext(), "Datos incompletos para subir evidencia.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.datos_incompletos_evidencia, Toast.LENGTH_SHORT).show()
             findNavController().navigateUp()
             return
         }
@@ -183,7 +183,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                     }
 
                     if (estado.data != null) {
-                        Toast.makeText(requireContext(), "¡Evidencia subida con éxito!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.evidencia_subida_exito, Toast.LENGTH_SHORT).show()
                         try {
                             fotoPendiente?.delete()
                         } catch (_: Exception) {}

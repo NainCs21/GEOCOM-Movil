@@ -61,7 +61,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
 
         val ordenId = arguments?.getInt("ordenId") ?: -1
         if (!Validadores.idValido(ordenId)) {
-            Toast.makeText(requireContext(), "No se pudo abrir esta pantalla. Vuelve a intentarlo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
             findNavController().navigateUp()
             return
         }
@@ -174,10 +174,10 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
                         }
                         startActivity(Intent.createChooser(intent, "Compartir Factura PDF"))
                     } catch (_: Exception) {
-                        Toast.makeText(requireContext(), "No se pudo abrir el PDF", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.error_abrir_pdf, Toast.LENGTH_SHORT).show()
                     }
                 } else {
-                    Toast.makeText(requireContext(), "No se pudo generar la factura en PDF", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.error_generar_factura_pdf, Toast.LENGTH_SHORT).show()
                 }
 
                 binding.btnExportarPdf.isEnabled = true
@@ -401,7 +401,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         val context = requireContext()
 
         if (!esUrlDeApi(urlNormalizada)) {
-            Toast.makeText(context, "No se puede abrir esta foto porque la dirección no es válida.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.error_foto_direccion_invalida, Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -459,12 +459,12 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
     private fun descargarFoto(urlEvidencia: String) {
         val urlNormalizada = normalizarUrlApi(urlEvidencia)
         if (!esUrlDeApi(urlNormalizada)) {
-            Toast.makeText(requireContext(), "No se puede abrir esta foto porque la dirección no es válida.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.error_foto_direccion_invalida, Toast.LENGTH_SHORT).show()
             return
         }
 
         val context = requireContext()
-        Toast.makeText(context, "Descargando foto...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, R.string.descargando_foto, Toast.LENGTH_SHORT).show()
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -482,19 +482,19 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
                         val saved = saveImageToGalleryOrDownloads(context, bytes, filename)
                         withContext(Dispatchers.Main) {
                             if (saved) {
-                                Toast.makeText(context, "¡Foto descargada con éxito en Imágenes/GestcomEvidencias!", Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, R.string.foto_descargada_exito, Toast.LENGTH_LONG).show()
                             } else {
-                                Toast.makeText(context, "Error al guardar la foto", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, R.string.error_guardar_foto, Toast.LENGTH_SHORT).show()
                             }
                         }
                     } else {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "La respuesta no contiene datos.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, R.string.respuesta_sin_datos, Toast.LENGTH_SHORT).show()
                         }
                     }
                 } else {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, "Error al descargar: ${response.code}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.error_descargar_codigo, response.code), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
@@ -502,7 +502,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
                     Log.w("OrdenDetalleAdminFragment", "Error al descargar foto: ${e.javaClass.simpleName}")
                 }
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.error_generico, mensajeDeError(e)), Toast.LENGTH_SHORT).show()
                 }
             }
         }

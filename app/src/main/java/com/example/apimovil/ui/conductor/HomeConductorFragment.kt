@@ -15,6 +15,7 @@ import com.example.apimovil.data.SessionManager
 import com.example.apimovil.databinding.FragmentHomeConductorBinding
 import com.example.apimovil.ui.common.OrdenAdapter
 import com.example.apimovil.ui.common.configurarNavegacionConductor
+import com.example.apimovil.ui.common.navegarSeguro
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -26,7 +27,7 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
     private val binding get() = _binding!!
     private val adapter = OrdenAdapter { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
-        findNavController().navigate(R.id.ordenDetalleFragment, bundle)
+        findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle)
     }
 
     private fun actualizarSaludo() {
@@ -54,7 +55,7 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
         binding.recyclerOrdenes.adapter = adapter
 
         binding.btnNuevaSolicitud.setOnClickListener {
-            findNavController().navigate(R.id.nuevaSolicitudFragment)
+            findNavController().navegarSeguro(R.id.nuevaSolicitudFragment)
         }
         binding.swipeRefresh.setOnRefreshListener { model.cargarMisOrdenes() }
 

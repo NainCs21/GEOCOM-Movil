@@ -87,7 +87,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
         }
 
         binding.btnNotificaciones.setOnClickListener {
-            findNavController().navigate(R.id.notificacionesFragment)
+            findNavController().navegarSeguro(R.id.notificacionesFragment)
         }
         if (SessionManager.esAdmin) {
             binding.btnAsignarMontos.text = getString(R.string.asignar_montos)
@@ -95,13 +95,13 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
             binding.btnAsignarMontos.text = getString(R.string.ver_solicitudes)
         }
         binding.btnAsignarMontos.setOnClickListener {
-            findNavController().navigate(R.id.solicitudesPendientesFragment)
+            findNavController().navegarSeguro(R.id.solicitudesPendientesFragment)
         }
         binding.btnCatalogosRapido.setOnClickListener {
-            findNavController().navigate(R.id.catalogosFragment)
+            findNavController().navegarSeguro(R.id.catalogosFragment)
         }
         binding.btnReportesRapido.setOnClickListener {
-            findNavController().navigate(R.id.reportesFragment)
+            findNavController().navegarSeguro(R.id.reportesFragment)
         }
 
         binding.cardPreciosCombustible.setOnClickListener {
@@ -149,7 +149,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
                             binding.textMinutosRestantes.text = getString(R.string.quedan_n_min, minutosRestantes.toInt())
                             binding.btnVerOrden.setOnClickListener {
                                 val bundle = Bundle().apply { putInt("ordenId", proxima.id) }
-                                findNavController().navigate(R.id.ordenDetalleAdminFragment, bundle)
+                                findNavController().navegarSeguro(R.id.ordenDetalleAdminFragment, bundle)
                             }
                         } else {
                             binding.contenedorSeccionOrdenesHoy.isVisible = false
@@ -338,7 +338,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
         val opciones = NavOptions.Builder()
             .setPopUpTo(R.id.homeAdminFragment, false)
             .build()
-        findNavController().navigate(
+        findNavController().navegarSeguro(
             R.id.ordenesAdminFragment,
             bundleOf("filtroEstado" to filtroEstado),
             opciones

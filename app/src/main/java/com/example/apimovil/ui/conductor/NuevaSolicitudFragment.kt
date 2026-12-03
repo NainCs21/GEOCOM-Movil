@@ -44,7 +44,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         val esEdicion = solicitudId != -1
 
         if (esEdicion && !Validadores.idValido(solicitudId)) {
-            Toast.makeText(requireContext(), "No se pudo abrir esta pantalla. Vuelve a intentarlo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
             findNavController().navigateUp()
             return
         }
@@ -376,7 +376,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             val newActividad = actividadLimpia.trim()
 
             if (orgDestino == codigoDestino && orgVehiculo == vehiculoId && orgMgp == newMgp && orgActividad == newActividad) {
-                Toast.makeText(requireContext(), "No hiciste cambios.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), R.string.no_hiciste_cambios, Toast.LENGTH_SHORT).show()
                 return
             }
         }

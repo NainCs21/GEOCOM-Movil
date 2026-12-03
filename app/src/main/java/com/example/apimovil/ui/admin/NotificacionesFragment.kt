@@ -15,6 +15,7 @@ import com.example.apimovil.data.notificaciones.NotificacionesRepository
 import com.example.apimovil.data.notificaciones.NotificacionesStore
 import com.example.apimovil.data.notificaciones.Notificador
 import com.example.apimovil.databinding.FragmentNotificacionesBinding
+import com.example.apimovil.ui.common.navegarSeguro
 import kotlinx.coroutines.launch
 
 class NotificacionesFragment : Fragment(R.layout.fragment_notificaciones) {
@@ -36,11 +37,11 @@ class NotificacionesFragment : Fragment(R.layout.fragment_notificaciones) {
                 "orden" -> {
                     if (item.ordenId != null) {
                         val bundle = Bundle().apply { putInt("ordenId", item.ordenId) }
-                        findNavController().navigate(R.id.ordenDetalleAdminFragment, bundle)
+                        findNavController().navegarSeguro(R.id.ordenDetalleAdminFragment, bundle)
                     }
                 }
                 "solicitudes" -> {
-                    findNavController().navigate(R.id.solicitudesPendientesFragment)
+                    findNavController().navegarSeguro(R.id.solicitudesPendientesFragment)
                 }
             }
         }

@@ -79,7 +79,7 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
 
         ordenAdapter = OrdenReporteAdapter { orden ->
             val bundle = Bundle().apply { putInt("ordenId", orden.orden_id) }
-            findNavController().navigate(R.id.ordenDetalleAdminFragment, bundle)
+            findNavController().navegarSeguro(R.id.ordenDetalleAdminFragment, bundle)
         }
         binding.recyclerOrdenes.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerOrdenes.adapter = ordenAdapter
@@ -150,7 +150,7 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
                         }
                         startActivity(Intent.createChooser(intent, "Compartir reporte"))
                     } else {
-                        Toast.makeText(requireContext(), "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.error_generar_pdf, Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
                     Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()

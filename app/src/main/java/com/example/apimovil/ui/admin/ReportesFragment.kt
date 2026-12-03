@@ -21,6 +21,7 @@ import com.example.apimovil.databinding.FragmentReportesBinding
 import com.example.apimovil.ui.common.*
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -30,6 +31,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
     private val model: AdminViewModel by viewModels()
     private var _binding: FragmentReportesBinding? = null
     private val binding get() = _binding!!
+    private var ultimoError: String? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentReportesBinding.bind(view)
@@ -173,7 +175,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                         }
                         startActivity(Intent.createChooser(intent, "Compartir reporte"))
                     } else {
-                        Toast.makeText(requireContext(), "No se pudo generar el PDF", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.error_generar_pdf, Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
                     Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
@@ -282,7 +284,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             FilaDoble(
                                 id = it.conductor_id,
                                 titulo = it.nombre_conductor,
-                                subtitulo = "${it.cantidad_ordenes} órdenes · L $montoFmt",
+                                subtitulo = getString(R.string.resumen_ordenes_monto_corto, it.cantidad_ordenes, montoFmt),
                                 tintColor = PaletaGrafica.colorConductor(it.conductor_id)
                             )
                         }
@@ -294,8 +296,19 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                                 putString("hasta", model.hastaPeriodo)
                                 putString("etiqueta", model.periodoSeleccionadoEtiqueta)
                             }
-                            findNavController().navigate(R.id.action_reportes_to_detalle, bundle)
+                            findNavController().navegarSeguro(R.id.action_reportes_to_detalle, bundle)
                         }
+
+                        val errorActual = estado.error
+                        if (errorActual != null && data.isEmpty() && errorActual != ultimoError) {
+                            Snackbar.make(binding.root, errorActual, Snackbar.LENGTH_INDEFINITE)
+                                .setAction(R.string.reintentar) {
+                                    cargarReporteActual(model.desdePeriodo, model.hastaPeriodo)
+                                    cargarResumenActual(model.desdePeriodo, model.hastaPeriodo)
+                                }
+                                .show()
+                        }
+                        ultimoError = errorActual
                     }
                 }
             }
@@ -329,7 +342,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             FilaDoble(
                                 id = it.gasolinera_id,
                                 titulo = it.nombre_gasolinera,
-                                subtitulo = "${it.cantidad_ordenes} órdenes · L $montoFmt"
+                                subtitulo = getString(R.string.resumen_ordenes_monto_corto, it.cantidad_ordenes, montoFmt)
                             )
                         }
                         binding.recycler.adapter = FilaDobleAdapter(items) { id, _ ->
@@ -340,7 +353,7 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                                 putString("hasta", model.hastaPeriodo)
                                 putString("etiqueta", model.periodoSeleccionadoEtiqueta)
                             }
-                            findNavController().navigate(R.id.action_reportes_to_detalle, bundle)
+                            findNavController().navegarSeguro(R.id.action_reportes_to_detalle, bundle)
                         }
                     }
                 }

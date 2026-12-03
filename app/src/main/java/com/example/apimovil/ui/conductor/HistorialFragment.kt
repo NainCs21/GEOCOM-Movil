@@ -16,6 +16,8 @@ import com.example.apimovil.data.models.Orden
 import com.example.apimovil.databinding.FragmentHistorialBinding
 import com.example.apimovil.ui.common.OrdenAdapter
 import com.example.apimovil.ui.common.configurarNavegacionConductor
+import com.example.apimovil.ui.common.navegarSeguro
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 class HistorialFragment : Fragment(R.layout.fragment_historial) {
@@ -23,9 +25,10 @@ class HistorialFragment : Fragment(R.layout.fragment_historial) {
     private val model: ConductorViewModel by viewModels()
     private var _binding: FragmentHistorialBinding? = null
     private val binding get() = _binding!!
+    private var ultimoError: String? = null
     private val adapter = OrdenAdapter { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
-        findNavController().navigate(R.id.ordenDetalleFragment, bundle)
+        findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle)
     }
     private var todasLasOrdenes: List<Orden> = emptyList()
 
@@ -57,6 +60,13 @@ class HistorialFragment : Fragment(R.layout.fragment_historial) {
                     todasLasOrdenes = estado.data.orEmpty()
                     binding.textVacio.isVisible = !estado.loading && estado.error == null && todasLasOrdenes.isEmpty()
                     aplicarFiltro()
+
+                    if (errorMsg != null && todasLasOrdenes.isEmpty() && errorMsg != ultimoError) {
+                        Snackbar.make(binding.root, errorMsg, Snackbar.LENGTH_INDEFINITE)
+                            .setAction(R.string.reintentar) { model.cargarMisOrdenes() }
+                            .show()
+                    }
+                    ultimoError = errorMsg
                 }
             }
         }

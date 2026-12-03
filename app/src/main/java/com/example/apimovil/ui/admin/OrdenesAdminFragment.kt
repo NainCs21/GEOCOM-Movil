@@ -34,6 +34,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointBackward
 import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -47,6 +48,7 @@ class OrdenesAdminFragment : Fragment(R.layout.fragment_ordenes_admin) {
     private val model: AdminViewModel by viewModels()
     private var _binding: FragmentOrdenesAdminBinding? = null
     private val binding get() = _binding!!
+    private var ultimoError: String? = null
     private val adapter = OrdenAdapter(mostrarConductor = true) { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
         findNavController().navegarSeguro(R.id.ordenDetalleAdminFragment, bundle)
@@ -109,6 +111,14 @@ class OrdenesAdminFragment : Fragment(R.layout.fragment_ordenes_admin) {
                     binding.textError.isVisible = estado.error != null
                     binding.textError.text = estado.error
                     adapter.submitList(estado.data.orEmpty())
+
+                    val errorActual = estado.error
+                    if (errorActual != null && estado.data.isNullOrEmpty() && errorActual != ultimoError) {
+                        Snackbar.make(binding.root, errorActual, Snackbar.LENGTH_INDEFINITE)
+                            .setAction(R.string.reintentar) { aplicarFiltros() }
+                            .show()
+                    }
+                    ultimoError = errorActual
                 }
             }
         }

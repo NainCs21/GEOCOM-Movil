@@ -77,7 +77,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
 
         val solicitudId = arguments?.getInt("solicitudId") ?: -1
         if (!Validadores.idValido(solicitudId)) {
-            Toast.makeText(requireContext(), "No se pudo abrir esta pantalla. Vuelve a intentarlo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
             findNavController().navigateUp()
             return
         }
