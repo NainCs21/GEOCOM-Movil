@@ -1,30 +1,43 @@
 package com.example.apimovil
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.NavHostFragment
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import com.example.apimovil.data.ApiClient
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.SesionEventos
 import com.example.apimovil.data.notificaciones.NotificacionesForegroundService
 import com.example.apimovil.data.notificaciones.NotificacionesRepository
 import com.example.apimovil.data.notificaciones.NotificacionesStore
+import com.example.apimovil.data.notificaciones.Notificador
+import com.example.apimovil.data.notificaciones.SincronizarNotificacionesWorker
 import com.example.apimovil.data.notificaciones.cancelarSincronizacionNotificaciones
 import com.example.apimovil.data.notificaciones.programarSincronizacionNotificaciones
 import com.example.apimovil.databinding.ActivityMainBinding
 import com.example.apimovil.ui.common.Validadores
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -33,6 +46,15 @@ import java.io.IOException
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private var permisoDialogMostradoEsteArranque = false
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (!isGranted) {
+            comprobarPermisosYCanales()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
@@ -96,6 +118,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         verificarYPedirPermisoNotificaciones()
+        verificarBateriaOptimizada()
         handleNotificationIntent(intent, navController)
 
         // Observar eventos globales de sesion y chequeo periodico de notificaciones
@@ -195,7 +218,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        verificarYPedirPermisoNotificaciones()
         if (SessionManager.haySesion && SessionManager.puedeConsultar) {
             NotificacionesForegroundService.iniciar(this)
             programarSincronizacionNotificaciones(this)
@@ -205,20 +227,124 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (SessionManager.haySesion && SessionManager.puedeConsultar) {
+            try {
+                val request = OneTimeWorkRequestBuilder<SincronizarNotificacionesWorker>().build()
+                WorkManager.getInstance(this).enqueue(request)
+                if (BuildConfig.DEBUG) Log.i("GeoComSync", "OneTimeWork de sincronización en segundo plano encolado en onStop")
+            } catch (e: Exception) {
+                Log.w("GeoComSync", "Error al encolar OneTimeWork en onStop", e)
+            }
+        }
+    }
+
     private fun verificarYPedirPermisoNotificaciones() {
+        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) return
+        if (permisoDialogMostradoEsteArranque) return
+
+        val areNotifEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val channelIsNone = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            val channel = nm.getNotificationChannel(Notificador.CHANNEL_EVENTOS)
+            channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE
+        } else false
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (SessionManager.haySesion && SessionManager.puedeConsultar) {
-                if (ContextCompat.checkSelfPermission(
-                        this,
-                        Manifest.permission.POST_NOTIFICATIONS,
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    ActivityCompat.requestPermissions(
-                        this,
-                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                        1001,
-                    )
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (!granted) {
+                permisoDialogMostradoEsteArranque = true
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else if (!areNotifEnabled || channelIsNone) {
+                permisoDialogMostradoEsteArranque = true
+                mostrarDialogoAjustesNotificaciones(channelIsNone)
+            }
+        } else {
+            if (!areNotifEnabled || channelIsNone) {
+                permisoDialogMostradoEsteArranque = true
+                mostrarDialogoAjustesNotificaciones(channelIsNone)
+            }
+        }
+    }
+
+    private fun comprobarPermisosYCanales() {
+        val areNotifEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val channelIsNone = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            val channel = nm.getNotificationChannel(Notificador.CHANNEL_EVENTOS)
+            channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE
+        } else false
+
+        if (!areNotifEnabled || channelIsNone || (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
+            mostrarDialogoAjustesNotificaciones(channelIsNone)
+        }
+    }
+
+    @SuppressLint("InlinedApi")
+    private fun mostrarDialogoAjustesNotificaciones(canalBloqueado: Boolean) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Activar notificaciones")
+            .setMessage("Activa las notificaciones para enterarte de nuevas solicitudes y órdenes")
+            .setPositiveButton("Abrir ajustes") { _, _ ->
+                try {
+                    val intent = if (canalBloqueado && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            putExtra(Settings.EXTRA_CHANNEL_ID, Notificador.CHANNEL_EVENTOS)
+                        }
+                    } else {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        }
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try {
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {}
                 }
+            }
+            .setNegativeButton("Ahora no", null)
+            .show()
+    }
+
+    private fun verificarBateriaOptimizada() {
+        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) return
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+            val prefs = getSharedPreferences("geocom_prefs", MODE_PRIVATE)
+            val ultimoPrompt = prefs.getLong("ultimo_prompt_bateria", 0L)
+            val ahora = System.currentTimeMillis()
+            val sieteDias = 7L * 24 * 3600 * 1000L
+
+            if (ahora - ultimoPrompt > sieteDias) {
+                prefs.edit { putLong("ultimo_prompt_bateria", ahora) }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Optimización de batería")
+                    .setMessage("Para recibir avisos con la app cerrada, permite que GESTCOM funcione sin restricciones de batería. En algunos teléfonos también hay que activar el inicio automático.")
+                    .setPositiveButton("Permitir") { _, _ ->
+                        try {
+                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = "package:$packageName".toUri()
+                            }
+                            startActivity(intent)
+                        } catch (_: Exception) {
+                            try {
+                                val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                startActivity(intent)
+                            } catch (_: Exception) {}
+                        }
+                    }
+                    .setNegativeButton("Ahora no", null)
+                    .show()
             }
         }
     }

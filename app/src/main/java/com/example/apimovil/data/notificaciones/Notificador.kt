@@ -7,9 +7,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.example.apimovil.BuildConfig
 import com.example.apimovil.MainActivity
 import com.example.apimovil.R
 
@@ -55,9 +57,31 @@ object Notificador {
     }
 
     fun mostrar(context: Context, evento: EventoNotificacion) {
-        if (isNotificacionesScreenActive) return
+        if (isNotificacionesScreenActive) {
+            if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra notificación ID=${evento.id}: pantalla de notificaciones activa")
+            return
+        }
+
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra notificación ID=${evento.id}: areNotificationsEnabled es falso")
+            return
+        }
 
         val channelId = if (evento.tipo == "evidencia_subida") CHANNEL_EVIDENCIAS else CHANNEL_EVENTOS
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = nm.getNotificationChannel(channelId)
+            if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+                if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra notificación ID=${evento.id}: canal $channelId tiene importancia NONE")
+                return
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra notificación ID=${evento.id}: permiso POST_NOTIFICATIONS denegado")
+            return
+        }
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -86,18 +110,37 @@ object Notificador {
             .setContentIntent(pendingIntent)
 
         try {
-            if ((Build.VERSION.SDK_INT < 33) || (ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.POST_NOTIFICATIONS,
-                ) == PackageManager.PERMISSION_GRANTED)
-            ) {
-                NotificationManagerCompat.from(context).notify(evento.id.hashCode(), builder.build())
-            }
-        } catch (_: Exception) {}
+            NotificationManagerCompat.from(context).notify(evento.id.hashCode(), builder.build())
+            if (BuildConfig.DEBUG) Log.i("GeoComNotif", "Notificación ID=${evento.id} mostrada exitosamente")
+        } catch (e: Exception) {
+            Log.w("GeoComNotif", "Excepción al hacer notify para ID=${evento.id}", e)
+        }
     }
 
     fun mostrarResumen(context: Context, cantidad: Int) {
-        if (isNotificacionesScreenActive) return
+        if (isNotificacionesScreenActive) {
+            if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra resumen: pantalla de notificaciones activa")
+            return
+        }
+
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra resumen: areNotificationsEnabled es falso")
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channel = nm.getNotificationChannel(CHANNEL_EVENTOS)
+            if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+                if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra resumen: canal $CHANNEL_EVENTOS tiene importancia NONE")
+                return
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (BuildConfig.DEBUG) Log.w("GeoComNotif", "No se muestra resumen: permiso POST_NOTIFICATIONS denegado")
+            return
+        }
 
         val titulo = context.getString(R.string.notif_resumen_titulo)
         val cuerpo = context.getString(R.string.notif_resumen_cuerpo, cantidad)
@@ -125,13 +168,10 @@ object Notificador {
             .setContentIntent(pendingIntent)
 
         try {
-            if ((Build.VERSION.SDK_INT < 33) || (ContextCompat.checkSelfPermission(
-                    context,
-                    android.Manifest.permission.POST_NOTIFICATIONS,
-                ) == PackageManager.PERMISSION_GRANTED)
-            ) {
-                NotificationManagerCompat.from(context).notify("resumen_notificaciones".hashCode(), builder.build())
-            }
-        } catch (_: Exception) {}
+            NotificationManagerCompat.from(context).notify("resumen_notificaciones".hashCode(), builder.build())
+            if (BuildConfig.DEBUG) Log.i("GeoComNotif", "Resumen de notificaciones mostrado exitosamente ($cantidad eventos)")
+        } catch (e: Exception) {
+            Log.w("GeoComNotif", "Excepción al hacer notify para resumen", e)
+        }
     }
 }

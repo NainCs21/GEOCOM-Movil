@@ -2,6 +2,7 @@ package com.example.apimovil.data.notificaciones
 
 import android.content.Context
 import android.util.Log
+import com.example.apimovil.BuildConfig
 import com.example.apimovil.data.SessionManager
 import kotlinx.coroutines.sync.Mutex
 
@@ -27,6 +28,10 @@ object NotificacionesRepository {
             val ahora = System.currentTimeMillis()
             val tieneBaseline = NotificacionesStore.tieneBaseline(usuarioId)
 
+            if (BuildConfig.DEBUG) {
+                Log.i("GeoComNotif", "sincronizar: usuarioId=$usuarioId, rol=${SessionManager.rol}, tieneBaseline=$tieneBaseline, totalEventosObtenidos=${eventos.size}")
+            }
+
             var nuevas: List<NotificacionApp> = emptyList()
 
             if (!tieneBaseline) {
@@ -38,8 +43,14 @@ object NotificacionesRepository {
                 nuevas = NotificacionesStore.agregarNuevas(eventos24h, leidasDefault = true)
 
                 NotificacionesStore.marcarBaseline(usuarioId)
+                if (BuildConfig.DEBUG) {
+                    Log.i("GeoComNotif", "Baseline recién creada para usuarioId=$usuarioId. Se marcaron ${vistosMap.size} eventos como vistos iniciales.")
+                }
             } else {
                 val eventosNuevos = eventos.filter { NotificacionesStore.esEventoNuevo(it, ahora) }
+                if (BuildConfig.DEBUG) {
+                    Log.i("GeoComNotif", "Eventos nuevos detectados: ${eventosNuevos.size}")
+                }
                 if (eventosNuevos.isNotEmpty()) {
                     val vistosNuevos = eventosNuevos.associateBy({ it.id }, { it.fechaMillis })
                     NotificacionesStore.registrarVistos(vistosNuevos)
@@ -51,6 +62,9 @@ object NotificacionesRepository {
                             Notificador.mostrarResumen(context, agregadas.size)
                         } else {
                             for (nueva in agregadas) {
+                                if (BuildConfig.DEBUG) {
+                                    Log.i("GeoComNotif", "Intentando mostrar notificación para evento ID=${nueva.id}")
+                                }
                                 val evento = EventoNotificacion(
                                     id = nueva.id,
                                     tipo = nueva.tipo,
@@ -67,7 +81,9 @@ object NotificacionesRepository {
                 }
             }
 
-            Log.i("GeoComSync", "eventos=${eventos.size} nuevos=${nuevas.size} baseline=${storeActual.isEmpty()}")
+            if (BuildConfig.DEBUG) {
+                Log.i("GeoComSync", "sincronizar completado: eventos=${eventos.size} nuevos=${nuevas.size} baselinePrevio=$tieneBaseline")
+            }
         } catch (e: Exception) {
             Log.w("GeoComSync", "sincronizar falló", e)
         } finally {

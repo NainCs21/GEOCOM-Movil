@@ -9,6 +9,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.example.apimovil.BuildConfig
 import com.example.apimovil.data.SessionManager
 import java.util.concurrent.TimeUnit
 
@@ -22,16 +23,22 @@ class SincronizarNotificacionesWorker(
         val haySesion = SessionManager.haySesion
         val rol = SessionManager.rol
         val usuarioId = SessionManager.usuarioId
-        Log.i("GeoComSync", "doWork iniciado: haySesion=$haySesion, rol=$rol, usuarioId=$usuarioId")
+        if (BuildConfig.DEBUG) {
+            Log.i("GeoComSync", "doWork iniciado: haySesion=$haySesion, rol=$rol, usuarioId=$usuarioId")
+        }
 
         if (!haySesion || !SessionManager.puedeConsultar) {
-            Log.w("GeoComSync", "doWork salida temprana: haySesion=$haySesion, puedeConsultar=${SessionManager.puedeConsultar}")
+            if (BuildConfig.DEBUG) {
+                Log.w("GeoComSync", "doWork salida temprana: haySesion=$haySesion, puedeConsultar=${SessionManager.puedeConsultar}")
+            }
             return Result.success()
         }
 
         return try {
             NotificacionesRepository.sincronizar(applicationContext)
-            Log.i("GeoComSync", "doWork completado con éxito")
+            if (BuildConfig.DEBUG) {
+                Log.i("GeoComSync", "doWork completado con éxito")
+            }
             Result.success()
         } catch (e: Exception) {
             Log.w("GeoComSync", "doWork falló con excepción", e)
@@ -51,10 +58,12 @@ fun programarSincronizacionNotificaciones(context: Context) {
     try {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "geocom_sync_notif",
-            ExistingPeriodicWorkPolicy.UPDATE,
+            ExistingPeriodicWorkPolicy.KEEP,
             request,
         )
-        Log.i("GeoComSync", "Sincronización de notificaciones programada")
+        if (BuildConfig.DEBUG) {
+            Log.i("GeoComSync", "Sincronización de notificaciones programada (policy=KEEP)")
+        }
     } catch (e: Exception) {
         Log.w("GeoComSync", "Error al programar sincronización de notificaciones", e)
     }
@@ -63,7 +72,9 @@ fun programarSincronizacionNotificaciones(context: Context) {
 fun cancelarSincronizacionNotificaciones(context: Context) {
     try {
         WorkManager.getInstance(context).cancelUniqueWork("geocom_sync_notif")
-        Log.i("GeoComSync", "Sincronización de notificaciones cancelada")
+        if (BuildConfig.DEBUG) {
+            Log.i("GeoComSync", "Sincronización de notificaciones cancelada")
+        }
     } catch (e: Exception) {
         Log.w("GeoComSync", "Error al cancelar sincronización de notificaciones", e)
     }
