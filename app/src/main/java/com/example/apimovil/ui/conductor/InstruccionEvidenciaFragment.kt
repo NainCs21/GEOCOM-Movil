@@ -1,14 +1,17 @@
 package com.example.apimovil.ui.conductor
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -19,6 +22,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.databinding.FragmentInstruccionEvidenciaBinding
 import com.example.apimovil.ui.common.Validadores
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -54,7 +58,19 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         if (concedido) {
             abrirCamara()
         } else {
-            Toast.makeText(requireContext(), "Se requiere permiso de cámara para tomar la evidencia.", Toast.LENGTH_SHORT).show()
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Permiso de cámara necesario")
+                .setMessage("Necesitamos acceso a la cámara para tomar la foto de evidencia. Por favor, actívalo en los ajustes de la aplicación.")
+                .setPositiveButton("Abrir ajustes") { _, _ ->
+                    try {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = "package:${requireContext().packageName}".toUri()
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {}
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
         }
     }
 
@@ -88,39 +104,21 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         justificacionTardanza = arguments?.getString("justificacionTardanza")
 
         if (!Validadores.idValido(detalleId) || !Validadores.idValido(ordenId) || !Validadores.tipoEvidenciaValido(tipo)) {
-            Toast.makeText(requireContext(), "No se pudo abrir esta pantalla. Vuelve a intentarlo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Datos incompletos para subir evidencia.", Toast.LENGTH_SHORT).show()
             findNavController().navigateUp()
             return
         }
 
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
 
-        when (tipo) {
-            "bomba" -> {
-                binding.textTituloInstruccion.text = getString(R.string.instruccion_bomba_titulo)
-                binding.textDescripcionInstruccion.text = getString(R.string.instruccion_bomba_desc)
-                binding.imgEjemplo.setImageResource(R.drawable.ejemplo_bomba)
-            }
-            "tablero" -> {
-                binding.textTituloInstruccion.text = getString(R.string.instruccion_tablero_titulo)
-                binding.textDescripcionInstruccion.text = getString(R.string.instruccion_tablero_desc)
-                binding.imgEjemplo.setImageResource(R.drawable.ejemplo_tablero)
-            }
-            "tanque" -> {
-                binding.textTituloInstruccion.text = getString(R.string.instruccion_tanque_titulo)
-                binding.textDescripcionInstruccion.text = getString(R.string.instruccion_tanque_desc)
-                binding.imgEjemplo.setImageResource(R.drawable.ejemplo_tanque_gas)
-            }
-            "factura" -> {
-                binding.textTituloInstruccion.text = getString(R.string.instruccion_factura_titulo)
-                binding.textDescripcionInstruccion.text = getString(R.string.instruccion_factura_desc)
-                binding.imgEjemplo.setImageResource(R.drawable.ejemplo_factura)
-            }
-            else -> {
-                binding.textTituloInstruccion.text = getString(R.string.evidencia)
-                binding.textDescripcionInstruccion.text = getString(R.string.recomendacion_foto_clara)
-            }
+        val tituloTipo = when (tipo) {
+            "bomba" -> getString(R.string.foto_bomba)
+            "tablero" -> getString(R.string.foto_tablero)
+            "tanque" -> getString(R.string.foto_tanque)
+            "factura" -> getString(R.string.foto_factura)
+            else -> getString(R.string.evidencia)
         }
+        binding.textTituloInstruccion.text = tituloTipo
 
         binding.btnAbrirCamara.setOnClickListener {
             verificarPermisoYTomarFoto()

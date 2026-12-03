@@ -426,4 +426,12 @@
     <string name="regenerar_qr">Regenerar</string>
     <string name="helper_actividad">Explica para qué es el combustible (mínimo 5 caracteres).</string>
     <string name="helper_mgp">Describe el equipo, por ejemplo: Planta eléctrica 20 kW.</string>
+    <string name="notif_permiso_titulo">Activar notificaciones</string>
+    <string name="notif_permiso_mensaje">Activa las notificaciones para enterarte de solicitudes y órdenes al instante</string>
+    <string name="notif_permiso_continuar">Continuar</string>
+    <string name="notif_permiso_ahora_no">Ahora no</string>
+    <string name="notif_bloqueado_titulo">Notificaciones desactivadas</string>
+    <string name="notif_bloqueado_mensaje">Las notificaciones están desactivadas. Actívalas en Ajustes para recibir avisos de solicitudes y órdenes.</string>
+    <string name="notif_abrir_ajustes">Abrir ajustes</string>
+    <string name="notif_quitar_restriccion">Quitar restricción de permisos</string>
 </resources>

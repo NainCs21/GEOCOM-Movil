@@ -9,6 +9,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
+import com.example.apimovil.MainActivity
 import com.example.apimovil.R
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.SesionEventos
@@ -58,6 +59,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                             NotificacionesForegroundService.iniciar(appContext)
                         }
                         programarSincronizacionNotificaciones(appContext)
+                        (requireActivity() as? MainActivity)?.solicitarPermisoNotificaciones()
                         irAHome()
                     }
                 }

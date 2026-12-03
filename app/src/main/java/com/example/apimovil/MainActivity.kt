@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -46,12 +47,17 @@ import java.io.IOException
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private var permisoDialogMostradoEsteArranque = false
+    private var yaPidioPermisoEnEsteArranque = false
 
-    private val requestPermissionLauncher = registerForActivityResult(
+    private val lanzadorPermisoNotificaciones = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (!isGranted) {
+    ) { concedido ->
+        if (concedido) {
+            if (SessionManager.puedeConsultar) {
+                NotificacionesForegroundService.iniciar(this)
+                programarSincronizacionNotificaciones(this)
+            }
+        } else {
             comprobarPermisosYCanales()
         }
     }
@@ -218,12 +224,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (SessionManager.haySesion && SessionManager.puedeConsultar) {
-            NotificacionesForegroundService.iniciar(this)
-            programarSincronizacionNotificaciones(this)
-            lifecycleScope.launch {
-                NotificacionesRepository.sincronizar(this@MainActivity)
+        if (SessionManager.haySesion) {
+            if (SessionManager.puedeConsultar) {
+                NotificacionesForegroundService.iniciar(this)
+                programarSincronizacionNotificaciones(this)
+                lifecycleScope.launch {
+                    NotificacionesRepository.sincronizar(this@MainActivity)
+                }
             }
+            verificarYPedirPermisoNotificaciones()
         }
     }
 
@@ -240,9 +249,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    fun solicitarPermisoNotificaciones() {
+        yaPidioPermisoEnEsteArranque = false
+        verificarYPedirPermisoNotificaciones()
+    }
+
     private fun verificarYPedirPermisoNotificaciones() {
-        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) return
-        if (permisoDialogMostradoEsteArranque) return
+        if (!SessionManager.haySesion) return
+        if (yaPidioPermisoEnEsteArranque) return
 
         val areNotifEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
         val channelIsNone = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -258,15 +272,27 @@ class MainActivity : AppCompatActivity() {
             ) == PackageManager.PERMISSION_GRANTED
 
             if (!granted) {
-                permisoDialogMostradoEsteArranque = true
-                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                yaPidioPermisoEnEsteArranque = true
+                val rationale = ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)
+                if (rationale) {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(getString(R.string.notif_permiso_titulo))
+                        .setMessage(getString(R.string.notif_permiso_mensaje))
+                        .setPositiveButton(getString(R.string.notif_permiso_continuar)) { _, _ ->
+                            lanzadorPermisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        .setNegativeButton(getString(R.string.notif_permiso_ahora_no), null)
+                        .show()
+                } else {
+                    lanzadorPermisoNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             } else if (!areNotifEnabled || channelIsNone) {
-                permisoDialogMostradoEsteArranque = true
+                yaPidioPermisoEnEsteArranque = true
                 mostrarDialogoAjustesNotificaciones(channelIsNone)
             }
         } else {
             if (!areNotifEnabled || channelIsNone) {
-                permisoDialogMostradoEsteArranque = true
+                yaPidioPermisoEnEsteArranque = true
                 mostrarDialogoAjustesNotificaciones(channelIsNone)
             }
         }
@@ -280,17 +306,26 @@ class MainActivity : AppCompatActivity() {
             channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE
         } else false
 
-        if (!areNotifEnabled || channelIsNone || (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) {
+        val granted = if (Build.VERSION.SDK_INT >= 33) {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else true
+
+        if (!granted || !areNotifEnabled || channelIsNone) {
             mostrarDialogoAjustesNotificaciones(channelIsNone)
+        } else {
+            if (SessionManager.puedeConsultar) {
+                NotificacionesForegroundService.iniciar(this)
+                programarSincronizacionNotificaciones(this)
+            }
         }
     }
 
     @SuppressLint("InlinedApi")
     private fun mostrarDialogoAjustesNotificaciones(canalBloqueado: Boolean) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Activar notificaciones")
-            .setMessage("Activa las notificaciones para enterarte de nuevas solicitudes y órdenes")
-            .setPositiveButton("Abrir ajustes") { _, _ ->
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.notif_bloqueado_titulo))
+            .setMessage(getString(R.string.notif_bloqueado_mensaje))
+            .setPositiveButton(getString(R.string.notif_abrir_ajustes)) { _, _ ->
                 try {
                     val intent = if (canalBloqueado && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
@@ -305,14 +340,33 @@ class MainActivity : AppCompatActivity() {
                     startActivity(intent)
                 } catch (_: Exception) {
                     try {
-                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = "package:$packageName".toUri()
                         }
                         startActivity(intent)
                     } catch (_: Exception) {}
                 }
             }
-            .setNegativeButton("Ahora no", null)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            builder.setNeutralButton(getString(R.string.notif_quitar_restriccion)) { _, _ ->
+                try {
+                    val intent = Intent("android.settings.AUTO_REVOKE_PERMISSIONS_SETTINGS").apply {
+                        data = "package:$packageName".toUri()
+                    }
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = "package:$packageName".toUri()
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+
+        builder.setNegativeButton(getString(R.string.notif_permiso_ahora_no), null)
             .show()
     }
 
