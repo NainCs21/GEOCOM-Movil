@@ -309,11 +309,20 @@ object Validadores {
     }
 
     fun codigoQrEscaneado(input: String?): Resultado<String> {
-        val norm = normalizarTexto(input)
-        if (norm.isEmpty() || norm.length > 100) {
+        val inputStr = input.orEmpty()
+        if (inputStr.contains("\n") || inputStr.contains("\r")) {
             return Resultado.Error("Este código QR no es de una gasolinera de GESTCOM. Intenta con el QR de la estación.")
         }
-        return Resultado.Ok(norm)
+        val raw = inputStr.trim()
+        if (raw.isEmpty() || raw.length > 100 || raw.contains(" ") ||
+            raw.startsWith("http://", ignoreCase = true) || raw.startsWith("https://", ignoreCase = true)) {
+            return Resultado.Error("Este código QR no es de una gasolinera de GESTCOM. Intenta con el QR de la estación.")
+        }
+        val regex = Regex("^[a-zA-Z0-9_\\-:.]+$")
+        if (!regex.matches(raw)) {
+            return Resultado.Error("Este código QR no es de una gasolinera de GESTCOM. Intenta con el QR de la estación.")
+        }
+        return Resultado.Ok(raw)
     }
 
     fun textoLibre(

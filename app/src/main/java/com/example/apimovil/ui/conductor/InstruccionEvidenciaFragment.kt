@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -38,11 +39,20 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
     private var justificacionTardanza: String? = null
 
     private var archivoFotoTemporal: File? = null
+    private var fotoPendiente: File? = null
+
+    private val onBackPressedCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {}
+    }
 
     private val lanzadorCamara = registerForActivityResult(ActivityResultContracts.TakePicture()) { exitoso ->
         val archivo = archivoFotoTemporal
         if (exitoso) {
             if (archivo != null && archivo.exists() && archivo.length() > 0) {
+                try {
+                    fotoPendiente?.delete()
+                } catch (_: Exception) {}
+                fotoPendiente = archivo
                 model.subirEvidencia(detalleId, tipo, justificacionTardanza, archivo, ordenId)
             } else {
                 archivo?.delete()
@@ -59,9 +69,9 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
             abrirCamara()
         } else {
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Permiso de cámara necesario")
-                .setMessage("Necesitamos acceso a la cámara para tomar la foto de evidencia. Por favor, actívalo en los ajustes de la aplicación.")
-                .setPositiveButton("Abrir ajustes") { _, _ ->
+                .setTitle(getString(R.string.permiso_camara_titulo))
+                .setMessage(getString(R.string.permiso_camara_mensaje))
+                .setPositiveButton(getString(R.string.notif_abrir_ajustes)) { _, _ ->
                     try {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                             data = "package:${requireContext().packageName}".toUri()
@@ -69,13 +79,14 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                         startActivity(intent)
                     } catch (_: Exception) {}
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(getString(R.string.notif_permiso_ahora_no), null)
                 .show()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requireActivity().onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
         if (savedInstanceState != null) {
             val path = savedInstanceState.getString("archivoFotoTemporalPath")
             if (!path.isNullOrBlank()) {
@@ -85,6 +96,14 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                     archivoFotoTemporal = f
                 }
             }
+            val pendientePath = savedInstanceState.getString("fotoPendientePath")
+            if (!pendientePath.isNullOrBlank()) {
+                val fp = File(pendientePath)
+                val evidenciasDir = File(requireContext().cacheDir, "evidencias")
+                if (fp.exists() && fp.canonicalPath.startsWith(evidenciasDir.canonicalPath)) {
+                    fotoPendiente = fp
+                }
+            }
         }
     }
 
@@ -92,6 +111,9 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         super.onSaveInstanceState(outState)
         archivoFotoTemporal?.let {
             outState.putString("archivoFotoTemporalPath", it.absolutePath)
+        }
+        fotoPendiente?.let {
+            outState.putString("fotoPendientePath", it.absolutePath)
         }
     }
 
@@ -109,7 +131,11 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
             return
         }
 
-        binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
+        binding.btnVolver.setOnClickListener {
+            if (!onBackPressedCallback.isEnabled) {
+                findNavController().navigateUp()
+            }
+        }
 
         val tituloTipo = when (tipo) {
             "bomba" -> getString(R.string.foto_bomba)
@@ -120,20 +146,49 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         }
         binding.textTituloInstruccion.text = tituloTipo
 
+        if (fotoPendiente != null) {
+            binding.btnAbrirCamara.text = getString(R.string.reintentar_envio)
+        }
+
         binding.btnAbrirCamara.setOnClickListener {
-            verificarPermisoYTomarFoto()
+            val pendiente = fotoPendiente
+            if (pendiente != null && pendiente.exists()) {
+                model.subirEvidencia(detalleId, tipo, justificacionTardanza, pendiente, ordenId)
+            } else {
+                fotoPendiente = null
+                binding.btnAbrirCamara.text = getString(R.string.abrir_camara_evidencia)
+                verificarPermisoYTomarFoto()
+            }
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.evidencia.collect { estado ->
                     binding.progress.isVisible = estado.loading
+                    onBackPressedCallback.isEnabled = estado.loading
+                    binding.btnVolver.isEnabled = !estado.loading
                     binding.btnAbrirCamara.isEnabled = !estado.loading
-                    binding.textError.isVisible = estado.error != null
-                    binding.textError.text = estado.error
+
+                    if (estado.error != null) {
+                        binding.textError.isVisible = true
+                        if (fotoPendiente != null) {
+                            binding.btnAbrirCamara.text = getString(R.string.reintentar_envio)
+                            binding.textError.text = "${estado.error}${getString(R.string.error_reintentar_envio_sufijo)}"
+                        } else {
+                            binding.textError.text = estado.error
+                            binding.btnAbrirCamara.text = getString(R.string.abrir_camara_evidencia)
+                        }
+                    } else {
+                        binding.textError.isVisible = false
+                    }
 
                     if (estado.data != null) {
                         Toast.makeText(requireContext(), "¡Evidencia subida con éxito!", Toast.LENGTH_SHORT).show()
+                        try {
+                            fotoPendiente?.delete()
+                        } catch (_: Exception) {}
+                        fotoPendiente = null
+                        binding.btnAbrirCamara.text = getString(R.string.abrir_camara_evidencia)
                         model.limpiarEvidencia()
                         findNavController().navigateUp()
                     }
@@ -159,6 +214,10 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         if (!evidenciasDir.exists()) evidenciasDir.mkdirs()
 
         val archivo = File.createTempFile("evidencia_${tipo}_${detalleId}_", ".jpg", evidenciasDir)
+        try {
+            fotoPendiente?.delete()
+        } catch (_: Exception) {}
+        fotoPendiente = archivo
         archivoFotoTemporal = archivo
         val uri: Uri = FileProvider.getUriForFile(
             requireContext(),
@@ -166,6 +225,16 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
             archivo
         )
         lanzadorCamara.launch(uri)
+    }
+
+    override fun onDestroy() {
+        if (isRemoving) {
+            try {
+                fotoPendiente?.delete()
+            } catch (_: Exception) {}
+            fotoPendiente = null
+        }
+        super.onDestroy()
     }
 
     override fun onDestroyView() {

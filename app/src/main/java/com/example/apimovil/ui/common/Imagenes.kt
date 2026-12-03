@@ -80,8 +80,8 @@ fun comprimirFoto(origen: File, cacheDir: File?): File {
     val origW = options.outWidth
     val origH = options.outHeight
 
-    if (origW <= 0 || origH <= 0) {
-        throw IllegalStateException("No se pudieron leer las dimensiones de la imagen.")
+    if (origW <= 0 || origH <= 0 || origen.length() < 15 * 1024 || maxOf(origW, origH) < 600) {
+        throw IllegalStateException("La foto salió vacía o muy pequeña. Vuelve a tomarla.")
     }
 
     val maxDimension = 1600

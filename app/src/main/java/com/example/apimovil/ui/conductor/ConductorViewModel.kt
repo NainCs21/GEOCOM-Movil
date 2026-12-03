@@ -240,6 +240,8 @@ class ConductorViewModel : ViewModel() {
 
         viewModelScope.launch {
             var archivoComprimidoTemporal: File? = null
+            var exito = false
+            var errorRecuperable = false
 
             try {
                 _evidencia.value = UiState(loading = true)
@@ -255,6 +257,7 @@ class ConductorViewModel : ViewModel() {
 
                 if (fotoComp == null) {
                     _evidencia.value = UiState(error = errorComp ?: "No se pudo procesar la foto. Vuelve a tomarla.")
+                    try { archivoFoto.delete() } catch (_: Exception) {}
                     return@launch
                 }
                 archivoComprimidoTemporal = fotoComp
@@ -266,6 +269,7 @@ class ConductorViewModel : ViewModel() {
 
                 val orden = ApiClient.api.subirEvidencia(detalleId, cuerpoTipo, cuerpoJustificacion, parteFoto)
                 _evidencia.value = UiState(data = orden)
+                exito = true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -275,14 +279,19 @@ class ConductorViewModel : ViewModel() {
                         try {
                             val ordenRefrescada = ApiClient.api.verOrden(ordenIdParaRefrescar)
                             _evidencia.value = UiState(data = ordenRefrescada)
+                            exito = true
                             return@launch
                         } catch (_: Exception) {}
                     }
                 }
+                val code = interp.codigo
+                errorRecuperable = code !in listOf(413, 415, 422) && !interp.mensaje.contains("demasiado pesada", ignoreCase = true) && !interp.mensaje.contains("JPEG válido", ignoreCase = true) && !interp.mensaje.contains("muy pequeña", ignoreCase = true)
                 _evidencia.value = UiState(error = interp.mensaje)
             } finally {
-                try { archivoFoto.delete() } catch (_: Exception) {}
                 try { archivoComprimidoTemporal?.delete() } catch (_: Exception) {}
+                if (exito || !errorRecuperable) {
+                    try { archivoFoto.delete() } catch (_: Exception) {}
+                }
             }
         }
     }

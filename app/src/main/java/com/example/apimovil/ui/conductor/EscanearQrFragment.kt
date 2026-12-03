@@ -22,6 +22,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.ResultPoint
 import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.BarcodeResult
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
@@ -30,16 +31,22 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
     private var _binding: FragmentEscanearQrBinding? = null
     private val binding get() = _binding!!
 
+    private var ultimoCodigoLeido: String? = null
+    private var ultimoInstante: Long = 0L
+
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
+            binding.contenedorMensaje.isVisible = false
             iniciarCamara()
         } else {
+            binding.textMensaje.text = getString(R.string.error_sin_permiso_camara)
+            binding.contenedorMensaje.isVisible = true
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Permiso de cámara necesario")
-                .setMessage("Necesitamos acceso a la cámara para escanear el código QR de la orden. Por favor, actívalo en los ajustes de la aplicación.")
-                .setPositiveButton("Abrir ajustes") { _, _ ->
+                .setTitle(getString(R.string.permiso_camara_titulo))
+                .setMessage(getString(R.string.permiso_camara_mensaje))
+                .setPositiveButton(getString(R.string.notif_abrir_ajustes)) { _, _ ->
                     try {
                         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                             data = Uri.parse("package:${requireContext().packageName}")
@@ -47,7 +54,7 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
                         startActivity(intent)
                     } catch (_: Exception) {}
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(getString(R.string.notif_permiso_ahora_no), null)
                 .show()
         }
     }
@@ -56,6 +63,12 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
         override fun barcodeResult(result: BarcodeResult?) {
             val text = result?.text
             if (!text.isNullOrBlank()) {
+                val ahora = System.currentTimeMillis()
+                if (text == ultimoCodigoLeido && (ahora - ultimoInstante) < 3000L) {
+                    return
+                }
+                ultimoCodigoLeido = text
+                ultimoInstante = ahora
                 binding.barcodeScanner.pause()
                 model.escanear(text)
             }
@@ -75,12 +88,17 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.ordenEscaneada.collect { estado ->
                     binding.progress.isVisible = estado.loading
-                    binding.contenedorMensaje.isVisible = estado.error != null
-                    binding.textMensaje.text = estado.error
+                    if (estado.loading) {
+                        binding.contenedorMensaje.isVisible = false
+                    }
 
                     if (estado.error != null) {
-                        // Si hubo error, reanudar la cámara para poder intentar de nuevo
-                        binding.barcodeScanner.resume()
+                        binding.textMensaje.text = estado.error
+                        binding.contenedorMensaje.isVisible = true
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            delay(2500)
+                            binding.barcodeScanner.resume()
+                        }
                     }
 
                     val orden = estado.data
@@ -99,17 +117,22 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
                 requireContext(),
                 Manifest.permission.CAMERA
             ) == PackageManager.PERMISSION_GRANTED -> {
+                binding.contenedorMensaje.isVisible = false
                 iniciarCamara()
             }
             else -> {
+                binding.textMensaje.text = getString(R.string.error_sin_permiso_camara)
+                binding.contenedorMensaje.isVisible = true
                 requestPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
         }
     }
 
     private fun iniciarCamara() {
-        binding.barcodeScanner.decodeContinuous(callback)
-        binding.barcodeScanner.resume()
+        try {
+            binding.barcodeScanner.decodeContinuous(callback)
+            binding.barcodeScanner.resume()
+        } catch (_: Exception) {}
     }
 
     override fun onResume() {
@@ -119,13 +142,19 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
                 Manifest.permission.CAMERA
             ) == PackageManager.PERMISSION_GRANTED
         ) {
-            binding.barcodeScanner.resume()
+            binding.contenedorMensaje.isVisible = false
+            iniciarCamara()
+        } else {
+            binding.textMensaje.text = getString(R.string.error_sin_permiso_camara)
+            binding.contenedorMensaje.isVisible = true
         }
     }
 
     override fun onPause() {
         super.onPause()
-        binding.barcodeScanner.pause()
+        try {
+            binding.barcodeScanner.pause()
+        } catch (_: Exception) {}
     }
 
     override fun onDestroyView() {

@@ -399,4 +399,14 @@ class ValidadoresTest {
         assertTrue(Validadores.tipoDestinoValido("vehiculo"))
         assertFalse(Validadores.tipoDestinoValido("invalido"))
     }
+
+    @Test
+    fun codigoQrEscaneado_validaciones() {
+        assertTrue(Validadores.codigoQrEscaneado("GC-ABC123").esOk)
+        assertFalse(Validadores.codigoQrEscaneado("https://example.com").esOk)
+        assertFalse(Validadores.codigoQrEscaneado("GC ABC").esOk)
+        assertFalse(Validadores.codigoQrEscaneado("").esOk)
+        assertFalse(Validadores.codigoQrEscaneado("A".repeat(101)).esOk)
+        assertFalse(Validadores.codigoQrEscaneado("GC-123\n").esOk)
+    }
 }
