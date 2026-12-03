@@ -451,4 +451,23 @@
     <string name="seleccionar_periodo">Seleccionar periodo</string>
     <string name="rango_mayor_un_anio">El rango no puede ser mayor a un año.</string>
     <string name="fecha_inicial_mayor_final">La fecha inicial no puede ser mayor que la final.</string>
+    <string name="no_disponible">N/D</string>
+    <string name="error_abrir_pantalla">No se pudo abrir esta pantalla. Vuelve a intentarlo.</string>
+    <string name="error_abrir_pdf">No se pudo abrir el PDF</string>
+    <string name="error_generar_factura_pdf">No se pudo generar la factura en PDF</string>
+    <string name="error_foto_direccion_invalida">No se puede abrir esta foto porque la dirección no es válida.</string>
+    <string name="descargando_foto">Descargando foto...</string>
+    <string name="foto_descargada_exito">¡Foto descargada con éxito en Imágenes/GestcomEvidencias!</string>
+    <string name="error_guardar_foto">Error al guardar la foto</string>
+    <string name="respuesta_sin_datos">La respuesta no contiene datos.</string>
+    <string name="error_descargar_codigo">Error al descargar: %1$d</string>
+    <string name="error_generico">Error: %1$s</string>
+    <string name="foto_no_guardada">La foto no se guardó bien. Vuelve a tomarla.</string>
+    <string name="datos_incompletos_evidencia">Datos incompletos para subir evidencia.</string>
+    <string name="evidencia_subida_exito">¡Evidencia subida con éxito!</string>
+    <string name="optimizacion_bateria_titulo">Optimización de batería</string>
+    <string name="optimizacion_bateria_mensaje">Para recibir avisos con la app cerrada, permite que GESTCOM funcione sin restricciones.</string>
+    <string name="permitir">Permitir</string>
+    <string name="ahora_no">Ahora no</string>
+    <string name="reintentar">Reintentar</string>
 </resources>

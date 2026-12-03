@@ -2,6 +2,7 @@ package com.example.apimovil.ui.conductor
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -47,7 +48,14 @@ class HistorialFragment : Fragment(R.layout.fragment_historial) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.ordenes.collect { estado ->
+                    binding.progress.isVisible = estado.loading && todasLasOrdenes.isEmpty()
+                    val errorMsg = estado.error
+                    binding.textError.isVisible = errorMsg != null
+                    binding.textError.text = if (errorMsg != null) "$errorMsg\n\n${getString(R.string.reintentar)}" else null
+                    binding.textError.setOnClickListener { model.cargarMisOrdenes() }
+
                     todasLasOrdenes = estado.data.orEmpty()
+                    binding.textVacio.isVisible = !estado.loading && estado.error == null && todasLasOrdenes.isEmpty()
                     aplicarFiltro()
                 }
             }

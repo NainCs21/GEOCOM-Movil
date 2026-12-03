@@ -197,7 +197,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         val b = _binding ?: return@collect
                         if (b.toggleCatalogo.checkedButtonId == R.id.btnGasolineras) {
                             pintar(estado.loading, estado.error, estado.data?.map {
-                                val dirStr = it.direccion ?: "—"
+                                val dirStr = it.direccion ?: getString(R.string.no_disponible)
                                 val qrSubtitulo = if (it.requiere_qr) {
                                     "QR: ${it.codigo_qr}"
                                 } else {

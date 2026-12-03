@@ -382,9 +382,9 @@ class MainActivity : AppCompatActivity() {
             if (ahora - ultimoPrompt > sieteDias) {
                 prefs.edit { putLong("ultimo_prompt_bateria", ahora) }
                 MaterialAlertDialogBuilder(this)
-                    .setTitle("Optimización de batería")
-                    .setMessage("Para recibir avisos con la app cerrada, permite que GESTCOM funcione sin restricciones de batería. En algunos teléfonos también hay que activar el inicio automático.")
-                    .setPositiveButton("Permitir") { _, _ ->
+                    .setTitle(getString(R.string.optimizacion_bateria_titulo))
+                    .setMessage(getString(R.string.optimizacion_bateria_mensaje))
+                    .setPositiveButton(getString(R.string.permitir)) { _, _ ->
                         try {
                             val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                                 data = "package:$packageName".toUri()
@@ -397,7 +397,7 @@ class MainActivity : AppCompatActivity() {
                             } catch (_: Exception) {}
                         }
                     }
-                    .setNegativeButton("Ahora no", null)
+                    .setNegativeButton(getString(R.string.ahora_no), null)
                     .show()
             }
         }

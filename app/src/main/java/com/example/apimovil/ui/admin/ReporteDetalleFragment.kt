@@ -321,7 +321,7 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
 
     private fun pintarDetalleGasolinera(resp: ReporteGasolineraDetalleResp) {
         binding.textNombre.text = resp.gasolinera.nombre
-        binding.textSubtitulo.text = resp.gasolinera.direccion ?: "—"
+        binding.textSubtitulo.text = resp.gasolinera.direccion ?: getString(R.string.no_disponible)
         binding.textInactivo.isVisible = !resp.gasolinera.activo
 
         binding.indicadorColorConductor.isVisible = false

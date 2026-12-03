@@ -95,7 +95,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         binding.contenedorProtegido.isVisible = false
         binding.contenedorDetalleRevelado.isVisible = true
 
-        binding.textGasolinera.text = orden.gasolinera?.nombre ?: "—"
+        binding.textGasolinera.text = orden.gasolinera?.nombre ?: getString(R.string.no_disponible)
         binding.textDireccionGasolinera.text = orden.gasolinera?.direccion.orEmpty()
 
         val lineas = orden.detalles.orEmpty()

@@ -55,7 +55,10 @@
                 android:id="@+id/inputNombre"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textCapWords" />
+                android:imeOptions="actionNext"
+                android:inputType="textPersonName|textCapWords"
+                android:maxLength="100"
+                android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Campo Dirección -->
@@ -75,7 +78,10 @@
                 android:id="@+id/inputDireccion"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPostalAddress" />
+                android:imeOptions="actionNext"
+                android:inputType="text|textCapSentences"
+                android:maxLength="150"
+                android:maxLines="2" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Switch Requiere QR -->
@@ -116,7 +122,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:enabled="false"
-                android:inputType="text" />
+                android:imeOptions="actionDone"
+                android:inputType="text"
+                android:maxLength="50"
+                android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 
     </LinearLayout>

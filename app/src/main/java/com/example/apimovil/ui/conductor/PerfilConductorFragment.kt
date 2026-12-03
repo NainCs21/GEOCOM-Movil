@@ -83,8 +83,8 @@ class PerfilConductorFragment : Fragment(R.layout.fragment_perfil_conductor) {
         val b = _binding ?: return
         val nombre = SessionManager.nombre ?: ""
         val correo = SessionManager.correo ?: ""
-        val telefono = SessionManager.telefono ?: "—"
-        val cargo = formatoCargo(SessionManager.cargo ?: "—")
+        val telefono = SessionManager.telefono ?: getString(R.string.no_disponible)
+        val cargo = formatoCargo(SessionManager.cargo ?: getString(R.string.no_disponible))
 
         b.textNombre.text = nombre
         b.textCorreo.text = correo
