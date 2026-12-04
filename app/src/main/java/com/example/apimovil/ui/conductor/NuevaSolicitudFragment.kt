@@ -35,6 +35,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
     private var vehiculoSeleccionadoId: Int? = null
     private var solicitudId: Int = -1
     private var solicitudOriginal: Solicitud? = null
+    private var vehiculoInactivoSeleccionado = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentNuevaSolicitudBinding.bind(view)
@@ -105,11 +106,15 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         binding.spinnerVehiculo.setOnItemClickListener { _, _, position, _ ->
             if (position in listaVehiculos.indices) {
                 vehiculoSeleccionadoId = listaVehiculos[position].id
+                vehiculoInactivoSeleccionado = false
                 binding.layoutVehiculo.error = null
             }
         }
 
-        binding.spinnerVehiculo.addTextChangedListener { binding.layoutVehiculo.error = null }
+        binding.spinnerVehiculo.addTextChangedListener {
+            vehiculoInactivoSeleccionado = false
+            binding.layoutVehiculo.error = null
+        }
 
         binding.btnEnviar.setOnClickListener { enviarSolicitud() }
 
@@ -160,11 +165,12 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                                         )
                                         val nombreInactivo = if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${vehInactivo.id}"
                                         binding.spinnerVehiculo.setText(nombreInactivo, false)
-                                        binding.layoutVehiculo.error = "Ese vehículo ya no está activo. Elige otro."
+                                        binding.layoutVehiculo.error = getString(R.string.error_vehiculo_inactivo)
+                                        vehiculoInactivoSeleccionado = true
                                     }
                                 }
                             }
-                            if (binding.layoutVehiculo.error?.toString() != "Ese vehículo ya no está activo. Elige otro.") {
+                            if (!vehiculoInactivoSeleccionado) {
                                 binding.layoutVehiculo.error = null
                             }
                             if (necesitaVehiculo) {
@@ -175,7 +181,8 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                             binding.spinnerVehiculo.setText("", false)
                             vehiculoSeleccionadoId = null
                             if (necesitaVehiculo) {
-                                binding.layoutVehiculo.error = "No hay vehículos activos. Pide al administrador que registre uno."
+                                binding.layoutVehiculo.error = getString(R.string.error_no_hay_vehiculos_activos)
+                                vehiculoInactivoSeleccionado = false
                                 binding.btnEnviar.isEnabled = false
                             }
                         }
@@ -209,7 +216,8 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                                         val nombreVeh = if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${veh.id}"
                                         if (!veh.activo) {
                                             binding.spinnerVehiculo.setText(nombreVeh, false)
-                                            binding.layoutVehiculo.error = "Ese vehículo ya no está activo. Elige otro."
+                                            binding.layoutVehiculo.error = getString(R.string.error_vehiculo_inactivo)
+                                            vehiculoInactivoSeleccionado = true
                                         } else {
                                             val idx = listaVehiculos.indexOf(veh)
                                             if (idx in nombresVehiculos.indices) {
@@ -291,9 +299,11 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         binding.layoutVehiculo.isVisible = necesitaVehiculo
         if (!necesitaVehiculo) {
             binding.layoutVehiculo.error = null
+            vehiculoInactivoSeleccionado = false
         } else {
             if (listaVehiculos.isEmpty()) {
-                binding.layoutVehiculo.error = "No hay vehículos activos. Pide al administrador que registre uno."
+                binding.layoutVehiculo.error = getString(R.string.error_no_hay_vehiculos_activos)
+                vehiculoInactivoSeleccionado = false
                 binding.btnEnviar.isEnabled = false
             } else {
                 binding.btnEnviar.isEnabled = true
@@ -309,7 +319,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
     private fun enviarSolicitud() {
         binding.layoutActividad.error = null
         binding.layoutDescripcionMgp.error = null
-        if (binding.layoutVehiculo.error?.toString() != "Ese vehículo ya no está activo. Elige otro.") {
+        if (!vehiculoInactivoSeleccionado) {
             binding.layoutVehiculo.error = null
         }
         binding.textError.isVisible = false
@@ -327,7 +337,8 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
         val vehiculoId = if (necesitaVehiculo) {
             if (listaVehiculos.isEmpty()) {
-                binding.layoutVehiculo.error = "No hay vehículos activos. Pide al administrador que registre uno."
+                binding.layoutVehiculo.error = getString(R.string.error_no_hay_vehiculos_activos)
+                vehiculoInactivoSeleccionado = false
                 hasError = true
                 null
             } else {
@@ -335,7 +346,8 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                 val indexVeh = nombresVehiculos.indexOfFirst { it.equals(txtVeh, ignoreCase = true) }
                 val vId = if (indexVeh in listaVehiculos.indices) listaVehiculos[indexVeh].id else null
                 if (!Validadores.idValido(vId)) {
-                    binding.layoutVehiculo.error = "Selecciona un vehículo de la lista."
+                    binding.layoutVehiculo.error = getString(R.string.error_selecciona_vehiculo)
+                    vehiculoInactivoSeleccionado = false
                     hasError = true
                     null
                 } else {

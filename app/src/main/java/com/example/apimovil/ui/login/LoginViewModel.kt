@@ -52,7 +52,7 @@ class LoginViewModel : ViewModel() {
                 val respuesta = ApiClient.api.login(LoginRequest(correoLimpio, contrasenaLimpia))
                 val rol = respuesta.usuario.rol?.trim()?.lowercase()
                 if (rol != "admin" && rol != "contabilidad" && rol != "conductor") {
-                    _state.value = UiState(error = "Tu cuenta no tiene un rol válido. Contacta al administrador.")
+                    _state.value = UiState(error = "ROL_INVALIDO")
                     return@launch
                 }
 

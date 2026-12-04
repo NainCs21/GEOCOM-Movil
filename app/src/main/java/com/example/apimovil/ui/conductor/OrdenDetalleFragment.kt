@@ -52,6 +52,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
 
     private var contador: CountDownTimer? = null
     private var ordenActual: Orden? = null
+    private var ultimaRecargaVencimientoMs: Long = 0L
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentOrdenDetalleBinding.bind(view)
@@ -75,6 +76,9 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
                     binding.btnEscanearDesdeDetalle.isEnabled = !estado.loading
 
                     estado.data?.let { orden ->
+                        if (ordenActual?.id != orden.id) {
+                            ultimaRecargaVencimientoMs = 0L
+                        }
                         ordenActual = orden
                         pintarOrden(orden)
                     }
@@ -487,6 +491,14 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         findNavController().navegarSeguro(R.id.instruccionEvidenciaFragment, bundle)
     }
 
+    private fun recargarPorVencimiento() {
+        val ahora = System.currentTimeMillis()
+        if (ahora - ultimaRecargaVencimientoMs >= 5000L) {
+            ultimaRecargaVencimientoMs = ahora
+            ordenActual?.id?.let { model.cargarOrdenPorId(it) }
+        }
+    }
+
     private fun iniciarContador(venceAperturaIso: String?) {
         if (venceAperturaIso == null) return
         val venceEn = parseFechaIso(venceAperturaIso).time
@@ -494,7 +506,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
 
         if (restante <= 0) {
             binding.textContador.text = getString(R.string.tiempo_agotado)
-            ordenActual?.id?.let { model.cargarOrdenPorId(it) }
+            recargarPorVencimiento()
             return
         }
 
@@ -511,13 +523,14 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
 
             override fun onFinish() {
                 binding.textContador.text = getString(R.string.tiempo_agotado)
-                ordenActual?.id?.let { model.cargarOrdenPorId(it) }
+                recargarPorVencimiento()
             }
         }.start()
     }
 
     override fun onDestroyView() {
         contador?.cancel()
+        ultimaRecargaVencimientoMs = 0L
         _binding = null
         super.onDestroyView()
     }

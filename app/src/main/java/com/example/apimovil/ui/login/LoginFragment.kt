@@ -98,7 +98,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                     binding.progress.isVisible = estado.loading
                     actualizarBoton(!estado.loading && estado.reintentarEnSeg == null)
                     binding.textError.isVisible = estado.error != null
-                    binding.textError.text = estado.error
+                    binding.textError.text = if (estado.error == "ROL_INVALIDO") getString(R.string.error_rol_invalido) else estado.error
 
                     if (estado.reintentarEnSeg != null) {
                         val segundosTotales = estado.reintentarEnSeg

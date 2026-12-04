@@ -275,7 +275,7 @@ class ConductorViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 val interp = interpretarError(e)
-                if (interp.codigo == 422 || interp.mensaje.contains("ya fue subido", ignoreCase = true)) {
+                if (interp.codigo == 422 && interp.mensaje.contains("ya fue subido", ignoreCase = true)) {
                     if (ordenIdParaRefrescar != null) {
                         try {
                             val ordenRefrescada = ApiClient.api.verOrden(ordenIdParaRefrescar)

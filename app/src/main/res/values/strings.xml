@@ -535,4 +535,10 @@
     <string name="error_solicitud_sin_vehiculo">Esta solicitud no tiene vehículo asignado. Pídele al conductor que la edite.</string>
     <string name="reporte_vehiculo_subtitulo">L %1$s · ≈ %2$s gal · ≈ %3$s km · %4$s km/L</string>
     <string name="sin_evidencia">Sin evidencia</string>
+    <string name="error_vehiculo_inactivo">Ese vehículo ya no está activo. Elige otro.</string>
+    <string name="error_no_hay_vehiculos_activos">No hay vehículos activos. Pide al administrador que registre uno.</string>
+    <string name="error_selecciona_vehiculo">Selecciona un vehículo de la lista.</string>
+    <string name="error_no_hay_gasolineras_activas">No hay gasolineras activas. Activa una en Catálogos.</string>
+    <string name="error_selecciona_gasolinera">Selecciona una gasolinera de la lista.</string>
+    <string name="error_rol_invalido">Tu cuenta no tiene un rol válido. Contacta al administrador.</string>
 </resources>

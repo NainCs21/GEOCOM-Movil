@@ -214,7 +214,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                             nombresGasolineras = emptyList()
                             binding.spinnerGasolinera.setText("", false)
                             gasolineraIdSeleccionada = null
-                            binding.layoutGasolinera.error = "No hay gasolineras activas. Activa una en Catálogos."
+                            binding.layoutGasolinera.error = getString(R.string.error_no_hay_gasolineras_activas)
                             binding.btnAsignar.isEnabled = false
                         }
                     }
@@ -313,9 +313,9 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
 
             if (gasolineraId == null) {
                 binding.layoutGasolinera.error = if (listaGasolineras.isEmpty()) {
-                    "No hay gasolineras activas. Activa una en Catálogos."
+                    getString(R.string.error_no_hay_gasolineras_activas)
                 } else {
-                    "Selecciona una gasolinera de la lista."
+                    getString(R.string.error_selecciona_gasolinera)
                 }
                 if (primerErrorView == null) primerErrorView = binding.layoutGasolinera
                 hasError = true
