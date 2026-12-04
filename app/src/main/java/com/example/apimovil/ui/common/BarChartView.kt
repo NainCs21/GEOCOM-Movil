@@ -73,7 +73,7 @@ class BarChartView @JvmOverloads constructor(
 
     private fun dibujarVertical(canvas: Canvas, maxValor: Double) {
         val izq = dp(8f); val der = width - dp(8f)
-        val arriba = dp(22f); val abajo = height - dp(24f)
+        val arriba = dp(28f); val abajo = height - dp(24f)
         canvas.drawLine(izq, abajo, der, abajo, paintLinea)
         val ranura = (der - izq) / barras.size
         val anchoBarra = ranura * 0.6f
@@ -84,7 +84,11 @@ class BarChartView @JvmOverloads constructor(
             paintBarra.color = b.color ?: colorBase
             canvas.drawRoundRect(RectF(cx - anchoBarra / 2, abajo - alto, cx + anchoBarra / 2, abajo), dp(4f), dp(4f), paintBarra)
             val valTexto = TextUtils.ellipsize(formatear(b.valor), paintTexto, ranura, TextUtils.TruncateAt.END).toString()
-            canvas.drawText(valTexto, cx, abajo - alto - dp(4f), paintTexto)
+            val textW = paintTexto.measureText(valTexto)
+            val mitadW = textW / 2f
+            val clampedCx = cx.coerceIn(izq + mitadW, der - mitadW)
+            val textY = (abajo - alto - dp(4f)).coerceAtLeast(paintTexto.textSize + dp(4f))
+            canvas.drawText(valTexto, clampedCx, textY, paintTexto)
             val etiqueta = TextUtils.ellipsize(b.etiqueta, paintTexto, ranura, TextUtils.TruncateAt.END).toString()
             canvas.drawText(etiqueta, cx, height - dp(7f), paintTexto)
         }
@@ -93,9 +97,11 @@ class BarChartView @JvmOverloads constructor(
     private fun dibujarHorizontal(canvas: Canvas, maxValor: Double) {
         val ancho = width.toFloat()
         val zonaEtiqueta = ancho * 0.34f
-        val zonaValor = dp(56f)
+        val maxTextoVal = formatear(maxValor)
+        val textoValW = paintTexto.measureText(maxTextoVal)
+        val zonaValor = max(dp(56f), textoValW + dp(12f))
         val inicioBarra = zonaEtiqueta + dp(8f)
-        val maxAncho = ancho - inicioBarra - zonaValor
+        val maxAncho = (ancho - inicioBarra - zonaValor).coerceAtLeast(dp(20f))
         val fila = dp(34f)
         val altoBarra = dp(16f)
         barras.forEachIndexed { i, b ->

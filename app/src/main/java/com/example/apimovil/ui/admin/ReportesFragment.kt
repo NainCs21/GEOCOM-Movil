@@ -56,6 +56,11 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
         binding.btnPeriodo.text = model.periodoSeleccionadoEtiqueta
 
+        binding.chartMesesGeneral.prefijoValor = "L. "
+        binding.chartMesesGeneral.decimalesValor = 2
+        binding.chartRankingGeneral.prefijoValor = "L. "
+        binding.chartRankingGeneral.decimalesValor = 2
+
         binding.toggleReporte.check(if (model.reportePorConductor) R.id.btnPorConductor else R.id.btnPorGasolinera)
         actualizarBotonFiltroEntidad()
 

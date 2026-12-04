@@ -45,6 +45,13 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentReporteDetalleBinding.bind(view)
 
+        binding.chartMeses.prefijoValor = "L. "
+        binding.chartMeses.decimalesValor = 2
+        binding.chartCombustible.prefijoValor = "L. "
+        binding.chartCombustible.decimalesValor = 2
+        binding.chartRanking.prefijoValor = "L. "
+        binding.chartRanking.decimalesValor = 2
+
         tipo = arguments?.getString("tipo") ?: "conductor"
         entidadId = arguments?.getInt("entidadId") ?: -1
 
