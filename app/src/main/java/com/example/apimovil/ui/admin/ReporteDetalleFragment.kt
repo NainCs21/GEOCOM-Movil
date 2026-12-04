@@ -27,6 +27,7 @@ import com.example.apimovil.data.models.ResumenReporte
 import com.example.apimovil.databinding.FragmentReporteDetalleBinding
 import com.example.apimovil.ui.common.*
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -42,6 +43,11 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
     private var tipo: String = "conductor"
     private var entidadId: Int = -1
 
+    private fun setExportEnabled(btn: MaterialButton, enabled: Boolean) {
+        btn.isEnabled = enabled
+        btn.alpha = if (enabled) 1f else 0.45f
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentReporteDetalleBinding.bind(view)
 
@@ -55,14 +61,14 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         tipo = arguments?.getString("tipo") ?: "conductor"
         entidadId = arguments?.getInt("entidadId") ?: -1
 
-        val desdeArg = arguments?.getString("desde")
-        val hastaArg = arguments?.getString("hasta")
-        val etiquetaArg = arguments?.getString("etiqueta") ?: "Este mes"
+        val tieneDesde = arguments?.containsKey("desde") == true
+        val tieneHasta = arguments?.containsKey("hasta") == true
+        val tieneEtiqueta = arguments?.containsKey("etiqueta") == true
 
         if (savedInstanceState == null) {
-            model.periodoSeleccionadoEtiqueta = etiquetaArg
-            model.desdePeriodo = if (!desdeArg.isNullOrBlank()) desdeArg else obtenerInicioMesString()
-            model.hastaPeriodo = if (!hastaArg.isNullOrBlank()) hastaArg else obtenerFechaActualString()
+            model.periodoSeleccionadoEtiqueta = if (tieneEtiqueta) arguments?.getString("etiqueta") ?: getString(R.string.periodo_este_mes) else getString(R.string.periodo_este_mes)
+            model.desdePeriodo = if (tieneDesde) arguments?.getString("desde") else obtenerInicioMesString()
+            model.hastaPeriodo = if (tieneHasta) arguments?.getString("hasta") else obtenerFechaActualString()
         }
 
         val bottomNav = binding.root.findViewById<BottomNavigationView>(R.id.incluirNavInferior)
@@ -103,8 +109,8 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
             val respC = model.detalleConductor.value.data
             val respG = model.detalleGasolinera.value.data
 
-            binding.btnExportarPdf.isEnabled = false
-            binding.btnExportarExcel.isEnabled = false
+            setExportEnabled(binding.btnExportarPdf, false)
+            setExportEnabled(binding.btnExportarExcel, false)
             binding.progress.isVisible = true
 
             viewLifecycleOwner.lifecycleScope.launch {
@@ -164,8 +170,8 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
                 } finally {
                     binding.progress.isVisible = false
                     val sinDatos = if (tipo == "conductor") (respC?.resumen?.cantidad_ordenes == 0) else (respG?.resumen?.cantidad_ordenes == 0)
-                    binding.btnExportarPdf.isEnabled = !sinDatos
-                    binding.btnExportarExcel.isEnabled = !sinDatos
+                    setExportEnabled(binding.btnExportarPdf, !sinDatos)
+                    setExportEnabled(binding.btnExportarExcel, !sinDatos)
                 }
             }
         }
@@ -177,8 +183,8 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
 
             if (sinDatos) return@setOnClickListener
 
-            binding.btnExportarPdf.isEnabled = false
-            binding.btnExportarExcel.isEnabled = false
+            setExportEnabled(binding.btnExportarPdf, false)
+            setExportEnabled(binding.btnExportarExcel, false)
             binding.progress.isVisible = true
 
             viewLifecycleOwner.lifecycleScope.launch {
@@ -211,8 +217,8 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
                     Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
                 } finally {
                     binding.progress.isVisible = false
-                    binding.btnExportarPdf.isEnabled = !sinDatos
-                    binding.btnExportarExcel.isEnabled = !sinDatos
+                    setExportEnabled(binding.btnExportarPdf, !sinDatos)
+                    setExportEnabled(binding.btnExportarExcel, !sinDatos)
                 }
             }
         }
@@ -271,8 +277,8 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         val sinDatos = resp.resumen.cantidad_ordenes == 0
         binding.layoutContenidoDatos.isVisible = !sinDatos
         binding.textSinDatos.isVisible = sinDatos
-        binding.btnExportarPdf.isEnabled = !sinDatos
-        binding.btnExportarExcel.isEnabled = !sinDatos
+        setExportEnabled(binding.btnExportarPdf, !sinDatos)
+        setExportEnabled(binding.btnExportarExcel, !sinDatos)
 
         binding.textGastoTotal.text = String.format(Locale.US, "L %,.2f", resp.resumen.monto_total)
         binding.textCantidadOrdenes.text = resp.resumen.cantidad_ordenes.toString()
@@ -336,8 +342,8 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         val sinDatos = resp.resumen.cantidad_ordenes == 0
         binding.layoutContenidoDatos.isVisible = !sinDatos
         binding.textSinDatos.isVisible = sinDatos
-        binding.btnExportarPdf.isEnabled = !sinDatos
-        binding.btnExportarExcel.isEnabled = !sinDatos
+        setExportEnabled(binding.btnExportarPdf, !sinDatos)
+        setExportEnabled(binding.btnExportarExcel, !sinDatos)
 
         binding.textGastoTotal.text = String.format(Locale.US, "L %,.2f", resp.resumen.monto_total)
         binding.textCantidadOrdenes.text = resp.resumen.cantidad_ordenes.toString()

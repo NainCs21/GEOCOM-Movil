@@ -383,7 +383,7 @@
     <string name="mensaje_dialogo_abrir_orden">Al abrirla empezarán a correr 15 minutos para subir las evidencias. ¿Abrirla ahora?</string>
     <string name="boton_abrir">Abrir</string>
     <string name="logo_gestcom_desc">Logo GESTCOM</string>
-    <string name="exportar_excel">EXPORTAR EXCEL</string>
+    <string name="exportar_excel">Exportar Excel</string>
     <string name="exportar_excel_icon_desc">Exportar a Excel</string>
     <string name="no_se_pudo_generar_excel">No se pudo generar el Excel</string>
     <string name="contrasena_actual_necesaria">Contraseña actual (necesaria si cambias el correo)</string>

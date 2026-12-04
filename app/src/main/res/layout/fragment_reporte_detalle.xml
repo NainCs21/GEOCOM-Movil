@@ -557,39 +557,68 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/blanco"
-        android:orientation="horizontal"
-        android:padding="16dp">
+        android:elevation="4dp"
+        android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnExportarPdf"
-            android:layout_width="0dp"
-            android:layout_height="50dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="6dp"
-            android:text="@string/exportar_pdf"
-            app:backgroundTint="@color/marca"
-            app:cornerRadius="12dp"
-            app:icon="@drawable/ic_print"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconSize="20dp" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/borde_suave" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnExportarExcel"
-            style="@style/Widget.App.Button.Outlined"
-            android:layout_width="0dp"
-            android:layout_height="50dp"
-            android:layout_weight="1"
-            android:layout_marginStart="6dp"
-            android:text="@string/exportar_excel"
-            android:textColor="@color/marca"
-            app:cornerRadius="12dp"
-            app:icon="@drawable/ic_excel"
-            app:iconGravity="textStart"
-            app:iconPadding="8dp"
-            app:iconSize="20dp"
-            app:iconTint="@color/marca"
-            app:strokeColor="@color/marca" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExportarPdf"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:text="@string/exportar_pdf"
+                android:textAllCaps="false"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/marca"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_print"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="20dp"
+                app:iconTint="@color/blanco" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExportarExcel"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:text="@string/exportar_excel"
+                android:textAllCaps="false"
+                android:textColor="@color/marca"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="@android:color/transparent"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_excel"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="20dp"
+                app:iconTint="@color/marca"
+                app:strokeColor="@color/marca"
+                app:strokeWidth="1.5dp" />
+        </LinearLayout>
     </LinearLayout>
 
     <include

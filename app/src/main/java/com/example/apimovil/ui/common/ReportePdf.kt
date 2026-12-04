@@ -346,7 +346,7 @@ suspend fun generarReporteExcel(
     nombreEntidad: String? = null
 ): File? = withContext(Dispatchers.IO) {
     try {
-        val dir = File(context.cacheDir, "reportes")
+        val dir = File(context.cacheDir, "exports")
         if (!dir.exists()) dir.mkdirs()
 
         dir.listFiles()?.forEach { file ->
