@@ -162,9 +162,8 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         lineas.forEach { linea -> agregarVistaDeLinea(linea) }
 
         val todasLineasCompletas = lineas.isNotEmpty() && lineas.all { l ->
-            val mgp = l.tipo_destino == "mgp" || l.vehiculo_id == null
             val tiposSubidos = l.evidencias.map { it.tipo }.toSet()
-            tiposSubidos.contains("bomba") && (tiposSubidos.contains("tablero") || mgp) && tiposSubidos.contains("tanque") && tiposSubidos.contains("factura")
+            tiposSubidos.contains("bomba") && tiposSubidos.contains("tablero") && tiposSubidos.contains("tanque") && tiposSubidos.contains("factura")
         }
 
         when {
@@ -226,9 +225,8 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
 
         val lineasList = ordenActual?.detalles.orEmpty()
         val todasCompletas = lineasList.isNotEmpty() && lineasList.all { l ->
-            val mgp = l.tipo_destino == "mgp" || l.vehiculo_id == null
             val tiposSubidos = l.evidencias.map { it.tipo }.toSet()
-            tiposSubidos.contains("bomba") && (tiposSubidos.contains("tablero") || mgp) && tiposSubidos.contains("tanque") && tiposSubidos.contains("factura")
+            tiposSubidos.contains("bomba") && tiposSubidos.contains("tablero") && tiposSubidos.contains("tanque") && tiposSubidos.contains("factura")
         }
         val isOpen = esAbierta(ordenActual?.estado) && !todasCompletas
 
@@ -244,7 +242,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         }
 
         val bombaSubida = isSubido("bomba")
-        val tableroSubida = isSubido("tablero") || esMgp
+        val tableroSubida = isSubido("tablero")
         val tanqueSubida = isSubido("tanque")
         val facturaSubida = isSubido("factura")
 
@@ -258,20 +256,13 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         }
 
         // 2. Tablero
-        if (esMgp) {
-            itemBinding.textTableroLabel.text = getString(R.string.foto_tablero_opcional)
-            itemBinding.btnTablero.isVisible = false
-            itemBinding.textTableroListo.isVisible = true
-            itemBinding.textTableroListo.text = "No aplica (MGP)"
-        } else {
-            itemBinding.textTableroLabel.text = getString(R.string.foto_tablero)
-            itemBinding.btnTablero.isVisible = isOpen && !tableroSubida
-            itemBinding.textTableroListo.isVisible = tableroSubida
-            itemBinding.textTableroListo.text = if (tableroSubida) getString(R.string.ver_evidencia) else ""
-            itemBinding.btnTablero.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "tablero") }
-            itemBinding.textTableroListo.setOnClickListener {
-                getUrlOrUri("tablero")?.let { target -> mostrarDialogoVerEvidencia(target) }
-            }
+        itemBinding.textTableroLabel.text = getString(R.string.foto_tablero)
+        itemBinding.btnTablero.isVisible = isOpen && !tableroSubida
+        itemBinding.textTableroListo.isVisible = tableroSubida
+        itemBinding.textTableroListo.text = if (tableroSubida) getString(R.string.ver_evidencia) else ""
+        itemBinding.btnTablero.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "tablero") }
+        itemBinding.textTableroListo.setOnClickListener {
+            getUrlOrUri("tablero")?.let { target -> mostrarDialogoVerEvidencia(target) }
         }
 
         // 3. Tanque

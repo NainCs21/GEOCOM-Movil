@@ -362,19 +362,12 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         }
 
         // 2. Tablero
-        if (esMgp) {
-            itemBinding.textTableroLabel.text = getString(R.string.foto_tablero_opcional)
-            itemBinding.btnTablero.isVisible = false
-            itemBinding.textTableroListo.isVisible = true
-            itemBinding.textTableroListo.text = getString(R.string.no_aplica)
-        } else {
-            itemBinding.textTableroLabel.text = getString(R.string.foto_tablero)
-            itemBinding.btnTablero.isVisible = false
-            itemBinding.textTableroListo.isVisible = true
-            itemBinding.textTableroListo.text = if (evTablero != null) getString(R.string.ver_evidencia) else "Sin evidencia"
-            itemBinding.textTableroListo.setOnClickListener {
-                evTablero?.url?.let { url -> mostrarDialogoVerEvidencia(url) }
-            }
+        itemBinding.textTableroLabel.text = getString(R.string.foto_tablero)
+        itemBinding.btnTablero.isVisible = false
+        itemBinding.textTableroListo.isVisible = true
+        itemBinding.textTableroListo.text = if (evTablero != null) getString(R.string.ver_evidencia) else "Sin evidencia"
+        itemBinding.textTableroListo.setOnClickListener {
+            evTablero?.url?.let { url -> mostrarDialogoVerEvidencia(url) }
         }
 
         // 3. Tanque

@@ -60,8 +60,8 @@
     <string name="tiempo_restante">Tiempo restante · %1$s:%2$s</string>
     <string name="tiempo_agotado">Tiempo agotado · Orden vencida</string>
     <string name="foto_bomba">1. Bomba dispensadora</string>
-    <string name="foto_tablero">2. Tablero del vehículo</string>
-    <string name="foto_tablero_opcional">2. Tablero (No aplica MGP)</string>
+    <string name="foto_tablero">2. Indicador de combustible</string>
+    <string name="foto_tablero_opcional">2. Indicador de combustible</string>
     <string name="foto_tanque">3. Tanque de combustible</string>
     <string name="foto_factura">4. Factura o recibo</string>
     <string name="subir_foto">Subir foto</string>
@@ -219,8 +219,8 @@
     <string name="recomendacion_foto_clara">Recomendación: Procura tomar la foto con buena iluminación, sin reflejos y asegurándote de que todos los datos sean totalmente legibles.</string>
     <string name="instruccion_bomba_titulo">Fotografía de la Bomba</string>
     <string name="instruccion_bomba_desc">Toma una fotografía clara de la bomba dispensadora de combustible en la gasolinera. Asegúrate de que el marcador que indica los litros/galones despachados y el precio por unidad sean legibles.</string>
-    <string name="instruccion_tablero_titulo">Fotografía del Tablero</string>
-    <string name="instruccion_tablero_desc">Toma una fotografía del tablero (instrument cluster) del vehículo mostrando el kilometraje actual y el nivel de combustible.</string>
+    <string name="instruccion_tablero_titulo">Fotografía del Indicador de combustible</string>
+    <string name="instruccion_tablero_desc">Toma una fotografía del indicador de combustible o tablero del vehículo/equipo.</string>
     <string name="instruccion_tanque_titulo">Fotografía del Tanque</string>
     <string name="instruccion_tanque_desc">Toma una fotografía del tanque o tapón de llenado del vehículo mientras se suministra el combustible.</string>
     <string name="instruccion_factura_titulo">Fotografía de la Factura / Recibo</string>
