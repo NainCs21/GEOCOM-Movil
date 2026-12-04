@@ -1010,8 +1010,8 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     diagBinding.layoutNombre.isVisible = true
                     diagBinding.textLabelCorreo.isVisible = true
                     diagBinding.layoutCorreo.isVisible = true
-                    diagBinding.textLabelTelefono.isVisible = true
-                    diagBinding.layoutTelefono.isVisible = true
+                    diagBinding.textLabelTelefono.isVisible = false
+                    diagBinding.layoutTelefono.isVisible = false
                     diagBinding.textLabelCargo.isVisible = true
                     diagBinding.layoutCargo.isVisible = true
                     diagBinding.layoutCargo.hint = getString(R.string.rol)

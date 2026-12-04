@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
-// Administra eventos globales de sesion (como expiracion por 401 o inactividad)
+// Administra eventos globales de sesion (como expiracion por 401)
 object SesionEventos {
     private val _sesionExpirada = MutableSharedFlow<String>(replay = 0)
     val sesionExpirada: SharedFlow<String> = _sesionExpirada.asSharedFlow()
