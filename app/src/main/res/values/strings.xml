@@ -532,4 +532,7 @@
     <string name="label_rango_fechas">Rango de fechas</string>
     <string name="hint_rango_fechas">Selecciona un rango</string>
     <string name="hint_buscar_catalogo">Buscar por placa, marca o modelo</string>
+    <string name="error_solicitud_sin_vehiculo">Esta solicitud no tiene vehículo asignado. Pídele al conductor que la edite.</string>
+    <string name="reporte_vehiculo_subtitulo">L %1$s · ≈ %2$s gal · ≈ %3$s km · %4$s km/L</string>
+    <string name="sin_evidencia">Sin evidencia</string>
 </resources>

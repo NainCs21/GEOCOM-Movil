@@ -333,7 +333,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
             if (esVehiculo) {
                 if (vehiculoIdSolicitud == null || !Validadores.idValido(vehiculoIdSolicitud)) {
                     binding.textError.isVisible = true
-                    binding.textError.text = "Esta solicitud no tiene vehículo asignado. Pídele al conductor que la edite."
+                    binding.textError.text = getString(R.string.error_solicitud_sin_vehiculo)
                     if (primerErrorView == null) primerErrorView = binding.tarjetaMontoVehiculo
                     hasError = true
                 } else {

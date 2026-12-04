@@ -307,7 +307,7 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
             val kmFmt = String.format(Locale.US, "%,.0f", v.km_total)
             val rendFmt = String.format(Locale.US, "%.1f", v.rendimiento_km_litro ?: 8.0)
             val tvSubtitulo = TextView(requireContext()).apply {
-                text = "L $montoFmt · ≈ $galonesFmt gal · ≈ $kmFmt km · $rendFmt km/L"
+                text = getString(R.string.reporte_vehiculo_subtitulo, montoFmt, galonesFmt, kmFmt, rendFmt)
                 textSize = 12f
                 setTextColor(ContextCompat.getColor(requireContext(), R.color.texto_secundario))
             }

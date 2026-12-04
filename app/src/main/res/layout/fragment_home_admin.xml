@@ -589,7 +589,7 @@
                             <ImageView
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
-                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
                                 android:src="@drawable/ic_nav_catalogos"
                                 app:tint="@color/marca" />
 
@@ -631,7 +631,7 @@
                             <ImageView
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
-                                android:contentDescription="@null"
+                                android:importantForAccessibility="no"
                                 android:src="@drawable/ic_nav_reportes"
                                 app:tint="@color/marca" />
 

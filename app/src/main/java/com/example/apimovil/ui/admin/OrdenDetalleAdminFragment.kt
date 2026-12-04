@@ -356,7 +356,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         // 1. Bomba
         itemBinding.btnBomba.isVisible = false
         itemBinding.textBombaListo.isVisible = true
-        itemBinding.textBombaListo.text = if (evBomba != null) getString(R.string.ver_evidencia) else "Sin evidencia"
+        itemBinding.textBombaListo.text = if (evBomba != null) getString(R.string.ver_evidencia) else getString(R.string.sin_evidencia)
         itemBinding.textBombaListo.setOnClickListener {
             evBomba?.url?.let { url -> mostrarDialogoVerEvidencia(url) }
         }
@@ -365,7 +365,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         itemBinding.textTableroLabel.text = getString(R.string.foto_tablero)
         itemBinding.btnTablero.isVisible = false
         itemBinding.textTableroListo.isVisible = true
-        itemBinding.textTableroListo.text = if (evTablero != null) getString(R.string.ver_evidencia) else "Sin evidencia"
+        itemBinding.textTableroListo.text = if (evTablero != null) getString(R.string.ver_evidencia) else getString(R.string.sin_evidencia)
         itemBinding.textTableroListo.setOnClickListener {
             evTablero?.url?.let { url -> mostrarDialogoVerEvidencia(url) }
         }
@@ -373,7 +373,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         // 3. Tanque
         itemBinding.btnTanque.isVisible = false
         itemBinding.textTanqueListo.isVisible = true
-        itemBinding.textTanqueListo.text = if (evTanque != null) getString(R.string.ver_evidencia) else "Sin evidencia"
+        itemBinding.textTanqueListo.text = if (evTanque != null) getString(R.string.ver_evidencia) else getString(R.string.sin_evidencia)
         itemBinding.textTanqueListo.setOnClickListener {
             evTanque?.url?.let { url -> mostrarDialogoVerEvidencia(url) }
         }
@@ -381,7 +381,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         // 4. Factura
         itemBinding.btnFactura.isVisible = false
         itemBinding.textFacturaListo.isVisible = true
-        itemBinding.textFacturaListo.text = if (evFactura != null) getString(R.string.ver_evidencia) else "Sin evidencia"
+        itemBinding.textFacturaListo.text = if (evFactura != null) getString(R.string.ver_evidencia) else getString(R.string.sin_evidencia)
         itemBinding.textFacturaListo.setOnClickListener {
             evFactura?.url?.let { url -> mostrarDialogoVerEvidencia(url) }
         }

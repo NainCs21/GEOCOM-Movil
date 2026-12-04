@@ -52,7 +52,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_tarjeta_info"
-                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
                     android:padding="8dp"
                     android:src="@drawable/ic_bell"
                     app:tint="@color/marca" />
@@ -108,7 +108,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_tarjeta_info"
-                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
                     android:padding="8dp"
                     android:src="@drawable/ic_nav_catalogos"
                     app:tint="@color/marca" />
@@ -163,7 +163,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:background="@drawable/bg_tarjeta_info"
-                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
                     android:padding="8dp"
                     android:src="@drawable/ic_nav_perfil"
                     app:tint="@color/marca" />
