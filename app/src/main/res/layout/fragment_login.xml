@@ -41,7 +41,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:contentDescription="@string/logo_gestcom_desc"
-                    android:padding="20dp"
+                    android:padding="12dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/logo_gestcom" />
             </com.google.android.material.card.MaterialCardView>
