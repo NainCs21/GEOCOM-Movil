@@ -358,11 +358,13 @@ object Validadores {
         return Resultado.Ok(norm)
     }
 
+    val MONTO_MAXIMO_LINEA = BigDecimal("20000.00")
+
     fun monto(input: String?, campoNombre: String = "monto"): Resultado<Double> {
         val norm = input?.trim()?.replace(',', '.').orEmpty()
         if (norm.isEmpty()) return Resultado.Error("Ingresa el $campoNombre.")
 
-        val regex = Regex("^\\d{1,8}(\\.\\d{1,2})?$")
+        val regex = Regex("^\\d{1,5}(\\.\\d{1,2})?$")
         if (!regex.matches(norm)) {
             if (norm.contains(".") && norm.substringAfter(".").length > 2) {
                 return Resultado.Error("Usa máximo 2 decimales.")
@@ -379,8 +381,8 @@ object Validadores {
         if (valBd <= BigDecimal.ZERO) {
             return Resultado.Error("El $campoNombre debe ser mayor a L 0.00.")
         }
-        if (valBd > BigDecimal("99999999.99")) {
-            return Resultado.Error("El $campoNombre no puede pasar de L 99,999,999.99.")
+        if (valBd > MONTO_MAXIMO_LINEA) {
+            return Resultado.Error("El $campoNombre no puede pasar de ${formatoMoneda(MONTO_MAXIMO_LINEA.toDouble())}.")
         }
 
         return Resultado.Ok(valBd.toDouble())

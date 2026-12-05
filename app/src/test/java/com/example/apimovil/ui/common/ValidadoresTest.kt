@@ -271,9 +271,20 @@ class ValidadoresTest {
         assertFalse(Validadores.monto("5d").esOk)
         assertFalse(Validadores.monto("-5").esOk)
         assertFalse(Validadores.monto("0").esOk)
-        assertFalse(Validadores.monto("100000000").esOk)
+        assertFalse(Validadores.monto("20000.01").esOk)
         assertTrue(Validadores.monto("500,50").esOk)
         assertEquals(500.5, Validadores.monto("500.50").valorOrNull()!!, 0.001)
+    }
+
+    @Test
+    fun monto_limites_linea() {
+        assertTrue(Validadores.monto("20000.00").esOk)
+        val resInvalido = Validadores.monto("20000.01")
+        assertFalse(resInvalido.esOk)
+        assertEquals("El monto no puede pasar de L 20,000.00.", resInvalido.mensajeError())
+
+        val resExceso = Validadores.monto("99999999.99")
+        assertFalse(resExceso.esOk)
     }
 
     @Test

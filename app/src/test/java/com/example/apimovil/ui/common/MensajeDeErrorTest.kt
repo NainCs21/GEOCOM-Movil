@@ -60,6 +60,40 @@ class MensajeDeErrorTest {
     }
 
     @Test
+    fun error_422_mensaje_en_espanol_se_conserva() {
+        val json = """
+            {
+                "message": "The given data was invalid.",
+                "errors": {
+                    "monto": ["El monto no puede ser negativo."]
+                }
+            }
+        """.trimIndent()
+        val e = crearHttpException(422, json)
+        val interp = interpretarError(e)
+        assertEquals(422, interp.codigo)
+        assertEquals("El monto no puede ser negativo.", interp.camposError["monto"])
+    }
+
+    @Test
+    fun error_422_mensaje_en_ingles_cae_a_generico_con_nombre_legible() {
+        val json = """
+            {
+                "message": "The given data was invalid.",
+                "errors": {
+                    "detalles.0.monto": ["The selected monto is invalid."],
+                    "vehiculo_id": ["The selected vehiculo id is invalid."]
+                }
+            }
+        """.trimIndent()
+        val e = crearHttpException(422, json)
+        val interp = interpretarError(e)
+        assertEquals(422, interp.codigo)
+        assertEquals("El campo monto no es válido.", interp.camposError["detalles.0.monto"])
+        assertEquals("El campo vehiculo id no es válido.", interp.camposError["vehiculo_id"])
+    }
+
+    @Test
     fun error_500_con_html_no_muestra_detalle() {
         val html = "<html><body><h1>Fatal Error in Laravel</h1></body></html>"
         val responseBody = html.toResponseBody("text/html".toMediaType())

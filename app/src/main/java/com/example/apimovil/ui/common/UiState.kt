@@ -114,5 +114,9 @@ private fun mapearErrorCampo(campo: String, rawMsg: String): String {
             "nombre" -> return "Ya existe un registro con ese nombre."
         }
     }
-    return "El campo $campo no es válido."
+    if (rawMsg.isNotBlank() && contieneEspanol(rawMsg)) {
+        return rawMsg
+    }
+    val segmento = campo.substringAfterLast('.').replace('_', ' ')
+    return "El campo $segmento no es válido."
 }

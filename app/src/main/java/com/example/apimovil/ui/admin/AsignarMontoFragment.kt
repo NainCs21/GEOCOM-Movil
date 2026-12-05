@@ -93,8 +93,8 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         val vehiculoInfoBundle = arguments?.getString("vehiculoInfo")
 
         binding.inputHorasVigencia.filters = FiltrosEntrada.limiteYLargo(1, "^[1-3]$")
-        binding.inputMontoVehiculo.filters = FiltrosEntrada.decimal(maxEnteros = 8, maxDecimales = 2)
-        binding.inputMontoMgp.filters = FiltrosEntrada.decimal(maxEnteros = 8, maxDecimales = 2)
+        binding.inputMontoVehiculo.filters = FiltrosEntrada.decimal(maxEnteros = 5, maxDecimales = 2)
+        binding.inputMontoMgp.filters = FiltrosEntrada.decimal(maxEnteros = 5, maxDecimales = 2)
 
         binding.inputHorasVigencia.addTextChangedListener { binding.layoutHorasVigencia.error = null }
         binding.spinnerGasolinera.addTextChangedListener { binding.layoutGasolinera.error = null }
