@@ -146,6 +146,21 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         }
         binding.textTituloInstruccion.text = tituloTipo
 
+        val (descripcionRes, ejRes) = when (tipo) {
+            "bomba" -> R.string.instruccion_bomba_desc to R.drawable.ejemplo_bomba
+            "tablero" -> R.string.instruccion_tablero_desc to R.drawable.ejemplo_tablero
+            "tanque" -> R.string.instruccion_tanque_desc to R.drawable.ejemplo_tanque_gas
+            "factura" -> R.string.instruccion_factura_desc to R.drawable.ejemplo_factura
+            else -> R.string.recomendacion_foto_clara to null
+        }
+        binding.textDescripcionInstruccion.setText(descripcionRes)
+        if (ejRes != null) {
+            binding.imgEjemplo.setImageResource(ejRes)
+            binding.imgEjemplo.isVisible = true
+        } else {
+            binding.imgEjemplo.isVisible = false
+        }
+
         if (fotoPendiente != null) {
             binding.btnAbrirCamara.text = getString(R.string.reintentar_envio)
         }
