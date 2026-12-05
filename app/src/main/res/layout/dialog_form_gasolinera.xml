@@ -96,6 +96,7 @@
 
         <!-- Campo Código QR -->
         <TextView
+            android:id="@+id/textLabelQr"
             style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

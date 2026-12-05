@@ -105,6 +105,7 @@
 
             <!-- Campo Vehículo -->
             <TextView
+                android:id="@+id/textLabelVehiculo"
                 style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -130,6 +131,7 @@
 
             <!-- Campo Descripción MGP -->
             <TextView
+                android:id="@+id/textLabelDescripcionMgp"
                 style="@style/Widget.App.FormEtiqueta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -190,7 +190,7 @@
         <item name="helperTextTextColor">@color/login_hint</item>
     </style>
 
-    <style name="Widget.App.CampoTexto" parent="android:Widget.EditText">
+    <style name="Widget.App.CampoTexto" parent="Widget.MaterialComponents.TextInputEditText.OutlinedBox">
         <item name="android:textColor">@color/login_texto</item>
         <item name="android:textColorHint">@color/login_hint</item>
         <item name="android:textSize">16sp</item>
@@ -202,7 +202,7 @@
         <item name="android:gravity">top|start</item>
     </style>
 
-    <style name="Widget.App.CampoDropdownTexto" parent="android:Widget.AutoCompleteTextView">
+    <style name="Widget.App.CampoDropdownTexto" parent="Widget.MaterialComponents.AutoCompleteTextView.OutlinedBox">
         <item name="android:textColor">@color/login_texto</item>
         <item name="android:textColorHint">@color/login_hint</item>
         <item name="android:textSize">16sp</item>

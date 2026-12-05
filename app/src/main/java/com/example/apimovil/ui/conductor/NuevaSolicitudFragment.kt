@@ -18,6 +18,7 @@ import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentNuevaSolicitudBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
 import com.example.apimovil.ui.common.Validadores
+import com.example.apimovil.ui.common.mostrarCampo
 import kotlinx.coroutines.launch
 
 /**
@@ -296,7 +297,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         val necesitaVehiculo = codigoDestino == "vehiculo" || codigoDestino == "ambos"
         val necesitaMgp = codigoDestino == "mgp" || codigoDestino == "ambos"
 
-        binding.layoutVehiculo.isVisible = necesitaVehiculo
+        mostrarCampo(necesitaVehiculo, binding.textLabelVehiculo, binding.layoutVehiculo)
         if (!necesitaVehiculo) {
             binding.layoutVehiculo.error = null
             vehiculoInactivoSeleccionado = false
@@ -310,7 +311,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             }
         }
 
-        binding.layoutDescripcionMgp.isVisible = necesitaMgp
+        mostrarCampo(necesitaMgp, binding.textLabelDescripcionMgp, binding.layoutDescripcionMgp)
         if (!necesitaMgp) {
             binding.layoutDescripcionMgp.error = null
         }

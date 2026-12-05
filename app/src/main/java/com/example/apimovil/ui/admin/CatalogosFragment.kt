@@ -47,6 +47,7 @@ import com.example.apimovil.ui.common.configurarNavegacionAdmin
 import com.example.apimovil.ui.common.configurarNavegacionSupervisor
 import com.example.apimovil.ui.common.esUrlDeApi
 import com.example.apimovil.ui.common.formatoCargo
+import com.example.apimovil.ui.common.mostrarCampo
 import com.example.apimovil.ui.common.normalizarUrlApi
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -545,7 +546,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 val adapterCargo = ArrayAdapter(context, android.R.layout.simple_list_item_1, CargoConductor.etiquetas())
                 diagBinding.inputCargo.setAdapter(adapterCargo)
 
-                diagBinding.layoutPasswordConfirmar.isVisible = !esEdicion
+                mostrarCampo(!esEdicion, diagBinding.textLabelPasswordConfirmar, diagBinding.layoutPasswordConfirmar)
 
                 if (esEdicion && cond != null) {
                     diagBinding.inputNombre.setText(cond.usuario?.name)
@@ -570,7 +571,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     diagBinding.layoutPasswordConfirmar.error = null
                     if (esEdicion) {
                         val tieneTexto = !it.isNullOrEmpty()
-                        diagBinding.layoutPasswordConfirmar.isVisible = tieneTexto
+                        mostrarCampo(tieneTexto, diagBinding.textLabelPasswordConfirmar, diagBinding.layoutPasswordConfirmar)
                         if (!tieneTexto) {
                             diagBinding.inputPasswordConfirmar.setText("")
                         }
@@ -862,7 +863,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
                 val requiereQrInicial = gas?.requiere_qr ?: true
                 diagBinding.switchRequiereQr.isChecked = requiereQrInicial
-                diagBinding.layoutQr.isVisible = requiereQrInicial
+                mostrarCampo(requiereQrInicial, diagBinding.textLabelQr, diagBinding.layoutQr)
 
                 if (esEdicion && gas != null) {
                     diagBinding.inputNombre.setText(gas.nombre)
@@ -884,7 +885,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 }
 
                 diagBinding.switchRequiereQr.setOnCheckedChangeListener { _, isChecked ->
-                    diagBinding.layoutQr.isVisible = isChecked
+                    mostrarCampo(isChecked, diagBinding.textLabelQr, diagBinding.layoutQr)
                     diagBinding.layoutQr.error = null
                     if (isChecked && !esEdicion && diagBinding.inputQr.text.isNullOrEmpty()) {
                         diagBinding.inputQr.setText(generarQrAleatorio())
@@ -993,27 +994,23 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputPassword.filters = FiltrosEntrada.limiteYLargo(128)
                 diagBinding.inputPasswordConfirmar.filters = FiltrosEntrada.limiteYLargo(128)
 
-                diagBinding.layoutPasswordConfirmar.isVisible = true
+                mostrarCampo(true, diagBinding.textLabelPasswordConfirmar, diagBinding.layoutPasswordConfirmar)
 
                 if (esEdicion) {
                     diagBinding.textLabelNombre.isVisible = false
                     diagBinding.layoutNombre.isVisible = false
                     diagBinding.textLabelCorreo.isVisible = false
                     diagBinding.layoutCorreo.isVisible = false
-                    diagBinding.textLabelTelefono.isVisible = false
-                    diagBinding.layoutTelefono.isVisible = false
-                    diagBinding.textLabelCargo.isVisible = false
-                    diagBinding.layoutCargo.isVisible = false
+                    mostrarCampo(false, diagBinding.textLabelTelefono, diagBinding.layoutTelefono)
+                    mostrarCampo(false, diagBinding.textLabelCargo, diagBinding.layoutCargo)
                     diagBinding.inputPassword.hint = getString(R.string.contrasena)
                 } else {
                     diagBinding.textLabelNombre.isVisible = true
                     diagBinding.layoutNombre.isVisible = true
                     diagBinding.textLabelCorreo.isVisible = true
                     diagBinding.layoutCorreo.isVisible = true
-                    diagBinding.textLabelTelefono.isVisible = false
-                    diagBinding.layoutTelefono.isVisible = false
-                    diagBinding.textLabelCargo.isVisible = true
-                    diagBinding.layoutCargo.isVisible = true
+                    mostrarCampo(false, diagBinding.textLabelTelefono, diagBinding.layoutTelefono)
+                    mostrarCampo(true, diagBinding.textLabelCargo, diagBinding.layoutCargo)
                     diagBinding.layoutCargo.hint = getString(R.string.rol)
                     val opcionesRol = arrayOf(getString(R.string.administrador), getString(R.string.rol_supervisor))
                     val adapterRol = ArrayAdapter(context, android.R.layout.simple_list_item_1, opcionesRol)

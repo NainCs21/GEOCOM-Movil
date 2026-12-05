@@ -121,9 +121,9 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
         diagBinding.inputTelefono.filters = FiltrosEntrada.limiteYLargo(20, "^[0-9 \\-+()]+$")
     }
 
-    diagBinding.layoutCargo.isVisible = false
-    diagBinding.layoutPasswordConfirmar.isVisible = false
-    diagBinding.layoutTelefono.isVisible = esConductor
+    mostrarCampo(false, diagBinding.textLabelCargo, diagBinding.layoutCargo)
+    mostrarCampo(false, diagBinding.textLabelPasswordConfirmar, diagBinding.layoutPasswordConfirmar)
+    mostrarCampo(esConductor, diagBinding.textLabelTelefono, diagBinding.layoutTelefono)
 
     diagBinding.inputNombre.setText(SessionManager.nombre)
     diagBinding.inputCorreo.setText(SessionManager.correo)
@@ -140,14 +140,14 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
     diagBinding.inputCorreo.addTextChangedListener {
         diagBinding.layoutCorreo.error = null
         val correoNuevo = it?.toString()?.trim().orEmpty()
-        diagBinding.layoutPassword.isVisible = !correoNuevo.equals(correoOriginal, ignoreCase = true)
+        mostrarCampo(!correoNuevo.equals(correoOriginal, ignoreCase = true), diagBinding.textLabelPassword, diagBinding.layoutPassword)
     }
     diagBinding.inputPassword.addTextChangedListener { diagBinding.layoutPassword.error = null }
     if (esConductor) {
         diagBinding.inputTelefono.addTextChangedListener { diagBinding.layoutTelefono.error = null }
     }
 
-    diagBinding.layoutPassword.isVisible = false
+    mostrarCampo(false, diagBinding.textLabelPassword, diagBinding.layoutPassword)
 
     val d = MaterialAlertDialogBuilder(context)
         .setTitle(R.string.editar_datos)
@@ -226,10 +226,10 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
                     if (campos.containsKey("correo") || campos.containsKey("email")) diagBinding.layoutCorreo.error = campos["correo"] ?: campos["email"]
                     if (campos.containsKey("telefono")) diagBinding.layoutTelefono.error = campos["telefono"]
                     if (campos.containsKey("contrasena_actual") || campos.containsKey("password_actual")) {
-                        diagBinding.layoutPassword.isVisible = true
+                        mostrarCampo(true, diagBinding.textLabelPassword, diagBinding.layoutPassword)
                         diagBinding.layoutPassword.error = campos["contrasena_actual"] ?: campos["password_actual"]
                     } else if (campos.isEmpty()) {
-                        diagBinding.layoutPassword.isVisible = true
+                        mostrarCampo(true, diagBinding.textLabelPassword, diagBinding.layoutPassword)
                         diagBinding.layoutPassword.error = estado.error
                     }
                 } else if (estado.data == true) {
