@@ -166,22 +166,22 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:labelFor="@+id/inputHorasVigencia"
+                android:labelFor="@+id/spinnerHorasVigencia"
                 android:text="@string/label_horas_vigencia" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/layoutHorasVigencia"
-                style="@style/Widget.App.Campo"
+                style="@style/Widget.App.CampoDropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/inputHorasVigencia"
-                    style="@style/Widget.App.CampoTexto"
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/spinnerHorasVigencia"
+                    style="@style/Widget.App.CampoDropdownTexto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/hint_horas_vigencia"
-                    android:inputType="number" />
+                    android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Monto vehiculo card -->

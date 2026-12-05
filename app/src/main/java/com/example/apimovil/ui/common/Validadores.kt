@@ -1,6 +1,8 @@
 package com.example.apimovil.ui.common
 
 import android.text.InputFilter
+import androidx.annotation.StringRes
+import com.example.apimovil.R
 import java.math.BigDecimal
 import java.util.Calendar
 import java.util.regex.Pattern
@@ -465,5 +467,16 @@ object FiltrosEntrada {
             null
         }
         return arrayOf(filtro)
+    }
+}
+
+enum class HorasVigencia(val horas: Int, @StringRes val etiqueta: Int) {
+    UNA(1, R.string.horas_vigencia_1),
+    DOS(2, R.string.horas_vigencia_2),
+    TRES(3, R.string.horas_vigencia_3);
+
+    companion object {
+        fun desdeTexto(texto: String?, etiquetaDe: (Int) -> String): HorasVigencia? =
+            entries.firstOrNull { etiquetaDe(it.etiqueta).equals(texto?.trim(), ignoreCase = true) }
     }
 }

@@ -477,7 +477,7 @@
     <string name="hint_password_nueva_repetir">Repite la nueva contraseña</string>
     <string name="hint_tu_contrasena">Tu contraseña</string>
     <string name="hint_motivo_tardanza">Explica brevemente el motivo</string>
-    <string name="hint_horas_vigencia_rehabilitar">Horas de vigencia (1 a 3)</string>
+    <string name="hint_horas_vigencia_rehabilitar">Selecciona las horas de vigencia</string>
     <string name="label_nombre_completo">Nombre completo</string>
     <string name="hint_nombre_completo">Nombre y apellido</string>
     <string name="label_correo_electronico">Correo electrónico</string>
@@ -518,7 +518,7 @@
     <string name="label_gasolinera">Gasolinera</string>
     <string name="hint_gasolinera">Selecciona una gasolinera</string>
     <string name="label_horas_vigencia">Horas de vigencia</string>
-    <string name="hint_horas_vigencia">Entre 1 y 3 horas</string>
+    <string name="hint_horas_vigencia">Selecciona las horas</string>
     <string name="label_monto_vehiculo">Monto del vehículo</string>
     <string name="hint_monto_vehiculo">0.00</string>
     <string name="label_monto_mgp">Monto MGP</string>
@@ -541,4 +541,8 @@
     <string name="error_no_hay_gasolineras_activas">No hay gasolineras activas. Activa una en Catálogos.</string>
     <string name="error_selecciona_gasolinera">Selecciona una gasolinera de la lista.</string>
     <string name="error_rol_invalido">Tu cuenta no tiene un rol válido. Contacta al administrador.</string>
+    <string name="horas_vigencia_1">1 hora</string>
+    <string name="horas_vigencia_2">2 horas</string>
+    <string name="horas_vigencia_3">3 horas</string>
+    <string name="error_selecciona_horas_vigencia">Selecciona las horas de vigencia.</string>
 </resources>

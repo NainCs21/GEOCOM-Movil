@@ -14,6 +14,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
@@ -238,8 +239,9 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         var jobRehabilitacion: Job? = null
         var isEnviando = false
 
-        dialogBinding.inputHoras.filters = FiltrosEntrada.limiteYLargo(1, "^[1-3]$")
         dialogBinding.inputHoras.addTextChangedListener { dialogBinding.layoutHoras.error = null }
+        val opcionesHoras = HorasVigencia.entries.map { getString(it.etiqueta) }
+        dialogBinding.inputHoras.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, opcionesHoras))
 
         val dialog = MaterialAlertDialogBuilder(requireContext())
             .setView(dialogBinding.root)
@@ -257,11 +259,9 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
             btnConfirmar.setOnClickListener {
                 if (isEnviando) return@setOnClickListener
 
-                val horasStr = dialogBinding.inputHoras.text?.toString()?.trim().orEmpty()
-                val resHoras = Validadores.horasVigencia(horasStr)
-
-                if (!resHoras.esOk) {
-                    dialogBinding.layoutHoras.error = resHoras.mensajeError()
+                val horasSel = HorasVigencia.desdeTexto(dialogBinding.inputHoras.text?.toString()) { getString(it) }
+                if (horasSel == null) {
+                    dialogBinding.layoutHoras.error = getString(R.string.error_selecciona_horas_vigencia)
                     return@setOnClickListener
                 } else {
                     dialogBinding.layoutHoras.error = null
@@ -276,7 +276,7 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
                 dialog.getButton(DialogInterface.BUTTON_NEGATIVE)?.isEnabled = false
                 dialogBinding.inputHoras.isEnabled = false
 
-                model.rehabilitarOrden(ordenId, resHoras.valorOrNull()!!) {
+                model.rehabilitarOrden(ordenId, horasSel.horas) {
                     // Success callback
                 }
             }

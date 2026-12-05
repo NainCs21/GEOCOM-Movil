@@ -23,6 +23,7 @@ import com.example.apimovil.data.models.Gasolinera
 import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentAsignarMontoBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
+import com.example.apimovil.ui.common.HorasVigencia
 import com.example.apimovil.ui.common.Validadores
 import com.example.apimovil.ui.common.formatearFechaIsoShort
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -92,11 +93,12 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         val conductorId = arguments?.getInt("conductorId") ?: 0
         val vehiculoInfoBundle = arguments?.getString("vehiculoInfo")
 
-        binding.inputHorasVigencia.filters = FiltrosEntrada.limiteYLargo(1, "^[1-3]$")
         binding.inputMontoVehiculo.filters = FiltrosEntrada.decimal(maxEnteros = 5, maxDecimales = 2)
         binding.inputMontoMgp.filters = FiltrosEntrada.decimal(maxEnteros = 5, maxDecimales = 2)
 
-        binding.inputHorasVigencia.addTextChangedListener { binding.layoutHorasVigencia.error = null }
+        binding.spinnerHorasVigencia.addTextChangedListener { binding.layoutHorasVigencia.error = null }
+        val opcionesHoras = HorasVigencia.entries.map { getString(it.etiqueta) }
+        binding.spinnerHorasVigencia.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, opcionesHoras))
         binding.spinnerGasolinera.addTextChangedListener { binding.layoutGasolinera.error = null }
 
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
@@ -321,9 +323,9 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                 hasError = true
             }
 
-            val resHoras = Validadores.horasVigencia(binding.inputHorasVigencia.text?.toString())
-            if (!resHoras.esOk) {
-                binding.layoutHorasVigencia.error = resHoras.mensajeError()
+            val horasSel = HorasVigencia.desdeTexto(binding.spinnerHorasVigencia.text?.toString()) { getString(it) }
+            if (horasSel == null) {
+                binding.layoutHorasVigencia.error = getString(R.string.error_selecciona_horas_vigencia)
                 if (primerErrorView == null) primerErrorView = binding.layoutHorasVigencia
                 hasError = true
             }
@@ -371,7 +373,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                 return@setOnClickListener
             }
 
-            mostrarDialogoConfirmarContrasena(solicitudId, gasolineraId!!, resHoras.valorOrNull()!!, detalles)
+            mostrarDialogoConfirmarContrasena(solicitudId, gasolineraId!!, horasSel!!.horas, detalles)
         }
     }
 
