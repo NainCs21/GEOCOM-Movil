@@ -11,6 +11,7 @@ import {
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
+import AppIcon from '../components/AppIcon';
 
 interface Props {
   visible: boolean;
@@ -141,7 +142,7 @@ export default function EscanearQrModal({ visible, onClose, token, onScanned }: 
 
           {mensajeError && (
             <View style={styles.infoCard}>
-              <Text style={{ fontSize: 20, marginRight: 12 }}>ℹ️</Text>
+              <AppIcon name="info" size={20} color={colors.marca} />
               <Text style={styles.infoCardText}>{mensajeError}</Text>
             </View>
           )}

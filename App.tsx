@@ -65,8 +65,8 @@ export default function App() {
   const [instruccionData, setInstruccionData] = useState<{ id: number; tipo: string } | null>(null);
   const [fotoCapturada, setFotoCapturada] = useState<any | null>(null);
 
-  const [correo, setCorreo] = useState('cmendoza@empresa.com');
-  const [password, setPassword] = useState('password');
+  const [correo, setCorreo] = useState('');
+  const [password, setPassword] = useState('');
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
@@ -271,10 +271,7 @@ export default function App() {
 
   const ocultarBottomNav =
     !!selectedOrdenId ||
-    isConductor ||
-    currentScreen === 'historial' ||
-    (currentScreen === 'reportes' && !isSupervisor) ||
-    (currentScreen === 'notificaciones' && !isSupervisor);
+    (currentScreen === 'historial' && !isConductor);
 
   return (
     <SafeAreaView style={[styles.container, token ? { backgroundColor: colors.marca } : undefined]}>

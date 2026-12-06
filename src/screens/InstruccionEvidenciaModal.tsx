@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { colors } from '../theme/colors';
+import AppIcon from '../components/AppIcon';
 
 interface Props {
   visible: boolean;
@@ -104,7 +105,7 @@ export default function InstruccionEvidenciaModal({
           <View style={styles.card}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={styles.iconBox}>
-                <Text style={{ fontSize: 20 }}>📷</Text>
+                <AppIcon name="camera" size={20} color={colors.marca} />
               </View>
               <Text style={styles.title}>{titulo}</Text>
             </View>
@@ -128,7 +129,8 @@ export default function InstruccionEvidenciaModal({
             onPress={abrirCamara}
             disabled={loadingCamera}
           >
-            <Text style={styles.btnCameraText}>📷 Abrir cámara y tomar foto</Text>
+            <AppIcon name="camera" size={20} color={colors.marca} />
+            <Text style={styles.btnCameraText}>Abrir cámara y tomar foto</Text>
           </TouchableOpacity>
 
           {loadingCamera && <ActivityIndicator color={colors.marca} style={{ marginTop: 16 }} />}

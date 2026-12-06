@@ -11,6 +11,7 @@ import {
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { formatoLegible, parseFechaIso } from '../utils/fechas';
+import AppIcon from '../components/AppIcon';
 
 interface Props {
   user: any;
@@ -117,13 +118,13 @@ export default function HomeScreen({
         <View style={styles.topHeader}>
           <Text style={[styles.topHeaderTitle, { flex: 1 }]}>Hola, {user?.nombre || ''}</Text>
           <TouchableOpacity onPress={() => setScreen('historial')} style={styles.iconBtn}>
-            <Text style={{ fontSize: 19, color: colors.blanco }}>🕒</Text>
+            <AppIcon name="history" size={20} color={colors.blanco} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setScreen('perfil')}
             style={[styles.iconBtn, { marginLeft: 4 }]}
           >
-            <Text style={{ fontSize: 19, color: colors.blanco }}>👤</Text>
+            <AppIcon name="person" size={20} color={colors.blanco} />
           </TouchableOpacity>
         </View>
 
@@ -207,7 +208,7 @@ export default function HomeScreen({
           <Text style={styles.rolSubtitle}>{esAdmin ? 'Administrador' : 'Supervisor'}</Text>
         </View>
         <TouchableOpacity onPress={() => setScreen('notificaciones')} style={styles.iconBtn}>
-          <Text style={{ fontSize: 19, color: colors.blanco }}>🔔</Text>
+          <AppIcon name="bell" size={20} color={colors.blanco} />
           {unreadCount > 0 && (
             <View style={styles.bellBadge}>
               <Text style={styles.bellBadgeText}>

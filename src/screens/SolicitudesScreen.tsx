@@ -11,6 +11,7 @@ import {
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { parseFechaIso } from '../utils/fechas';
+import AppIcon from '../components/AppIcon';
 
 interface Props {
   token: string;
@@ -117,7 +118,7 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
               }}
             >
               <View style={styles.iconBox}>
-                <Text style={{ fontSize: 16 }}>📋</Text>
+                <AppIcon name="requests" size={20} color={colors.marca} />
               </View>
 
               <View style={{ flex: 1, marginLeft: 12 }}>

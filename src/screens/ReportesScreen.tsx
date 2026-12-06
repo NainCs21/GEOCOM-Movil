@@ -16,6 +16,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
+import AppIcon from '../components/AppIcon';
 import {
   formatearFechaIsoShort,
   obtenerFechaActualString,
@@ -232,7 +233,8 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
           disabled={loading || datos.length === 0}
           style={[styles.btnPdf, (loading || datos.length === 0) && { opacity: 0.4 }]}
         >
-          <Text style={styles.btnPdfText}>📥 PDF</Text>
+          <AppIcon name="pdf" size={17} color={colors.blanco} />
+          <Text style={styles.btnPdfText}>PDF</Text>
         </TouchableOpacity>
       </View>
 
@@ -257,7 +259,8 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
 
       <View style={styles.periodoBox}>
         <TouchableOpacity style={styles.btnPeriodo} onPress={abrirSelectorPeriodo}>
-          <Text style={styles.btnPeriodoText}>📅  {etiquetaPeriodo}</Text>
+          <AppIcon name="calendar" size={18} color={colors.marca} />
+          <Text style={styles.btnPeriodoText}>{etiquetaPeriodo}</Text>
         </TouchableOpacity>
       </View>
 

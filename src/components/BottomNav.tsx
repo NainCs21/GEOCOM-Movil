@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
+import AppIcon from './AppIcon';
 
 interface Props {
   currentScreen: string;
@@ -9,46 +10,55 @@ interface Props {
   unreadCount?: number;
 }
 
+const tabsByRole = {
+  admin: [
+    { id: 'home', icon: 'home', label: 'Inicio' },
+    { id: 'solicitudes', icon: 'requests', label: 'Solicitudes' },
+    { id: 'ordenes', icon: 'orders', label: 'Historial' },
+    { id: 'reportes', icon: 'reports', label: 'Reportes' },
+    { id: 'mas', icon: 'more', label: 'Más', badge: true },
+  ],
+  contabilidad: [
+    { id: 'home', icon: 'home', label: 'Inicio' },
+    { id: 'ordenes', icon: 'orders', label: 'Historial' },
+    { id: 'notificaciones', icon: 'bell', label: 'Avisos', badge: true },
+    { id: 'reportes', icon: 'reports', label: 'Reportes' },
+    { id: 'perfil', icon: 'person', label: 'Perfil' },
+  ],
+  conductor: [
+    { id: 'home', icon: 'home', label: 'Inicio' },
+    { id: 'historial', icon: 'history', label: 'Mi historial' },
+    { id: 'perfil', icon: 'person', label: 'Mi perfil' },
+  ],
+} as const;
+
 export default function BottomNav({ currentScreen, setScreen, rol, unreadCount = 0 }: Props) {
-  const tabsAdmin = [
-    { id: 'home', icon: '🏠', label: 'Inicio' },
-    { id: 'solicitudes', icon: '📋', label: 'Solicitudes' },
-    { id: 'ordenes', icon: '⛽', label: 'Órdenes' },
-    { id: 'catalogos', icon: '🗂️', label: 'Catálogos' },
-    { id: 'mas', icon: '☰', label: 'Más', badge: true },
-  ];
-
-  const tabsSupervisor = [
-    { id: 'home', icon: '🏠', label: 'Inicio' },
-    { id: 'ordenes', icon: '⛽', label: 'Órdenes' },
-    { id: 'notificaciones', icon: '🔔', label: 'Avisos', badge: true },
-    { id: 'reportes', icon: '📊', label: 'Reportes' },
-    { id: 'perfil', icon: '👤', label: 'Perfil' },
-  ];
-
-  const tabs = rol === 'admin' ? tabsAdmin : tabsSupervisor;
+  const role = rol === 'admin' || rol === 'conductor' ? rol : 'contabilidad';
+  const tabs = tabsByRole[role];
 
   return (
     <View style={styles.bar}>
-      {tabs.map((t) => {
-        const active = currentScreen === t.id;
+      {tabs.map((tab) => {
+        const active = currentScreen === tab.id ||
+          (tab.id === 'mas' && ['mas', 'catalogos', 'notificaciones', 'perfil'].includes(currentScreen));
+        const iconColor = active ? colors.marca : colors.textoSecundario;
         return (
           <TouchableOpacity
-            key={t.id}
+            key={tab.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
             style={styles.tab}
-            onPress={() => setScreen(t.id)}
+            onPress={() => setScreen(tab.id)}
           >
-            <View>
-              <Text style={{ fontSize: 18, opacity: active ? 1 : 0.6 }}>{t.icon}</Text>
-              {t.badge && unreadCount > 0 && (
+            <View style={styles.iconWrap}>
+              <AppIcon name={tab.icon} size={24} color={iconColor} />
+              {'badge' in tab && tab.badge && unreadCount > 0 && (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </Text>
+                  <Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
                 </View>
               )}
             </View>
-            <Text style={[styles.label, active && styles.labelActive]}>{t.label}</Text>
+            <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>{tab.label}</Text>
           </TouchableOpacity>
         );
       })}
@@ -62,9 +72,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanco,
     borderTopWidth: 1,
     borderTopColor: colors.borde,
-    paddingVertical: 8,
+    paddingTop: 7,
+    paddingBottom: 5,
   },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
+  iconWrap: { minHeight: 25, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11, color: colors.textoSecundario, marginTop: 2 },
   labelActive: { color: colors.marca, fontWeight: '700' },
   badge: {

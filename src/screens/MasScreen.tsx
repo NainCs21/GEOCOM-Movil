@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { colors } from '../theme/colors';
+import AppIcon from '../components/AppIcon';
 
 interface Props {
   setScreen: (s: string) => void;
@@ -11,24 +12,24 @@ export default function MasScreen({ setScreen, unreadCount = 0 }: Props) {
   const opciones = [
     {
       id: 'notificaciones',
-      icon: '🔔',
+      icon: 'bell',
       titulo: 'Notificaciones',
       subtitulo: 'Avisos de órdenes asignadas, completadas y vencidas.',
       badge: true,
     },
     {
       id: 'reportes',
-      icon: '📊',
+      icon: 'reports',
       titulo: 'Reportes',
       subtitulo: 'Consumo por conductor y por gasolinera.',
     },
     {
       id: 'perfil',
-      icon: '👤',
+      icon: 'person',
       titulo: 'Mi perfil',
       subtitulo: 'Tus datos y cierre de sesión.',
     },
-  ];
+  ] as const;
 
   return (
     <View style={styles.flex}>
@@ -44,8 +45,8 @@ export default function MasScreen({ setScreen, unreadCount = 0 }: Props) {
             onPress={() => setScreen(op.id)}
           >
             <View style={styles.iconBox}>
-              <Text style={{ fontSize: 18 }}>{op.icon}</Text>
-              {op.badge && unreadCount > 0 && (
+              <AppIcon name={op.icon} size={20} color={colors.marca} />
+              {'badge' in op && op.badge && unreadCount > 0 && (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>
                     {unreadCount > 99 ? '99+' : unreadCount}

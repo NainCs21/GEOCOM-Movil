@@ -21,6 +21,7 @@ import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { formatoLegible, normalizarUrlApi, parseFechaIso } from '../utils/fechas';
 import { generarYCompartirFacturaPdf } from '../utils/facturaPdf';
+import AppIcon from '../components/AppIcon';
 import { formatearLempiras } from '../utils/formatoMoneda';
 
 interface Props {
@@ -399,7 +400,7 @@ export default function OrdenDetalleScreen({
             style={[styles.btnPdf, generandoPdf && { opacity: 0.5 }]}
           >
             <Text style={styles.btnPdfText}>
-              {generandoPdf ? 'Generando...' : '📥 Factura PDF'}
+              {generandoPdf ? 'Generando...' : 'Factura PDF'}
             </Text>
           </TouchableOpacity>
         )}
@@ -420,7 +421,7 @@ export default function OrdenDetalleScreen({
 
         {isPendiente && isConductor && (
           <View style={styles.protectedCard}>
-            <Text style={{ fontSize: 48, marginBottom: 10 }}>🔒</Text>
+            <AppIcon name="lock" size={40} color={colors.marca} />
             <Text style={styles.protectedTitle}>Orden protegida</Text>
             <Text style={styles.protectedSubtitle}>
               El monto y la gasolinera se mostrarán únicamente después de validar el QR.
@@ -429,7 +430,8 @@ export default function OrdenDetalleScreen({
               Retira antes de las {formatoLegible(orden.vence_asignacion)}
             </Text>
             <TouchableOpacity style={styles.btnPrimaryPill} onPress={onOpenQr}>
-              <Text style={styles.btnPrimaryPillText}>📷 Escanear QR de gasolinera</Text>
+              <AppIcon name="camera" size={19} color={colors.blanco} />
+              <Text style={styles.btnPrimaryPillText}>Escanear QR de gasolinera</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -470,7 +472,7 @@ export default function OrdenDetalleScreen({
             )}
 
             <View style={styles.infoRow}>
-              <Text style={{ fontSize: 24, marginRight: 10 }}>📍</Text>
+              <AppIcon name="pin" size={21} color={colors.marca} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.stationTitle}>{orden.gasolinera?.nombre || '—'}</Text>
                 <Text style={styles.stationDir}>{orden.gasolinera?.direccion || ''}</Text>
@@ -619,7 +621,7 @@ export default function OrdenDetalleScreen({
               <ActivityIndicator color={colors.marcaOscuro} />
             ) : (
               <Text style={styles.btnFacturaSecundarioText}>
-                📄 Descargar / Compartir Factura PDF
+                Descargar / Compartir Factura PDF
               </Text>
             )}
           </TouchableOpacity>
@@ -759,7 +761,7 @@ export default function OrdenDetalleScreen({
                 {descargando ? (
                   <ActivityIndicator color={colors.marcaOscuro} />
                 ) : (
-                  <Text style={styles.btnDescargarText}>📥 Descargar / Exportar foto</Text>
+                  <Text style={styles.btnDescargarText}>Descargar / Exportar foto</Text>
                 )}
               </TouchableOpacity>
             )}
