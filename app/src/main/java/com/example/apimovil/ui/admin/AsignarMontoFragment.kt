@@ -94,7 +94,8 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentAsignarMontoBinding.bind(view)
 
-        val ordenId = arguments?.getInt("ordenId") ?: -1
+        // Bundle.getInt sin valor por defecto devuelve 0 cuando falta la clave, y eso activaba el modo edición al crear una orden.
+        val ordenId = arguments?.getInt("ordenId", -1) ?: -1
         val modoEdicion = ordenId != -1
 
         val solicitudId = if (!modoEdicion) {
