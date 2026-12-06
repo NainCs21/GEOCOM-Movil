@@ -107,19 +107,19 @@ class SolicitudesPendientesFragment : Fragment(R.layout.fragment_solicitudes_pen
 
                 launch {
                     model.rechazoSolicitud.collect { estado ->
+                        // Se limpia después de avisar: si no, el Toast se repetía cada vez
+                        // que la pantalla volvía a primer plano. La lista ya la recarga el ViewModel.
                         if (estado.data == true) {
                             Toast.makeText(requireContext(), R.string.solicitud_rechazada, Toast.LENGTH_SHORT).show()
-                            model.cargarSolicitudesPendientes()
-                        }
-                        if (estado.error != null) {
+                            model.limpiarRechazo()
+                        } else if (estado.error != null) {
                             Toast.makeText(requireContext(), estado.error, Toast.LENGTH_SHORT).show()
+                            model.limpiarRechazo()
                         }
                     }
                 }
             }
         }
-
-        model.cargarSolicitudesPendientes()
     }
 
     override fun onResume() {

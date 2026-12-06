@@ -209,11 +209,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
             }
         }
 
-        model.cargarConteosOrdenes()
-        model.cargarSolicitudesPendientes()
-        model.cargarOrdenes()
-        model.cargarPrecios()
-        model.cargarHistorialPrecios()
+        // Los datos se cargan en onResume (antes se pedían dos veces al abrir)
     }
 
     private fun mostrarBottomSheetPrecios() {
@@ -310,7 +306,8 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
             }
         }
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        // El colector vive solo mientras la hoja está abierta
+        val jobHistorial = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.historialPrecios.collect { estado ->
                     if (estado.data != null) {
@@ -319,6 +316,7 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
                 }
             }
         }
+        dialog.setOnDismissListener { jobHistorial.cancel() }
 
         actualizarGraficaYMinMax()
         dialog.show()
@@ -329,7 +327,8 @@ class HomeAdminFragment : Fragment(R.layout.fragment_home_admin) {
         actualizarSaludo()
         model.cargarConteosOrdenes()
         model.cargarSolicitudesPendientes()
-        model.cargarOrdenes()
+        // Para la próxima orden por vencer solo hacen falta las abiertas
+        model.cargarOrdenes(estado = "abierta,abierta_tarde")
         model.cargarPrecios()
         model.cargarHistorialPrecios()
     }

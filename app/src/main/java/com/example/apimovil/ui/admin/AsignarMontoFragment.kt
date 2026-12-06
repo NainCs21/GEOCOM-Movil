@@ -460,11 +460,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
             .setView(dialogView)
             .setPositiveButton(R.string.aceptar, null)
             .setNegativeButton(R.string.cancelar) { d, _ ->
-                model.limpiarVerificacion()
                 d.dismiss()
-            }
-            .setOnDismissListener {
-                model.limpiarVerificacion()
             }
             .create()
 
@@ -490,7 +486,8 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
             }
         }
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        // Un solo observador por diálogo: se cancela al cerrarlo para que no se acumulen
+        val jobVerificacion = viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.verificacion.collect { estado ->
                     if (!dialog.isShowing) return@collect
@@ -501,11 +498,18 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                     inputContrasena.isEnabled = buttonsEnabled
 
                     if (estado.error != null) {
-                        layoutContrasena.error = estado.error
+                        // Primero se borra el campo: su listener limpia el error al cambiar el texto,
+                        // y en el orden inverso "Contraseña incorrecta" nunca se llegaba a ver
                         inputContrasena.setText("")
+                        layoutContrasena.error = estado.error
                     }
                 }
             }
+        }
+
+        dialog.setOnDismissListener {
+            jobVerificacion.cancel()
+            model.limpiarVerificacion()
         }
     }
 

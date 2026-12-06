@@ -49,6 +49,7 @@ class OrdenesAdminFragment : Fragment(R.layout.fragment_ordenes_admin) {
     private var _binding: FragmentOrdenesAdminBinding? = null
     private val binding get() = _binding!!
     private var ultimoError: String? = null
+    private var filtroInicialAplicado = false
     private val adapter = OrdenAdapter(mostrarConductor = true) { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
         findNavController().navegarSeguro(R.id.ordenDetalleAdminFragment, bundle)
@@ -94,9 +95,14 @@ class OrdenesAdminFragment : Fragment(R.layout.fragment_ordenes_admin) {
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
         binding.btnFiltros.setOnClickListener { mostrarBottomSheetFiltros() }
 
-        val estadoArg = arguments?.getString("filtroEstado")
-        if (estadoArg != null) {
-            estadoSeleccionado = estadoArg
+        // El filtro que viene de las tarjetas del inicio se aplica una sola vez:
+        // si el usuario lo quita y luego vuelve de un detalle, no debe reaparecer
+        if (!filtroInicialAplicado) {
+            filtroInicialAplicado = true
+            val estadoArg = arguments?.getString("filtroEstado")
+            if (estadoArg != null) {
+                estadoSeleccionado = estadoArg
+            }
         }
 
         binding.swipeRefresh.setOnRefreshListener {

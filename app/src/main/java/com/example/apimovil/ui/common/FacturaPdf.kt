@@ -263,20 +263,18 @@ private suspend fun descargarBitmap(urlStr: String?): Bitmap? = withContext(Disp
                 }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
 
-                val maxDimension = 1200
+                // Con 2 líneas son 8 fotos en memoria a la vez: se reducen hasta 1000 px por lado y
+                // se usa RGB_565 (la mitad de memoria) para evitar OutOfMemory en teléfonos de gama baja
+                val maxDimension = 1000
                 var sampleSize = 1
                 val width = options.outWidth
                 val height = options.outHeight
-                if (width > maxDimension || height > maxDimension) {
-                    val halfWidth = width / 2
-                    val halfHeight = height / 2
-                    while ((halfWidth / sampleSize) >= maxDimension || (halfHeight / sampleSize) >= maxDimension) {
-                        sampleSize *= 2
-                    }
+                while (width / sampleSize > maxDimension || height / sampleSize > maxDimension) {
+                    sampleSize *= 2
                 }
-
                 val decodeOptions = BitmapFactory.Options().apply {
                     inSampleSize = sampleSize
+                    inPreferredConfig = Bitmap.Config.RGB_565
                 }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
             } else {

@@ -40,6 +40,7 @@ import com.example.apimovil.databinding.ItemLineaEvidenciaBinding
 import com.example.apimovil.ui.common.*
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -73,14 +74,20 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
     private fun cargarOrden(ordenId: Int) {
         viewLifecycleOwner.lifecycleScope.launch {
             binding.progress.isVisible = true
+            binding.textError.isVisible = false
             try {
                 val orden = withContext(Dispatchers.IO) { ApiClient.api.verOrden(ordenId) }
-                binding.progress.isVisible = false
+                val b = _binding ?: return@launch
+                b.progress.isVisible = false
                 pintarOrden(orden)
+            } catch (e: CancellationException) {
+                // Se salió de la pantalla mientras cargaba: no se toca la vista (antes crasheaba)
+                throw e
             } catch (e: Exception) {
-                binding.progress.isVisible = false
-                binding.textError.isVisible = true
-                binding.textError.text = mensajeDeError(e)
+                val b = _binding ?: return@launch
+                b.progress.isVisible = false
+                b.textError.isVisible = true
+                b.textError.text = mensajeDeError(e)
             }
         }
     }
@@ -113,7 +120,8 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         binding.contenedorLineas.removeAllViews()
         lineas.forEach { linea -> agregarVistaDeLinea(linea) }
 
-        binding.btnRehabilitar.isVisible = orden.estado == "vencida"
+        // Rehabilitar es acción de administrador (RF-18); el supervisor solo consulta (RF-02)
+        binding.btnRehabilitar.isVisible = orden.estado == "vencida" && SessionManager.esAdmin
         binding.btnRehabilitar.setOnClickListener {
             mostrarDialogoRehabilitar(orden.id)
         }

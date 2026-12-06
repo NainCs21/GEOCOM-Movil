@@ -345,50 +345,36 @@ suspend fun generarReporteExcel(
     gasolineraId: Int? = null,
     nombreEntidad: String? = null
 ): File? = withContext(Dispatchers.IO) {
-    try {
-        val dir = File(context.cacheDir, "exports")
-        if (!dir.exists()) dir.mkdirs()
+    val dir = File(context.cacheDir, "reportes")   // antes era "exports", que NO está declarada en file_paths.xml
+    if (!dir.exists()) dir.mkdirs()
+    dir.listFiles()?.forEach { file -> if (file.name.endsWith(".xlsx", ignoreCase = true)) file.delete() }
 
-        dir.listFiles()?.forEach { file ->
-            if (file.name.endsWith(".xlsx", ignoreCase = true)) {
-                file.delete()
-            }
-        }
+    val responseBody = ApiClient.apiReportes.exportarReporte(tipo = tipo, id = id, desde = desde, hasta = hasta, conductorId = conductorId, gasolineraId = gasolineraId)
 
-        val responseBody = ApiClient.apiReportes.exportarReporte(
-            tipo = tipo,
-            id = id,
-            desde = desde,
-            hasta = hasta,
-            conductorId = conductorId,
-            gasolineraId = gasolineraId
-        )
-
-        val fechaStr = if (!desde.isNullOrBlank() && !hasta.isNullOrBlank()) {
-            "${desde}_a_$hasta"
-        } else {
-            SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        }
-
-        val nombreArchivo = if (!nombreEntidad.isNullOrBlank()) {
-            val nombreLimpio = nombreEntidad.replace(Regex("[^A-Za-z0-9_]"), "_").trim()
-            "reporte_${nombreLimpio}_${fechaStr}.xlsx"
-        } else if (tipo == "conductor" && id != null) {
-            "reporte_conductor_${id}_${fechaStr}.xlsx"
-        } else {
-            "reporte_${tipo}_${fechaStr}.xlsx"
-        }
-
-        val file = File(dir, nombreArchivo)
-
-        responseBody.byteStream().use { inputStream ->
-            FileOutputStream(file).use { outputStream ->
-                inputStream.copyTo(outputStream)
-            }
-        }
-
-        file
-    } catch (_: Exception) {
-        null
+    val fechaStr = if (!desde.isNullOrBlank() && !hasta.isNullOrBlank()) {
+        "${desde}_a_$hasta"
+    } else {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     }
+
+    val nombreArchivo = if (!nombreEntidad.isNullOrBlank()) {
+        val nombreLimpio = nombreEntidad.replace(Regex("[^A-Za-z0-9_]"), "_").trim()
+        "reporte_${nombreLimpio}_${fechaStr}.xlsx"
+    } else if (tipo == "conductor" && id != null) {
+        "reporte_conductor_${id}_${fechaStr}.xlsx"
+    } else {
+        "reporte_${tipo}_${fechaStr}.xlsx"
+    }
+
+    val file = File(dir, nombreArchivo)
+
+    try {
+        responseBody.byteStream().use { inputStream -> FileOutputStream(file).use { outputStream -> inputStream.copyTo(outputStream) } }
+    } catch (e: Exception) {
+        // No se deja un archivo a medias en caché
+        file.delete()
+        throw e
+    }
+
+    if (file.length() > 0) file else null
 }

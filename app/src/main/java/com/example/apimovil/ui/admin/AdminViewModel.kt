@@ -3,6 +3,7 @@ package com.example.apimovil.ui.admin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.apimovil.data.ApiClient
+import com.example.apimovil.data.cargarTodasLasPaginas
 import com.example.apimovil.data.models.*
 import com.example.apimovil.ui.common.*
 import kotlinx.coroutines.CancellationException
@@ -32,8 +33,9 @@ class AdminViewModel : ViewModel() {
         jobSolicitudesPendientes = viewModelScope.launch {
             _solicitudesPendientes.value = UiState(loading = true, data = _solicitudesPendientes.value.data)
             try {
-                val pagina = ApiClient.api.listarSolicitudes()
-                _solicitudesPendientes.value = UiState(data = pagina.data.filter { it.estado == "pendiente" })
+                // La API devuelve TODAS las solicitudes (de 15 en 15, las más nuevas primero): con solo la primera página, una pendiente más vieja que las 15 últimas no aparecía nunca.
+                val todas = cargarTodasLasPaginas { pagina -> ApiClient.api.listarSolicitudes(page = pagina) }
+                _solicitudesPendientes.value = UiState(data = todas.filter { it.estado == "pendiente" })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -44,6 +46,11 @@ class AdminViewModel : ViewModel() {
 
     private val _rechazoSolicitud = MutableStateFlow(UiState<Boolean>())
     val rechazoSolicitud = _rechazoSolicitud.asStateFlow()
+
+    // Se llama después de mostrar el resultado para que el aviso no se repita al volver a la pantalla
+    fun limpiarRechazo() {
+        _rechazoSolicitud.value = UiState()
+    }
 
     // Rechaza una solicitud de combustible
     fun rechazarSolicitud(id: Int) {
@@ -136,14 +143,14 @@ class AdminViewModel : ViewModel() {
         jobOrdenes = viewModelScope.launch {
             _ordenes.value = UiState(loading = true, data = _ordenes.value.data)
             try {
-                val pagina = ApiClient.api.listarOrdenes(
-                    estado = estado,
-                    conductorId = conductorId,
-                    gasolineraId = gasolineraId,
-                    desde = desde,
-                    hasta = hasta
-                )
-                _ordenes.value = UiState(data = pagina.data)
+                // La API pagina de 15 en 15: se recorren las páginas y la lista se va
+                // pintando con lo que ya llegó mientras se cargan las demás
+                val lista = cargarTodasLasPaginas<Orden>(
+                    alRecibirPagina = { parcial -> _ordenes.value = UiState(loading = true, data = parcial) }
+                ) { pagina ->
+                    ApiClient.api.listarOrdenes(estado = estado, conductorId = conductorId, gasolineraId = gasolineraId, desde = desde, hasta = hasta, page = pagina)
+                }
+                _ordenes.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -191,7 +198,6 @@ class AdminViewModel : ViewModel() {
                 ApiClient.api.rehabilitarOrden(ordenId, RehabilitarOrdenRequest(horas))
                 _rehabilitacion.value = UiState(data = true)
                 onSuccess()
-                cargarOrdenes()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -260,11 +266,17 @@ class AdminViewModel : ViewModel() {
     private val _conductores = MutableStateFlow(UiState<List<Conductor>>())
     val conductores = _conductores.asStateFlow()
 
+    private var jobConductores: Job? = null
+    private var jobUsuarios: Job? = null
+    private var jobVehiculos: Job? = null
+    private var jobGasolineras: Job? = null
+
     fun cargarConductores() {
-        viewModelScope.launch {
+        jobConductores?.cancel()
+        jobConductores = viewModelScope.launch {
             _conductores.value = UiState(loading = true, data = _conductores.value.data)
             try {
-                val lista = ApiClient.api.listarConductores().data
+                val lista = cargarTodasLasPaginas { pagina -> ApiClient.api.listarConductores(page = pagina) }
                 _conductores.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
@@ -278,22 +290,13 @@ class AdminViewModel : ViewModel() {
     val usuarios = _usuarios.asStateFlow()
 
     fun cargarUsuarios() {
-        viewModelScope.launch {
+        jobUsuarios?.cancel()
+        jobUsuarios = viewModelScope.launch {
             _usuarios.value = UiState(loading = true, data = _usuarios.value.data)
             try {
                 val listaTotal = mutableListOf<UsuarioSistema>()
-                val roles = listOf("admin", "contabilidad")
-                for (r in roles) {
-                    var page = 1
-                    var lastPage = 1
-                    var guard = 0
-                    while (page <= lastPage && guard < 20) {
-                        guard++
-                        val pagina = ApiClient.api.listarUsuarios(rol = r, page = page)
-                        listaTotal.addAll(pagina.data)
-                        lastPage = pagina.last_page ?: page
-                        page++
-                    }
+                for (rol in listOf("admin", "contabilidad")) {
+                    listaTotal += cargarTodasLasPaginas { pagina -> ApiClient.api.listarUsuarios(rol = rol, page = pagina) }
                 }
                 val ordenados = listaTotal.sortedBy { it.nombre.lowercase() }
                 _usuarios.value = UiState(data = ordenados)
@@ -309,10 +312,12 @@ class AdminViewModel : ViewModel() {
     val vehiculos = _vehiculos.asStateFlow()
 
     fun cargarVehiculos() {
-        viewModelScope.launch {
+        jobVehiculos?.cancel()
+        jobVehiculos = viewModelScope.launch {
             _vehiculos.value = UiState(loading = true, data = _vehiculos.value.data)
             try {
-                val lista = ApiClient.api.listarVehiculos(estado = "todos").data
+                // estado=todos pide también los desactivados (para poder reactivarlos)
+                val lista = cargarTodasLasPaginas { pagina -> ApiClient.api.listarVehiculos(estado = "todos", page = pagina) }
                 _vehiculos.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
@@ -326,10 +331,11 @@ class AdminViewModel : ViewModel() {
     val gasolineras = _gasolineras.asStateFlow()
 
     fun cargarGasolineras() {
-        viewModelScope.launch {
+        jobGasolineras?.cancel()
+        jobGasolineras = viewModelScope.launch {
             _gasolineras.value = UiState(loading = true, data = _gasolineras.value.data)
             try {
-                val lista = ApiClient.api.listarGasolineras().data
+                val lista = cargarTodasLasPaginas { pagina -> ApiClient.api.listarGasolineras(page = pagina) }
                 _gasolineras.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e

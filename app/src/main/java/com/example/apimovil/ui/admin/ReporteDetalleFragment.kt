@@ -29,6 +29,7 @@ import com.example.apimovil.ui.common.*
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -167,13 +168,18 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
                     } else {
                         Toast.makeText(requireContext(), R.string.error_generar_pdf, Toast.LENGTH_SHORT).show()
                     }
+                } catch (e: CancellationException) {
+                    // Se salió de la pantalla mientras se generaba: no se toca la vista
+                    throw e
                 } catch (e: Exception) {
-                    Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
+                    if (isAdded) Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
                 } finally {
-                    binding.progress.isVisible = false
-                    val sinDatos = if (tipo == "conductor") (respC?.resumen?.cantidad_ordenes == 0) else (respG?.resumen?.cantidad_ordenes == 0)
-                    setExportEnabled(binding.btnExportarPdf, !sinDatos)
-                    setExportEnabled(binding.btnExportarExcel, !sinDatos)
+                    _binding?.let { b ->
+                        b.progress.isVisible = false
+                        val sinDatos = if (tipo == "conductor") (respC?.resumen?.cantidad_ordenes == 0) else (respG?.resumen?.cantidad_ordenes == 0)
+                        setExportEnabled(b.btnExportarPdf, !sinDatos)
+                        setExportEnabled(b.btnExportarExcel, !sinDatos)
+                    }
                 }
             }
         }
@@ -215,12 +221,17 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
                     } else {
                         Toast.makeText(requireContext(), getString(R.string.no_se_pudo_generar_excel), Toast.LENGTH_SHORT).show()
                     }
+                } catch (e: CancellationException) {
+                    // Se salió de la pantalla mientras se generaba: no se toca la vista
+                    throw e
                 } catch (e: Exception) {
-                    Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
+                    if (isAdded) Toast.makeText(requireContext(), mensajeDeError(e), Toast.LENGTH_SHORT).show()
                 } finally {
-                    binding.progress.isVisible = false
-                    setExportEnabled(binding.btnExportarPdf, !sinDatos)
-                    setExportEnabled(binding.btnExportarExcel, !sinDatos)
+                    _binding?.let { b ->
+                        b.progress.isVisible = false
+                        setExportEnabled(b.btnExportarPdf, !sinDatos)
+                        setExportEnabled(b.btnExportarExcel, !sinDatos)
+                    }
                 }
             }
         }
