@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { fetchAutenticado } from '../api/apiClient';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { esOrdenCompletada } from '../utils/estadoOrden';
+import { cargarTodasLasPaginas, etiquetaMes, mesLocalActual, rangoDeMes } from '../utils/paginacion';
+import FiltroMesModal from '../components/FiltroMesModal';
+import AppIcon from '../components/AppIcon';
 
 interface Props {
   token: string;
@@ -14,18 +16,21 @@ interface Props {
 export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
   const [ordenes, setOrdenes] = useState<any[]>([]);
   const [filtro, setFiltro] = useState<'todas' | 'completadas'>('todas');
+  const [mes, setMes] = useState(mesLocalActual());
+  const [filtroMesVisible, setFiltroMesVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setLoading(true);
-    fetchAutenticado(`${API_URL}/ordenes`, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    const { desde, hasta } = rangoDeMes(mes);
+    const params = new URLSearchParams({ desde, hasta });
+    cargarTodasLasPaginas<any>(`${API_URL}/ordenes?${params.toString()}`, {
+      Accept: 'application/json', Authorization: `Bearer ${token}`,
     })
-      .then((r) => r.json())
-      .then((d) => setOrdenes(Array.isArray(d) ? d : d.data || []))
-      .catch(() => {})
+      .then(setOrdenes)
+      .catch(() => setOrdenes([]))
       .finally(() => setLoading(false));
-  }, [token]);
+  }, [token, mes]);
 
   const esEstadoCompletado = (estado?: string) => {
     const est = (estado || '').toLowerCase();
@@ -65,6 +70,12 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
 
       <View style={styles.body}>
         <Text style={styles.subtitulo}>Consulta el estado final de tus órdenes.</Text>
+
+        <TouchableOpacity style={styles.monthFilter} onPress={() => setFiltroMesVisible(true)}>
+          <AppIcon name="calendar" size={17} color={colors.marca} />
+          <Text style={styles.monthFilterText}>{etiquetaMes(mes)}</Text>
+          <Text style={styles.monthFilterAction}>Cambiar</Text>
+        </TouchableOpacity>
 
         <View style={styles.toggleRow}>
           <TouchableOpacity
@@ -118,6 +129,7 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
 
         <Text style={styles.privacidad}>Este historial muestra únicamente tus órdenes.</Text>
       </View>
+      <FiltroMesModal visible={filtroMesVisible} initialMonth={mes} onClose={() => setFiltroMesVisible(false)} onApply={setMes} />
     </View>
   );
 }
@@ -134,6 +146,9 @@ const styles = StyleSheet.create({
   topHeaderTitle: { fontSize: 20, fontWeight: '700', color: colors.textoPrincipal },
   body: { flex: 1, padding: 20 },
   subtitulo: { fontSize: 14, color: colors.textoSecundario, marginBottom: 12 },
+  monthFilter: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borde, backgroundColor: colors.blanco, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 9, marginBottom: 12 },
+  monthFilterText: { flex: 1, color: colors.textoPrincipal, fontWeight: '600', textTransform: 'capitalize' },
+  monthFilterAction: { color: colors.marca, fontWeight: '700', fontSize: 12 },
   toggleRow: { flexDirection: 'row', gap: 8 },
   toggleBtn: {
     paddingHorizontal: 18,

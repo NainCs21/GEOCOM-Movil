@@ -12,6 +12,8 @@ import {
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { parseFechaIso } from '../utils/fechas';
+import { cargarTodasLasPaginas, etiquetaMes, mesLocalActual } from '../utils/paginacion';
+import FiltroMesModal from '../components/FiltroMesModal';
 import AppIcon from '../components/AppIcon';
 
 interface Props {
@@ -22,7 +24,9 @@ interface Props {
 }
 
 export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Props) {
-  const [solicitudes, setSolicitudes] = useState<any[]>([]);
+  const [solicitudesCargadas, setSolicitudesCargadas] = useState<any[]>([]);
+  const [mes, setMes] = useState(mesLocalActual());
+  const [filtroMesVisible, setFiltroMesVisible] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const esAdmin = user?.rol === 'admin';
@@ -30,14 +34,12 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
   const cargarSolicitudes = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetchAutenticado(`${API_URL}/solicitudes`, {
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      const lista = await cargarTodasLasPaginas<any>(`${API_URL}/solicitudes`, {
+        Accept: 'application/json', Authorization: `Bearer ${token}`,
       });
-      const json = await res.json();
-      const lista = Array.isArray(json) ? json : json.data || [];
-      setSolicitudes(lista.filter((s: any) => s.estado === 'pendiente'));
+      setSolicitudesCargadas(lista);
     } catch {
-      setSolicitudes([]);
+      setSolicitudesCargadas([]);
     } finally {
       setLoading(false);
     }
@@ -46,6 +48,13 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
   useEffect(() => {
     cargarSolicitudes();
   }, [cargarSolicitudes]);
+
+  const solicitudes = solicitudesCargadas.filter((solicitud) => {
+    if (solicitud.estado !== 'pendiente' || !solicitud.created_at) return false;
+    const fecha = parseFechaIso(solicitud.created_at);
+    const mesSolicitud = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
+    return mesSolicitud === mes;
+  });
 
   const confirmarRechazar = (sol: any) => {
     if (!esAdmin) return;
@@ -103,6 +112,12 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
         </View>
       )}
 
+      <TouchableOpacity style={styles.monthFilter} onPress={() => setFiltroMesVisible(true)}>
+        <AppIcon name="calendar" size={17} color={colors.marca} />
+        <Text style={styles.monthFilterText}>{etiquetaMes(mes)}</Text>
+        <Text style={styles.monthFilterAction}>Cambiar</Text>
+      </TouchableOpacity>
+
       <FlatList
         data={solicitudes}
         keyExtractor={(item) => String(item.id)}
@@ -154,10 +169,11 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
         }}
         ListEmptyComponent={
           !loading ? (
-            <Text style={styles.emptyText}>No hay solicitudes pendientes.</Text>
+            <Text style={styles.emptyText}>No hay solicitudes pendientes en {etiquetaMes(mes)}.</Text>
           ) : undefined
         }
       />
+      <FiltroMesModal visible={filtroMesVisible} initialMonth={mes} onClose={() => setFiltroMesVisible(false)} onApply={setMes} />
     </View>
   );
 }
@@ -180,6 +196,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   helpText: { color: colors.marcaOscuro, fontSize: 13 },
+  monthFilter: { minHeight: 46, borderRadius: 12, borderWidth: 1, borderColor: colors.borde, backgroundColor: colors.blanco, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginTop: 12 },
+  monthFilterText: { flex: 1, color: colors.textoPrincipal, fontWeight: '600', textTransform: 'capitalize' },
+  monthFilterAction: { color: colors.marca, fontWeight: '700', fontSize: 12 },
   card: {
     flexDirection: 'row',
     backgroundColor: colors.blanco,
