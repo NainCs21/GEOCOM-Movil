@@ -14,6 +14,7 @@ import {
   ScrollView,
   Platform,
   Image,
+  Switch,
 } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
@@ -47,6 +48,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [telefono, setTelefono] = useState('');
   const [cargo, setCargo] = useState('');
 
@@ -55,12 +57,14 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   const [marca, setMarca] = useState('');
   const [modelo, setModelo] = useState('');
   const [anio, setAnio] = useState('');
+  const [rendimiento, setRendimiento] = useState('');
   const [combustible, setCombustible] = useState<'Diesel' | 'Gasolina'>('Diesel');
 
   // Campos Gasolinera
   const [nombreGas, setNombreGas] = useState('');
   const [direccionGas, setDireccionGas] = useState('');
   const [codigoQr, setCodigoQr] = useState('');
+  const [requiereQr, setRequiereQr] = useState(true);
 
   // Modal visor de QR
   const [qrModal, setQrModal] = useState<any | null>(null);
@@ -116,16 +120,19 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
     setNombre('');
     setCorreo('');
     setPassword('');
+    setPasswordConfirm('');
     setTelefono('');
     setCargo('');
     setPlaca('');
     setMarca('');
     setModelo('');
     setAnio('');
+    setRendimiento('');
     setCombustible('Diesel');
     setNombreGas('');
     setDireccionGas('');
     setCodigoQr('');
+    setRequiereQr(true);
     setModalVisible(true);
   };
 
@@ -135,19 +142,22 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
       setNombre(item.usuario?.name || '');
       setCorreo(item.usuario?.email || '');
       setPassword('');
+      setPasswordConfirm('');
       setTelefono(item.telefono || '');
-      setCargo(item.cargo || '');
+      setCargo(item.cargo === 'jefe_cuadrilla' ? 'tecnico_jefe_cuadrilla' : (item.cargo || ''));
     } else if (tab === 'vehiculos') {
       setPlaca(item.placa || '');
       setMarca(item.marca || '');
       setModelo(item.modelo || '');
       setAnio(item.anio ? String(item.anio) : '');
+      setRendimiento(item.rendimiento_km_litro == null ? '' : String(item.rendimiento_km_litro));
       const comb = (item.tipo_combustible || '').toLowerCase();
       setCombustible(comb === 'gasolina' ? 'Gasolina' : 'Diesel');
     } else {
       setNombreGas(item.nombre || '');
       setDireccionGas(item.direccion || '');
       setCodigoQr(item.codigo_qr || '');
+      setRequiereQr(item.requiere_qr !== false);
     }
     setModalVisible(true);
   };
@@ -239,16 +249,48 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   };
 
   const guardar = async () => {
+    const nombreNormalizado = nombre.trim().replace(/\s+/g, ' ');
+    const correoNormalizado = correo.trim();
+    if (tab === 'conductores') {
+      if (nombreNormalizado.length < 2 || nombreNormalizado.length > 100 || !/^\p{L}[\p{L} .'-]*$/u.test(nombreNormalizado) || nombreNormalizado.replace(/[^\p{L}]/gu, '').length < 2 || /[.'-]{2,}/.test(nombreNormalizado)) return Alert.alert('Revisa los datos', 'Ingresa un nombre válido (2 a 100 caracteres, sin signos repetidos).');
+      if (correoNormalizado.length > 254 || !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(correoNormalizado) || correoNormalizado.includes('..')) return Alert.alert('Revisa los datos', 'Escribe un correo válido, por ejemplo nombre@empresa.com.');
+      const phoneDigits = telefono.replace(/[^0-9]/g, '');
+      if (!/^[0-9 \-+()]+$/.test(telefono.trim()) || !(phoneDigits.length === 8 || (phoneDigits.startsWith('504') && phoneDigits.length === 11))) return Alert.alert('Revisa los datos', 'Escribe un teléfono de 8 dígitos, por ejemplo 9999-9999.');
+      if (!['tecnico', 'técnico', 'jefe de cuadrilla', 'tecnico_jefe_cuadrilla', 'jefe_cuadrilla'].includes(cargo.trim().toLowerCase())) return Alert.alert('Revisa los datos', 'Selecciona un cargo de la lista.');
+      if (!editando && items.some((item) => item.usuario?.email?.trim().toLowerCase() === correoNormalizado.toLowerCase())) return Alert.alert('Revisa los datos', 'Ya existe un usuario con ese correo.');
+      if (!editando || password) {
+        const common = ['12345678','123456789','1234567890','password','password1','contraseña','contrasena1','qwertyui','qwerty123','abcd1234','11111111','00000000','admin123','gestcom1'];
+        if (password.startsWith(' ') || password.endsWith(' ') || password.length < 8 || password.length > 128) return Alert.alert('Revisa los datos', 'La contraseña debe tener entre 8 y 128 caracteres y no empezar ni terminar con espacios.');
+        if (!/[a-záéíóúñ]/i.test(password) || !/\d/.test(password)) return Alert.alert('Revisa los datos', 'Usa letras y números en la contraseña.');
+        if (common.includes(password.toLowerCase())) return Alert.alert('Revisa los datos', 'Esa contraseña es muy común. Elige otra.');
+        if (password.toLowerCase() === correoNormalizado.toLowerCase() || password.toLowerCase() === correoNormalizado.split('@')[0].toLowerCase() || password.toLowerCase() === nombreNormalizado.replace(/\s+/g, '').toLowerCase()) return Alert.alert('Revisa los datos', 'La contraseña no puede ser tu correo ni tu nombre.');
+        if (password !== passwordConfirm) return Alert.alert('Revisa los datos', 'Las contraseñas no coinciden.');
+      }
+    } else if (tab === 'vehiculos') {
+      const placaNorm = placa.trim().toUpperCase();
+      if (placaNorm.length < 4 || placaNorm.length > 15 || !/^[A-Z0-9 -]+$/.test(placaNorm)) return Alert.alert('Revisa los datos', 'La placa debe tener entre 4 y 15 caracteres y solo letras, números, espacios y guiones.');
+      if (!marca.trim() || marca.trim().length > 50 || !/^[a-zA-Z0-9\p{L}][a-zA-Z0-9\p{L} .\-/+]*$/u.test(marca.trim())) return Alert.alert('Revisa los datos', 'Ingresa una marca válida (máximo 50 caracteres).');
+      if (!modelo.trim() || modelo.trim().length > 80 || !/^[a-zA-Z0-9\p{L}][a-zA-Z0-9\p{L} .\-/+]*$/u.test(modelo.trim())) return Alert.alert('Revisa los datos', 'Ingresa un modelo válido (máximo 80 caracteres).');
+      const year = Number(anio.trim());
+      if (anio.trim() && (!/^\d{4}$/.test(anio.trim()) || year < 1980 || year > new Date().getFullYear() + 1)) return Alert.alert('Revisa los datos', `El año debe tener 4 dígitos y estar entre 1980 y ${new Date().getFullYear() + 1}.`);
+      const consumo = rendimiento.trim().replace(',', '.');
+      if (consumo && (!/^\d{1,2}(\.\d{1,2})?$/.test(consumo) || Number(consumo) < 0.1 || Number(consumo) > 99.9)) return Alert.alert('Revisa los datos', 'El rendimiento debe estar entre 0.1 y 99.9 km por litro (máximo 2 decimales).');
+    } else {
+      const nombreLimpio = nombreGas.trim().replace(/\s+/g, ' ');
+      if (nombreLimpio.length < 2 || nombreLimpio.length > 100 || !/^[\p{L}0-9 .,\-&'#()]+$/u.test(nombreLimpio)) return Alert.alert('Revisa los datos', 'Ingresa un nombre de gasolinera válido.');
+      if (direccionGas.trim().length > 255 || (direccionGas.trim() && !/^[\p{L}0-9 .,\-#/()]+$/u.test(direccionGas.trim()))) return Alert.alert('Revisa los datos', 'La dirección contiene caracteres no permitidos o supera 255 caracteres.');
+      if (requiereQr && (codigoQr.trim().length < 3 || codigoQr.trim().length > 100 || !/^[a-zA-Z0-9_\-:.]+$/.test(codigoQr.trim()))) return Alert.alert('Revisa los datos', 'El código QR debe tener entre 3 y 100 caracteres y solo letras, números y _ - : .');
+    }
     let body: any = {};
     if (tab === 'conductores') {
       body = {
         nombre: nombre.trim(),
         correo: correo.trim(),
-        telefono: telefono.trim(),
-        cargo: cargo.trim(),
+        telefono: telefono.replace(/\D/g, '').replace(/^504(?=\d{8}$)/, ''),
+        cargo: cargo.trim().toLowerCase() === 'jefe_cuadrilla' ? 'tecnico_jefe_cuadrilla' : cargo.trim().toLowerCase(),
       };
       if (password.trim()) {
-        body.contrasena = password.trim();
+        body.contrasena = password;
       }
     } else if (tab === 'vehiculos') {
       body = {
@@ -256,13 +298,15 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
         marca: marca.trim(),
         modelo: modelo.trim(),
         anio: anio.trim() ? parseInt(anio.trim(), 10) : null,
+        rendimiento_km_litro: rendimiento.trim() ? Number(rendimiento.trim().replace(',', '.')) : null,
         tipo_combustible: combustible === 'Gasolina' ? 'gasolina' : 'diesel',
       };
     } else {
       body = {
         nombre: nombreGas.trim(),
         direccion: direccionGas.trim(),
-        codigo_qr: codigoQr.trim(),
+        codigo_qr: requiereQr ? codigoQr.trim() : null,
+        requiere_qr: requiereQr,
       };
     }
 
@@ -497,7 +541,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
                     secureTextEntry
                     value={password}
                     onChangeText={setPassword}
+                    maxLength={128}
                   />
+                  {(!editando || !!password) && <><Text style={styles.inputLabel}>Confirmar contraseña</Text><TextInput style={styles.input} placeholder="Repite la contraseña" placeholderTextColor={colors.textoSecundario} secureTextEntry value={passwordConfirm} onChangeText={setPasswordConfirm} maxLength={128} /></>}
 
                   <Text style={styles.inputLabel}>Teléfono</Text>
                   <TextInput
@@ -510,13 +556,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
                   />
 
                   <Text style={styles.inputLabel}>Cargo</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Cargo"
-                    placeholderTextColor={colors.textoSecundario}
-                    value={cargo}
-                    onChangeText={setCargo}
-                  />
+                  <View style={styles.combRow}>{[{ value: 'tecnico', label: 'Técnico' }, { value: 'tecnico_jefe_cuadrilla', label: 'Jefe de cuadrilla' }].map((option) => <TouchableOpacity key={option.value} style={[styles.combChip, cargo === option.value && styles.combChipActive]} onPress={() => setCargo(option.value)}><Text style={[styles.combChipText, cargo === option.value && styles.combChipTextActive]}>{option.label}</Text></TouchableOpacity>)}</View>
                 </>
               )}
 
@@ -560,6 +600,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
                     onChangeText={setAnio}
                   />
 
+                  <Text style={styles.inputLabel}>Rendimiento (km/L, opcional)</Text>
+                  <TextInput style={styles.input} placeholder="8.0" placeholderTextColor={colors.textoSecundario} keyboardType="decimal-pad" value={rendimiento} onChangeText={setRendimiento} />
+
                   <Text style={styles.inputLabel}>Tipo de combustible</Text>
                   <View style={styles.combRow}>
                     {(['Diesel', 'Gasolina'] as const).map((tipo) => (
@@ -602,14 +645,14 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
                     onChangeText={setDireccionGas}
                   />
 
-                  <Text style={styles.inputLabel}>Código QR</Text>
-                  <TextInput
+                  <View style={styles.qrToggleRow}><Text style={styles.inputLabel}>Requiere escanear QR</Text><Switch value={requiereQr} onValueChange={setRequiereQr} trackColor={{ true: colors.marca }} /></View>
+                  {requiereQr && <><Text style={styles.inputLabel}>Código QR</Text><TextInput
                     style={styles.input}
                     placeholder="Código QR"
                     placeholderTextColor={colors.textoSecundario}
                     value={codigoQr}
                     onChangeText={setCodigoQr}
-                  />
+                  /></>}
                 </>
               )}
 
@@ -777,6 +820,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textoPrincipal,
   },
+  qrToggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
   combRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   combChip: {
     flex: 1,
