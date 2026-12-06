@@ -16,7 +16,7 @@ import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { formatearFechaIsoShort, formatoLegible, parseFechaIso } from '../utils/fechas';
 import AppIcon from '../components/AppIcon';
-import { esOrdenAbierta, esOrdenCompletada } from '../utils/estadoOrden';
+import { esOrdenAbierta } from '../utils/estadoOrden';
 
 interface Props {
   user: any;
@@ -38,6 +38,7 @@ export default function HomeScreen({
   onOpenOrdersStatus,
 }: Props) {
   const [ordenes, setOrdenes] = useState<any[]>([]);
+  const [conteosOrdenes, setConteosOrdenes] = useState({ abiertas: 0, completadas: 0, vencidas: 0 });
   const [pendientesCount, setPendientesCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [preciosCombustible, setPreciosCombustible] = useState<any[]>([]);
@@ -63,14 +64,28 @@ export default function HomeScreen({
           })
         );
       } else {
-        const [solRes, ordRes] = await Promise.all([
-          fetchAutenticado(`${API_URL}/solicitudes`, { headers }).then((r) => r.json()).catch(() => []),
-          fetchAutenticado(`${API_URL}/ordenes`, { headers }).then((r) => r.json()).catch(() => []),
+        const [solRes, abiertasRes, completadasRes, vencidasRes] = await Promise.all([
+          fetchAutenticado(`${API_URL}/solicitudes`, { headers }),
+          fetchAutenticado(`${API_URL}/ordenes?estado=abierta,abierta_tarde`, { headers }),
+          fetchAutenticado(`${API_URL}/ordenes?estado=completada,completada_tarde`, { headers }),
+          fetchAutenticado(`${API_URL}/ordenes?estado=vencida`, { headers }),
         ]);
-        const solList = Array.isArray(solRes) ? solRes : solRes.data || [];
-        const ordList = Array.isArray(ordRes) ? ordRes : ordRes.data || [];
+        if (!solRes.ok || !abiertasRes.ok || !completadasRes.ok || !vencidasRes.ok) {
+          throw new Error('No se pudieron cargar los conteos del inicio.');
+        }
+        const [solJson, abiertasJson, completadasJson, vencidasJson] = await Promise.all([
+          solRes.json(), abiertasRes.json(), completadasRes.json(), vencidasRes.json(),
+        ]);
+        const solList = Array.isArray(solJson) ? solJson : solJson.data || [];
+        const abrirLista = Array.isArray(abiertasJson) ? abiertasJson : abiertasJson.data || [];
+        const totalDe = (json: any, lista: any[]) => Number(json.total ?? json.meta?.total ?? json.pagination?.total ?? lista.length);
         setPendientesCount(solList.filter((s: any) => s.estado === 'pendiente').length);
-        setOrdenes(ordList);
+        setConteosOrdenes({
+          abiertas: totalDe(abiertasJson, abrirLista),
+          completadas: totalDe(completadasJson, Array.isArray(completadasJson) ? completadasJson : completadasJson.data || []),
+          vencidas: totalDe(vencidasJson, Array.isArray(vencidasJson) ? vencidasJson : vencidasJson.data || []),
+        });
+        setOrdenes(abrirLista);
       }
     } catch {
     } finally {
@@ -193,9 +208,9 @@ export default function HomeScreen({
     );
   }
 
-  const abiertas = ordenes.filter((o) => esOrdenAbierta(o.estado)).length;
-  const completadas = ordenes.filter((o) => esOrdenCompletada(o.estado)).length;
-  const vencidas = ordenes.filter((o) => o.estado === 'vencida').length;
+  const abiertas = conteosOrdenes.abiertas;
+  const completadas = conteosOrdenes.completadas;
+  const vencidas = conteosOrdenes.vencidas;
 
   const proxima = ordenes
     .filter((o) => esOrdenAbierta(o.estado) && o.vence_apertura)
