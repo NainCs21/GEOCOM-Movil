@@ -21,6 +21,8 @@ interface Props {
   token: string;
   onOpenOrder: (id: number) => void;
   onBack?: () => void;
+  initialEstado?: string | null;
+  onInitialEstadoApplied?: () => void;
 }
 
 const ESTADOS = [
@@ -33,13 +35,13 @@ const ESTADOS = [
   { label: 'Completada tarde', value: 'completada_tarde' },
 ];
 
-export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
+export default function OrdenesScreen({ token, onOpenOrder, onBack, initialEstado, onInitialEstadoApplied }: Props) {
   const [ordenes, setOrdenes] = useState<any[]>([]);
   const [conductores, setConductores] = useState<any[]>([]);
   const [gasolineras, setGasolineras] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const [estadoSel, setEstadoSel] = useState<string | null>(null);
+  const [estadoSel, setEstadoSel] = useState<string | null>(initialEstado || null);
   const [conductorIdSel, setConductorIdSel] = useState<number | null>(null);
   const [gasolineraIdSel, setGasolineraIdSel] = useState<number | null>(null);
   const [desdeSel, setDesdeSel] = useState<string | null>(null);
@@ -53,6 +55,10 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
   const [tempHasta, setTempHasta] = useState('');
   const [busquedaConductor, setBusquedaConductor] = useState('');
   const [busquedaGasolinera, setBusquedaGasolinera] = useState('');
+
+  useEffect(() => {
+    if (initialEstado) onInitialEstadoApplied?.();
+  }, []);
 
   useEffect(() => {
     const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };

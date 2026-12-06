@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  SafeAreaView,
 } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
@@ -285,7 +286,8 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
       : 'Vehículo + Planta generadora';
 
   return (
-    <Modal visible={!!solicitud} animationType="slide">
+    <Modal visible={!!solicitud} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.flex}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -465,6 +467,7 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
           </KeyboardAvoidingView>
         </Modal>
       </KeyboardAvoidingView>
+      </SafeAreaView>
     </Modal>
   );
 }

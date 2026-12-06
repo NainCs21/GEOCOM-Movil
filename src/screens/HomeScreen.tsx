@@ -25,6 +25,7 @@ interface Props {
   setScreen: (s: string) => void;
   onOpenOrder: (id: number) => void;
   onOpenNuevaSolicitud: () => void;
+  onOpenOrdersStatus: (status: string) => void;
 }
 
 export default function HomeScreen({
@@ -34,6 +35,7 @@ export default function HomeScreen({
   setScreen,
   onOpenOrder,
   onOpenNuevaSolicitud,
+  onOpenOrdersStatus,
 }: Props) {
   const [ordenes, setOrdenes] = useState<any[]>([]);
   const [pendientesCount, setPendientesCount] = useState(0);
@@ -274,18 +276,18 @@ export default function HomeScreen({
         </View>
 
         <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${abiertas} órdenes abiertas`} style={styles.kpiCard} onPress={() => onOpenOrdersStatus('abierta,abierta_tarde')}>
             <Text style={[styles.kpiNum, { color: colors.abierta }]}>{abiertas}</Text>
             <Text style={styles.kpiLabel}>ABIERTA</Text>
-          </View>
-          <View style={styles.kpiCard}>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${completadas} órdenes completadas`} style={styles.kpiCard} onPress={() => onOpenOrdersStatus('completada,completada_tarde')}>
             <Text style={[styles.kpiNum, { color: colors.completada }]}>{completadas}</Text>
             <Text style={styles.kpiLabel}>COMPLETADA</Text>
-          </View>
-          <View style={styles.kpiCard}>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${vencidas} órdenes vencidas`} style={styles.kpiCard} onPress={() => onOpenOrdersStatus('vencida')}>
             <Text style={[styles.kpiNum, { color: colors.vencida }]}>{vencidas}</Text>
             <Text style={styles.kpiLabel}>VENCIDA</Text>
-          </View>
+          </TouchableOpacity>
         </View>
 
         {preciosCombustible.length > 0 && (

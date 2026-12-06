@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  SafeAreaView,
 } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
@@ -108,7 +109,8 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
   };
 
   return (
-    <Modal visible={visible} animationType="slide">
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.flex}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -215,6 +217,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
           {errorMsg && <Text style={styles.errorText}>{errorMsg}</Text>}
         </ScrollView>
       </KeyboardAvoidingView>
+      </SafeAreaView>
     </Modal>
   );
 }

@@ -95,6 +95,8 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
               <TouchableOpacity style={styles.cardItem} onPress={() => onOpenOrder(item.id)}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderNumber}>Orden #{item.numero_orden}</Text>
+                </View>
+                <View style={styles.badgeRow}>
                   <View style={[styles.badge, { backgroundColor: badge.bg }]}>
                     <Text style={[styles.badgeText, { color: badge.text }]}>{badge.label}</Text>
                   </View>
@@ -154,8 +156,9 @@ const styles = StyleSheet.create({
     borderColor: colors.borde,
     marginBottom: 12,
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  orderNumber: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal },
+  cardHeader: { flexDirection: 'row', alignItems: 'center' },
+  orderNumber: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal, flexShrink: 1 },
+  badgeRow: { flexDirection: 'row', marginTop: 10 },
   badge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
   badgeText: { fontSize: 11, fontWeight: '700' },
   stationText: { fontSize: 14, color: colors.textoSecundario, marginTop: 6 },

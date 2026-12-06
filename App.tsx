@@ -57,6 +57,7 @@ export default function App() {
 
   const [selectedOrdenId, setSelectedOrdenId] = useState<number | null>(null);
   const [selectedOrden, setSelectedOrden] = useState<any | null>(null);
+  const [ordenesEstadoInicial, setOrdenesEstadoInicial] = useState<string | null>(null);
 
   const [nuevaSolicitudVisible, setNuevaSolicitudVisible] = useState(false);
   const [solicitudParaAsignar, setSolicitudParaAsignar] = useState<any | null>(null);
@@ -331,6 +332,7 @@ export default function App() {
                         setSelectedOrdenId(id);
                       }}
                       onOpenNuevaSolicitud={() => setNuevaSolicitudVisible(true)}
+                      onOpenOrdersStatus={(status) => { setOrdenesEstadoInicial(status); setCurrentScreen('ordenes'); }}
                     />
                   )}
                   {currentScreen === 'solicitudes' && (
@@ -346,6 +348,8 @@ export default function App() {
                     <OrdenesScreen
                       key={`ord-${refreshKey}`}
                       token={token}
+                      initialEstado={ordenesEstadoInicial}
+                      onInitialEstadoApplied={() => setOrdenesEstadoInicial(null)}
                       onOpenOrder={(id) => {
                         setSelectedOrden(null);
                         setSelectedOrdenId(id);

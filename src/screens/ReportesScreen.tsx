@@ -10,6 +10,7 @@ import {
   Alert,
   Modal,
   TextInput,
+  ScrollView,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -306,7 +307,7 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
         </TouchableOpacity>
       </View>
 
-      <View style={styles.body}>
+      <ScrollView style={styles.body} contentContainerStyle={styles.reportContent} keyboardShouldPersistTaps="handled">
         <View style={styles.cardResumen}>
           <Text style={styles.resumenTitulo}>
             {tab === 'conductor'
@@ -346,12 +347,8 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
           })}
         </View>}
 
-        <FlatList
-          data={datos}
-          keyExtractor={(_, index) => index.toString()}
-          contentContainerStyle={{ paddingBottom: 88 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity style={styles.cardItem} onPress={() => mostrarDetalle(item)}>
+        {datos.map((item, index) => (
+            <TouchableOpacity key={String(item.id || item.conductor_id || item.gasolinera_id || index)} style={styles.cardItem} onPress={() => mostrarDetalle(item)}>
               <Text style={styles.itemTitle}>
                 {item.nombre_conductor || item.nombre_gasolinera}
               </Text>
@@ -359,16 +356,10 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
                 {item.cantidad_ordenes} órdenes · L {formatearMonto(item.monto_total)}
               </Text>
             </TouchableOpacity>
-          )}
-          ListEmptyComponent={
-            loading ? (
-              <ActivityIndicator color={colors.marca} style={{ marginTop: 24 }} />
-            ) : (
-              <Text style={styles.emptyText}>No hay órdenes completadas en este periodo</Text>
-            )
-          }
-        />
-      </View>
+        ))}
+        {loading && <ActivityIndicator color={colors.marca} style={{ marginVertical: 24 }} />}
+        {!loading && datos.length === 0 && <Text style={styles.emptyText}>No hay órdenes completadas en este periodo</Text>}
+      </ScrollView>
 
       <Modal visible={customModal} transparent animationType="fade">
         <KeyboardAvoidingView
@@ -479,6 +470,7 @@ const styles = StyleSheet.create({
   },
   btnPeriodoText: { fontSize: 13, fontWeight: '600', color: colors.textoPrincipal },
   body: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
+  reportContent: { paddingBottom: 120 },
   cardResumen: {
     backgroundColor: colors.marcaClaro,
     borderRadius: 16,

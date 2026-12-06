@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   ScrollView,
+  SafeAreaView,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { API_URL } from '../api/config';
@@ -87,7 +88,8 @@ export default function EscanearQrModal({ visible, onClose, token, onScanned }: 
   if (!visible) return null;
 
   return (
-    <Modal visible={visible} animationType="slide">
+    <Modal visible={visible} animationType="slide" onRequestClose={handleCerrar}>
+      <SafeAreaView style={styles.flex}>
       <View style={styles.flex}>
         <View style={styles.topHeader}>
           <TouchableOpacity onPress={handleCerrar} style={styles.backBtn}>
@@ -134,6 +136,7 @@ export default function EscanearQrModal({ visible, onClose, token, onScanned }: 
           )}
         </ScrollView>
       </View>
+      </SafeAreaView>
     </Modal>
   );
 }
