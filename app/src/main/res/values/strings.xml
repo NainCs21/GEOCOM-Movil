@@ -545,4 +545,20 @@
     <string name="horas_vigencia_2">2 horas</string>
     <string name="horas_vigencia_3">3 horas</string>
     <string name="error_selecciona_horas_vigencia">Selecciona las horas de vigencia.</string>
+
+    <!-- Historial del conductor: sus solicitudes y el estado de cada una -->
+    <string name="filtro_solicitudes">Solicitudes</string>
+    <string name="sin_solicitudes_todavia">Todavía no has enviado solicitudes.</string>
+    <string name="estado_solicitud_pendiente">Pendiente de aprobación</string>
+    <string name="estado_solicitud_aprobada">Aprobada</string>
+    <string name="estado_solicitud_rechazada">Rechazada</string>
+    <string name="solicitud_enviada">Solicitud enviada</string>
+    <string name="orden_ya_no_disponible">Esta orden ya no está disponible. Es posible que haya vencido.</string>
+
+    <!-- Cuentas de administradores y supervisores -->
+    <string name="usa_mi_perfil_para_tu_cuenta">Para tu propia cuenta usa Mi perfil.</string>
+    <string name="desactivar_usuario_mensaje">¿Desactivar esta cuenta? La persona ya no podrá iniciar sesión hasta que la reactives.</string>
+    <string name="reactivar_usuario_mensaje">¿Reactivar esta cuenta? La persona podrá volver a iniciar sesión.</string>
+    <string name="usuario_desactivado">Cuenta desactivada</string>
+    <string name="usuario_reactivado">Cuenta reactivada</string>
 </resources>

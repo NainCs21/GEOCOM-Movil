@@ -96,20 +96,30 @@ interface ApiService {
         @Body body: Map<String, @JvmSuppressWildcards Any?>,
     ): MensajeResponse
 
+    @PUT("usuarios/{id}/estado")
+    suspend fun cambiarEstadoUsuario(
+        @Path("id") id: Int,
+        @Body body: Map<String, @JvmSuppressWildcards Any?>,
+    ): EstadoUsuarioResp
+
     @GET("conductores")
-    suspend fun listarConductores(): PaginaRespuesta<Conductor>
+    suspend fun listarConductores(@Query("page") page: Int? = null): PaginaRespuesta<Conductor>
 
     @GET("conductores/{id}")
     suspend fun verConductor(@Path("id") id: Int): Conductor
 
     @GET("vehiculos")
-    suspend fun listarVehiculos(@Query("todos") todos: Int? = null): PaginaRespuesta<Vehiculo>
+    suspend fun listarVehiculos(
+        // "todos" o "inactivos": solo lo respetan admin y supervisor; el conductor siempre recibe los activos
+        @Query("estado") estado: String? = null,
+        @Query("page") page: Int? = null,
+    ): PaginaRespuesta<Vehiculo>
 
     @GET("vehiculos/{id}")
     suspend fun verVehiculo(@Path("id") id: Int): Vehiculo
 
     @GET("gasolineras")
-    suspend fun listarGasolineras(): PaginaRespuesta<Gasolinera>
+    suspend fun listarGasolineras(@Query("page") page: Int? = null): PaginaRespuesta<Gasolinera>
 
     @GET("gasolineras/{id}")
     suspend fun verGasolinera(@Path("id") id: Int): Gasolinera

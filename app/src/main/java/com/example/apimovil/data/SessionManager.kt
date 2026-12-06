@@ -8,6 +8,7 @@ import androidx.security.crypto.MasterKey
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Administra la sesion local del usuario de forma segura con EncryptedSharedPreferences
 object SessionManager {
@@ -165,10 +166,12 @@ object SessionManager {
         return msg
     }
 
-    // Llama al endpoint POST /logout del servidor y luego borra la sesion local
+    // Llama al endpoint POST /logout del servidor y luego borra la sesion local. Sin internet no se espera el timeout completo: a los 4 segundos se cierra igual.
     suspend fun cerrarSesionRemotaYLocal() {
         try {
-            ApiClient.api.logout()
+            withTimeoutOrNull(4_000L) {
+                ApiClient.api.logout()
+            }
         } catch (_: Exception) {
             // Si falla por red o token expirado, igual se limpia la sesion local
         }

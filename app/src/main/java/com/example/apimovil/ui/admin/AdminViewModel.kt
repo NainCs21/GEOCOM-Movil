@@ -312,7 +312,7 @@ class AdminViewModel : ViewModel() {
         viewModelScope.launch {
             _vehiculos.value = UiState(loading = true, data = _vehiculos.value.data)
             try {
-                val lista = ApiClient.api.listarVehiculos(todos = 1).data
+                val lista = ApiClient.api.listarVehiculos(estado = "todos").data
                 _vehiculos.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e

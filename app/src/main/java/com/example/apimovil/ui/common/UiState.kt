@@ -16,7 +16,8 @@ data class UiState<T>(
     val data: T? = null,
     val error: String? = null,
     val camposError: Map<String, String> = emptyMap(),
-    val reintentarEnSeg: Int? = null
+    val reintentarEnSeg: Int? = null,
+    val codigo: Int? = null
 )
 
 data class ErrorInterpretado(
@@ -49,7 +50,12 @@ fun interpretarError(error: Exception): ErrorInterpretado {
 
         when (code) {
             400 -> return ErrorInterpretado(code, serverMsg ?: "No se pudo procesar la solicitud. Revisa los datos e intenta de nuevo.")
-            401 -> return ErrorInterpretado(code, "Correo o contraseña incorrectos.")
+            401 -> {
+                // La API manda el motivo real: credenciales malas en el login, contraseña de
+                // confirmación incorrecta o sesión expirada. Solo si no viene se usa el texto del login.
+                val msg = if (serverMsg != null && contieneEspanol(serverMsg)) serverMsg else "Correo o contraseña incorrectos."
+                return ErrorInterpretado(code, msg)
+            }
             403 -> {
                 val msg = if (serverMsg != null && contieneEspanol(serverMsg)) serverMsg else "No tienes permiso para hacer esto."
                 return ErrorInterpretado(code, msg)
@@ -75,9 +81,15 @@ fun interpretarError(error: Exception): ErrorInterpretado {
                 return ErrorInterpretado(code, primerError, campos)
             }
             429 -> {
+                // El bloqueo del escaneo QR dura hasta 15 minutos y no trae Retry-After:
+                // se respeta el mensaje del servidor y solo se cuenta si el tiempo es conocido.
                 val retryHeader = error.response()?.headers()?.get("Retry-After")
-                val retrySecs = retryHeader?.toIntOrNull() ?: 60
-                val msg = "Demasiados intentos. Intenta de nuevo en $retrySecs s"
+                val retrySecs = retryHeader?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+                val msg = when {
+                    serverMsg != null && contieneEspanol(serverMsg) && retrySecs == null -> serverMsg
+                    retrySecs != null -> "Demasiados intentos. Intenta de nuevo en $retrySecs s"
+                    else -> "Demasiados intentos. Espera un momento e intenta de nuevo."
+                }
                 return ErrorInterpretado(code, msg, reintentarEnSeg = retrySecs)
             }
             in 500..599 -> return ErrorInterpretado(code, "El servidor tuvo un problema. Intenta de nuevo en unos minutos.")

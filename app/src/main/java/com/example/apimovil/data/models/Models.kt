@@ -66,6 +66,12 @@ data class UsuarioSistema(
     val activo: Boolean = true
 )
 
+// Respuesta de PUT usuarios/{id}/estado
+data class EstadoUsuarioResp(
+    val id: Int,
+    val activo: Boolean
+)
+
 // Modelos para solicitudes de combustible
 data class SolicitudRequest(
     val tipo_destino: String,
