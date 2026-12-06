@@ -26,6 +26,7 @@ interface Props {
 
 type TabCatalogo = 'conductores' | 'vehiculos' | 'gasolineras';
 type FiltroCombustible = 'todos' | 'gasolina' | 'diesel';
+type FiltroEstado = 'todos' | 'activos' | 'inactivos';
 
 export default function CatalogosScreen({ token, user, onBack }: Props) {
   const [tab, setTab] = useState<TabCatalogo>('conductores');
@@ -35,6 +36,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   // Filtros de vehículos (igual que CatalogosFragment.kt)
   const [busquedaVehiculo, setBusquedaVehiculo] = useState('');
   const [filtroCombustible, setFiltroCombustible] = useState<FiltroCombustible>('todos');
+  const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>('todos');
 
   // Modal de creación / edición
   const [modalVisible, setModalVisible] = useState(false);
@@ -68,7 +70,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   const cargarDatos = async () => {
     setLoading(true);
     try {
-      const endpoint = tab === 'vehiculos' ? `${API_URL}/vehiculos?todos=1` : `${API_URL}/${tab}`;
+      const endpoint = tab === 'vehiculos' ? `${API_URL}/vehiculos?estado=todos` : `${API_URL}/${tab}`;
       const res = await fetchAutenticado(endpoint, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
@@ -86,9 +88,17 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   }, [tab, token]);
 
   const itemsFiltrados = useMemo(() => {
-    if (tab !== 'vehiculos') return items;
     const q = busquedaVehiculo.trim().toLowerCase();
     return items.filter((veh) => {
+      const activo = veh.activo !== false;
+      const matchEstado = filtroEstado === 'todos' || (filtroEstado === 'activos' ? activo : !activo);
+      const texto = tab === 'conductores'
+        ? `${veh.usuario?.name || ''} ${veh.usuario?.email || ''} ${veh.telefono || ''} ${veh.cargo || ''}`.toLowerCase()
+        : tab === 'vehiculos'
+        ? `${veh.placa || ''} ${veh.marca || ''} ${veh.modelo || ''} ${veh.anio || ''} ${veh.tipo_combustible || ''}`.toLowerCase()
+        : `${veh.nombre || ''} ${veh.direccion || ''} ${veh.codigo_qr || ''}`.toLowerCase();
+      const matchTexto = !q || texto.includes(q);
+      if (tab !== 'vehiculos') return matchEstado && matchTexto;
       const comb = (veh.tipo_combustible || '').toLowerCase();
       const matchComb =
         filtroCombustible === 'todos'
@@ -97,11 +107,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
           ? comb === 'gasolina'
           : comb.includes('diesel') || comb.includes('diésel');
 
-      const texto = `${veh.placa} ${veh.marca} ${veh.modelo} ${veh.anio || ''} ${comb}`.toLowerCase();
-      const matchTexto = !q || texto.includes(q);
-      return matchComb && matchTexto;
+      return matchEstado && matchComb && matchTexto;
     });
-  }, [items, tab, busquedaVehiculo, filtroCombustible]);
+  }, [items, tab, busquedaVehiculo, filtroCombustible, filtroEstado]);
 
   const abrirNuevo = () => {
     setEditando(null);
@@ -334,17 +342,20 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
         ))}
       </View>
 
-      {/* Buscador y filtros exclusivos de Vehículos */}
-      {tab === 'vehiculos' && (
+      {/* Búsqueda común y filtros del catálogo */}
+      {
         <View style={styles.filtrosVehiculosBox}>
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar por placa, marca, modelo..."
+            placeholder={tab === 'conductores' ? 'Buscar por nombre, correo o teléfono...' : tab === 'vehiculos' ? 'Buscar por placa, marca, modelo...' : 'Buscar gasolinera o dirección...'}
             placeholderTextColor={colors.textoSecundario}
             value={busquedaVehiculo}
             onChangeText={setBusquedaVehiculo}
           />
           <View style={styles.combFilterRow}>
+            {([{ id: 'todos', label: 'Todos' }, { id: 'activos', label: 'Activos' }, { id: 'inactivos', label: 'Inactivos' }] as const).map((f) => <TouchableOpacity key={f.id} style={[styles.filterChip, filtroEstado === f.id && styles.filterChipActive]} onPress={() => setFiltroEstado(f.id)}><Text style={[styles.filterChipText, filtroEstado === f.id && styles.filterChipTextActive]}>{f.label}</Text></TouchableOpacity>)}
+          </View>
+          {tab === 'vehiculos' && <View style={styles.combFilterRow}>
             {(
               [
                 { id: 'todos', label: 'Todos' },
@@ -368,8 +379,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
               </TouchableOpacity>
             ))}
           </View>
+          }
         </View>
-      )}
+      }
 
       <FlatList
         data={itemsFiltrados}
@@ -388,7 +400,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
             subtitulo = `${item.tipo_combustible}${inactivoTag}`;
           } else {
             titulo = item.nombre;
-            subtitulo = `${item.direccion || '—'} · QR: ${item.codigo_qr}`;
+            subtitulo = `${item.direccion || '—'} · QR: ${item.codigo_qr}${inactivoTag}`;
           }
 
           return (
