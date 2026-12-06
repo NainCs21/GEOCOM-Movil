@@ -71,21 +71,6 @@ export default function EscanearQrModal({ visible, onClose, token, onScanned }: 
         return;
       }
 
-      const ordRes = await fetch(`${API_URL}/ordenes`, {
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const ordData = await ordRes.json();
-      const lista = Array.isArray(ordData) ? ordData : ordData.data || [];
-      const ordenAbierta = lista.find(
-        (o: any) => o.estado === 'abierta' || o.estado === 'rehabilitada'
-      );
-
-      if (ordenAbierta) {
-        onScanned(ordenAbierta);
-        handleCerrar();
-        return;
-      }
-
       throw new Error(
         json.mensaje || json.message || 'No tienes una orden pendiente para esta gasolinera.'
       );

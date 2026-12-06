@@ -23,6 +23,7 @@ import { formatoLegible, normalizarUrlApi, parseFechaIso } from '../utils/fechas
 import { generarYCompartirFacturaPdf } from '../utils/facturaPdf';
 import AppIcon from '../components/AppIcon';
 import { formatearLempiras } from '../utils/formatoMoneda';
+import { esOrdenAbierta } from '../utils/estadoOrden';
 
 interface Props {
   ordenId: number;
@@ -60,6 +61,7 @@ export default function OrdenDetalleScreen({
 
   const [justifModalVisible, setJustifModalVisible] = useState(false);
   const [justifTexto, setJustifTexto] = useState('');
+  const [justifError, setJustifError] = useState<string | null>(null);
   const [justifGuardadaSesion, setJustifGuardadaSesion] = useState('');
   const [pendienteCaptura, setPendienteCaptura] = useState<{
     detalleId: number;
@@ -76,6 +78,10 @@ export default function OrdenDetalleScreen({
       const res = await fetch(`${API_URL}/ordenes/${ordenId}`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
+      if (res.status === 404 && orden) {
+        setOrden((current: any) => current ? { ...current, estado: 'vencida' } : current);
+        return;
+      }
       const data = await res.json();
       setOrden(data);
     } catch (e: any) {
@@ -94,13 +100,15 @@ export default function OrdenDetalleScreen({
   }, [ordenId, ordenData]);
 
   useEffect(() => {
-    if (orden?.vence_apertura && (orden.estado === 'abierta' || orden.estado === 'rehabilitada')) {
+    if (orden?.vence_apertura && esOrdenAbierta(orden.estado)) {
       const interval = setInterval(() => {
         const vence = parseFechaIso(orden.vence_apertura).getTime();
         const diff = vence - Date.now();
         if (diff <= 0) {
           setMinutosRestantes('Tiempo agotado');
+          setOrden((current: any) => current ? { ...current, estado: 'vencida' } : current);
           clearInterval(interval);
+          fetchOrden();
         } else {
           const m = Math.floor(diff / 60000);
           const s = Math.floor((diff % 60000) / 1000);
@@ -139,8 +147,8 @@ export default function OrdenDetalleScreen({
 
   const iniciarCaptura = (detalleId: number, tipoFoto: string) => {
     setPendienteCaptura({ detalleId, tipo: tipoFoto });
-    if (orden?.estado === 'rehabilitada') {
-      const previa = orden?.justificacion_tardanza || justifGuardadaSesion;
+    if (orden?.estado === 'abierta_tarde') {
+      const previa = orden?.justificacion || orden?.justificacion_tardanza || justifGuardadaSesion;
       if (previa && previa.trim()) {
         setJustifTexto(previa.trim());
         if (onAbrirInstruccion) {
@@ -148,6 +156,7 @@ export default function OrdenDetalleScreen({
         }
       } else {
         setJustifTexto('');
+        setJustifError(null);
         setJustifModalVisible(true);
       }
     } else {
@@ -322,11 +331,8 @@ export default function OrdenDetalleScreen({
   const puedeGenerarFactura = !isConductor;
   const isPendiente = orden.estado === 'pendiente';
   const isVencida = orden.estado === 'vencida';
-  const isRehabilitada = orden.estado === 'rehabilitada';
-  const isTarde =
-    orden.estado === 'tarde' ||
-    orden.estado === 'tardio' ||
-    orden.estado === 'completado_tardio';
+  const isRehabilitada = orden.estado === 'abierta_tarde';
+  const isTarde = orden.estado === 'completada_tarde';
   const isCompletada = orden.estado === 'completada' || isTarde;
 
   const lineas = orden.detalles || [];
@@ -335,8 +341,7 @@ export default function OrdenDetalleScreen({
   let totalRequeridas = 0;
   let totalSubidas = 0;
   lineas.forEach((l: any) => {
-    const mgp = l.tipo_destino === 'mgp' || !l.vehiculo_id;
-    const reqs = mgp ? ['bomba', 'tanque', 'factura'] : ['bomba', 'tablero', 'tanque', 'factura'];
+    const reqs = ['bomba', 'tablero', 'tanque', 'factura'];
     const tiposSubidos = new Set((l.evidencias || []).map((e: any) => e.tipo));
     reqs.forEach((r) => {
       totalRequeridas += 1;
@@ -350,7 +355,7 @@ export default function OrdenDetalleScreen({
   const evidenciasFaltantesCount = Math.max(0, totalRequeridas - totalSubidas);
 
   const isOpen =
-    (orden.estado === 'abierta' || isRehabilitada) && !todasLineasCompletas;
+    esOrdenAbierta(orden.estado) && !todasLineasCompletas && minutosRestantes !== 'Tiempo agotado';
 
   const badgeStyle = () => {
     switch (orden.estado) {
@@ -362,12 +367,10 @@ export default function OrdenDetalleScreen({
         return { bg: colors.completadaFondo, text: colors.completada, label: 'COMPLETADA' };
       case 'vencida':
         return { bg: colors.vencidaFondo, text: colors.vencida, label: 'VENCIDA' };
-      case 'rehabilitada':
-        return { bg: colors.abiertaFondo, text: colors.marca, label: 'REHABILITADA' };
-      case 'tarde':
-      case 'tardio':
-      case 'completado_tardio':
-        return { bg: colors.vencidaFondo, text: colors.vencida, label: 'COMPLETADO TARDÍO' };
+      case 'abierta_tarde':
+        return { bg: colors.abiertaFondo, text: colors.marca, label: 'ABIERTA TARDE' };
+      case 'completada_tarde':
+        return { bg: colors.vencidaFondo, text: colors.vencida, label: 'COMPLETADA TARDE' };
       default:
         return {
           bg: colors.pendienteFondo,
@@ -379,7 +382,7 @@ export default function OrdenDetalleScreen({
 
   const badge = badgeStyle();
   const justificacionVisible =
-    orden.justificacion_tardanza ||
+    orden.justificacion || orden.justificacion_tardanza ||
     lineas.find((l: any) => l.justificacion_tardanza)?.justificacion_tardanza ||
     null;
 
@@ -440,7 +443,7 @@ export default function OrdenDetalleScreen({
           <>
             {isOpen && isConductor && (
               <View style={styles.warningCard}>
-                <Text style={{ fontSize: 26, marginRight: 14 }}>⏰</Text>
+                <AppIcon name="timer" size={24} color={colors.advertenciaTexto} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.warningTimer}>{minutosRestantes}</Text>
                   <Text style={styles.warningSub}>
@@ -503,16 +506,17 @@ export default function OrdenDetalleScreen({
                   const raw = evidenciasMap[tipo]?.url || fotosLocales[`${linea.id}_${tipo}`] || null;
                   return raw ? normalizarUrlApi(raw) : null;
                 };
+                const fotosSubidasLinea = ['bomba', 'tablero', 'tanque', 'factura']
+                  .filter((tipo) => evidenciasMap[tipo]?.url || fotosLocales[`${linea.id}_${tipo}`]).length;
 
                 const filasEvidencia = [
-                  { key: 'bomba', label: '1. Bomba (cantidad llenada)', esTableroMgp: false },
+                  { key: 'bomba', label: '1. Bomba dispensadora' },
                   {
                     key: 'tablero',
-                    label: esMgp ? '2. Tablero del carro (Opcional - MGP)' : '2. Tablero del carro',
-                    esTableroMgp: esMgp,
+                    label: '2. Indicador de combustible',
                   },
-                  { key: 'tanque', label: '3. Tanque (evidencia de llenado)', esTableroMgp: false },
-                  { key: 'factura', label: '4. Factura emitida', esTableroMgp: false },
+                  { key: 'tanque', label: '3. Tanque de combustible' },
+                  { key: 'factura', label: '4. Factura o recibo' },
                 ];
 
                 return (
@@ -533,6 +537,7 @@ export default function OrdenDetalleScreen({
                     <Text style={styles.lineaMonto}>
                       Monto autorizado: {formatearLempiras(linea.monto)}
                     </Text>
+                    <Text style={styles.evidenciaProgreso}>{fotosSubidasLinea} de 4 fotos</Text>
 
                     {filasEvidencia.map((ev) => {
                       const targetUrl = getTarget(ev.key);
@@ -542,11 +547,7 @@ export default function OrdenDetalleScreen({
                         <View key={ev.key} style={styles.evidenciaRow}>
                           <Text style={styles.evidenciaLabel}>{ev.label}</Text>
 
-                          {ev.esTableroMgp ? (
-                            <Text style={styles.noAplicaText}>
-                              {isConductor ? 'No aplica (MGP)' : 'No aplica'}
-                            </Text>
-                          ) : isConductor && isOpen && !subido ? (
+                          {isConductor && isOpen && !subido ? (
                             <TouchableOpacity
                               style={styles.btnSubirFoto}
                               onPress={() => iniciarCaptura(linea.id, ev.key)}
@@ -637,7 +638,7 @@ export default function OrdenDetalleScreen({
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Rehabilitar orden</Text>
             <Text style={styles.rehabDesc}>
-              Indica cuántas horas adicionales tendrá el conductor para completar las evidencias faltantes (1 a 3 horas).
+              La orden se abrirá de inmediato. El conductor podrá subir las evidencias que le falten sin escanear el QR, tendrá 15 minutos para hacerlo y deberá escribir la justificación de la entrega tardía.
             </Text>
 
             <View style={styles.horasChipsRow}>
@@ -700,27 +701,32 @@ export default function OrdenDetalleScreen({
         >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Justificación de entrega tardía</Text>
+            <Text style={styles.rehabDesc}>Explica por qué la entrega se hizo tarde. Se guardará con la primera foto que subas.</Text>
             <TextInput
               style={styles.justifInput}
               placeholder="Ingresa el motivo por el cual se entrega tarde este pedido:"
               value={justifTexto}
-              onChangeText={setJustifTexto}
+              onChangeText={(value) => { setJustifTexto(value); setJustifError(null); }}
               multiline
+              maxLength={500}
             />
+            {justifError && <Text style={styles.errorInline}>{justifError}</Text>}
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <TouchableOpacity
                 style={[styles.modalCloseBtn, { backgroundColor: colors.textoSecundario }]}
-                onPress={() => setJustifModalVisible(false)}
+                onPress={() => { setJustifModalVisible(false); setJustifError(null); }}
               >
                 <Text style={styles.modalCloseText}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalCloseBtn}
                 onPress={() => {
-                  if (!justifTexto.trim()) {
-                    Alert.alert('Aviso', 'Debes ingresar una justificación.');
+                  const justificacion = justifTexto.trim();
+                  if (justificacion.length < 5) {
+                    setJustifError(justificacion ? `Escribe al menos 5 caracteres (llevas ${justificacion.length}).` : 'Ingresa la justificación de la entrega tardía.');
                     return;
                   }
+                  setJustifTexto(justificacion);
                   setJustifModalVisible(false);
                   if (pendienteCaptura && onAbrirInstruccion) {
                     onAbrirInstruccion(pendienteCaptura.detalleId, pendienteCaptura.tipo);
@@ -879,6 +885,7 @@ const styles = StyleSheet.create({
   },
   lineaTitle: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal },
   lineaMonto: { fontSize: 15, color: colors.textoSecundario, marginTop: 4, marginBottom: 12 },
+  evidenciaProgreso: { color: colors.textoSecundario, fontSize: 12, marginBottom: 8 },
   evidenciaRow: {
     flexDirection: 'row',
     alignItems: 'center',

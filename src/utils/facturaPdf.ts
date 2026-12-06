@@ -27,12 +27,10 @@ function etiquetaEstadoPdf(est: string): string {
       return 'COMPLETADA';
     case 'vencida':
       return 'VENCIDA';
-    case 'rehabilitada':
-      return 'REHABILITADA';
-    case 'tarde':
-    case 'tardio':
-    case 'completado_tardio':
-      return 'COMPLETADO TARDÍO';
+    case 'abierta_tarde':
+      return 'ABIERTA TARDE';
+    case 'completada_tarde':
+      return 'COMPLETADA TARDE';
     default:
       return (est || '').toUpperCase();
   }

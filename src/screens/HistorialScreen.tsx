@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
+import { esOrdenCompletada } from '../utils/estadoOrden';
 
 interface Props {
   token: string;
@@ -27,7 +28,7 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
 
   const esEstadoCompletado = (estado?: string) => {
     const est = (estado || '').toLowerCase();
-    return est === 'completada' || est === 'tarde' || est === 'tardio' || est === 'completado_tardio';
+    return esOrdenCompletada(est);
   };
 
   const filtradas =
@@ -39,16 +40,14 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
     switch (estado?.toLowerCase()) {
       case 'abierta':
         return { bg: colors.abiertaFondo, text: colors.abierta, label: 'ABIERTA' };
+      case 'abierta_tarde':
+        return { bg: colors.abiertaFondo, text: colors.marca, label: 'ABIERTA TARDE' };
       case 'completada':
         return { bg: colors.completadaFondo, text: colors.completada, label: 'COMPLETADA' };
       case 'vencida':
         return { bg: colors.vencidaFondo, text: colors.vencida, label: 'VENCIDA' };
-      case 'rehabilitada':
-        return { bg: colors.abiertaFondo, text: colors.marca, label: 'REHABILITADA' };
-      case 'tarde':
-      case 'tardio':
-      case 'completado_tardio':
-        return { bg: colors.vencidaFondo, text: colors.vencida, label: 'COMPLETADO TARDÍO' };
+      case 'completada_tarde':
+        return { bg: colors.vencidaFondo, text: colors.vencida, label: 'COMPLETADA TARDE' };
       default:
         return { bg: colors.pendienteFondo, text: colors.pendiente, label: 'PENDIENTE' };
     }

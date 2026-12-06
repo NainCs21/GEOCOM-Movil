@@ -15,6 +15,7 @@ import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { formatearFechaIsoShort, formatoLegible, parseFechaIso } from '../utils/fechas';
 import AppIcon from '../components/AppIcon';
+import { esOrdenAbierta, esOrdenCompletada } from '../utils/estadoOrden';
 
 interface Props {
   user: any;
@@ -55,7 +56,7 @@ export default function HomeScreen({
         setOrdenes(
           lista.filter((o: any) => {
             const est = (o.estado || '').toLowerCase();
-            return est !== 'completada' && est !== 'tarde' && est !== 'tardio' && est !== 'completado_tardio';
+            return est === 'pendiente' || esOrdenAbierta(est);
           })
         );
       } else {
@@ -103,12 +104,10 @@ export default function HomeScreen({
         return 'COMPLETADA';
       case 'vencida':
         return 'VENCIDA';
-      case 'rehabilitada':
-        return 'REHABILITADA';
-      case 'tarde':
-      case 'tardio':
-      case 'completado_tardio':
-        return 'COMPLETADO TARDÍO';
+      case 'abierta_tarde':
+        return 'ABIERTA TARDE';
+      case 'completada_tarde':
+        return 'COMPLETADA TARDE';
       default:
         return (est || '').toUpperCase();
     }
@@ -123,11 +122,9 @@ export default function HomeScreen({
       case 'completada':
         return { bg: colors.completadaFondo, fg: colors.completada };
       case 'vencida':
-      case 'tarde':
-      case 'tardio':
-      case 'completado_tardio':
+      case 'completada_tarde':
         return { bg: colors.vencidaFondo, fg: colors.vencida };
-      case 'rehabilitada':
+      case 'abierta_tarde':
         return { bg: colors.abiertaFondo, fg: colors.marca };
       default:
         return { bg: colors.pendienteFondo, fg: colors.pendiente };
@@ -193,20 +190,12 @@ export default function HomeScreen({
     );
   }
 
-  const abiertas = ordenes.filter(
-    (o) => o.estado === 'abierta' || o.estado === 'rehabilitada'
-  ).length;
-  const completadas = ordenes.filter(
-    (o) =>
-      o.estado === 'completada' ||
-      o.estado === 'tarde' ||
-      o.estado === 'tardio' ||
-      o.estado === 'completado_tardio'
-  ).length;
+  const abiertas = ordenes.filter((o) => esOrdenAbierta(o.estado)).length;
+  const completadas = ordenes.filter((o) => esOrdenCompletada(o.estado)).length;
   const vencidas = ordenes.filter((o) => o.estado === 'vencida').length;
 
   const proxima = ordenes
-    .filter((o) => (o.estado === 'abierta' || o.estado === 'rehabilitada') && o.vence_apertura)
+    .filter((o) => esOrdenAbierta(o.estado) && o.vence_apertura)
     .sort(
       (a, b) =>
         parseFechaIso(a.vence_apertura).getTime() - parseFechaIso(b.vence_apertura).getTime()

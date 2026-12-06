@@ -23,13 +23,13 @@ interface Props {
 }
 
 const ESTADOS = [
-  'Todos los estados',
-  'pendiente',
-  'abierta',
-  'completada',
-  'vencida',
-  'rehabilitada',
-  'tardio',
+  { label: 'Todos los estados', value: null },
+  { label: 'Pendientes', value: 'pendiente' },
+  { label: 'Abiertas', value: 'abierta,abierta_tarde' },
+  { label: 'Completadas', value: 'completada,completada_tarde' },
+  { label: 'Vencidas', value: 'vencida' },
+  { label: 'Abierta tarde', value: 'abierta_tarde' },
+  { label: 'Completada tarde', value: 'completada_tarde' },
 ];
 
 export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
@@ -109,12 +109,10 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
         return 'COMPLETADA';
       case 'vencida':
         return 'VENCIDA';
-      case 'rehabilitada':
-        return 'REHABILITADA';
-      case 'tarde':
-      case 'tardio':
-      case 'completado_tardio':
-        return 'COMPLETADO TARDÍO';
+      case 'abierta_tarde':
+        return 'ABIERTA TARDE';
+      case 'completada_tarde':
+        return 'COMPLETADA TARDE';
       default:
         return est.toUpperCase();
     }
@@ -129,12 +127,10 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
       case 'completada':
         return { bg: colors.completadaFondo, fg: colors.completada };
       case 'vencida':
-      case 'tarde':
-      case 'tardio':
-      case 'completado_tardio':
-        return { bg: colors.vencidaFondo, fg: colors.vencida };
-      case 'rehabilitada':
+      case 'abierta_tarde':
         return { bg: colors.abiertaFondo, fg: colors.marca };
+      case 'completada_tarde':
+        return { bg: colors.vencidaFondo, fg: colors.vencida };
       default:
         return { bg: colors.pendienteFondo, fg: colors.pendiente };
     }
@@ -183,7 +179,7 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginLeft: 8 }}>
             {estadoSel && (
               <TouchableOpacity style={styles.chip} onPress={() => setEstadoSel(null)}>
-                <Text style={styles.chipText}>{etiquetaEstado(estadoSel)} ✕</Text>
+                <Text style={styles.chipText}>{ESTADOS.find((estado) => estado.value === estadoSel)?.label || etiquetaEstado(estadoSel)} ✕</Text>
               </TouchableOpacity>
             )}
             {conductorIdSel && (
@@ -281,15 +277,15 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
               <Text style={styles.label}>Filtrar por estado</Text>
               <View style={styles.pillsWrap}>
                 {ESTADOS.map((est) => {
-                  const active = (est === 'Todos los estados' && !tempEstado) || tempEstado === est;
+                  const active = tempEstado === est.value;
                   return (
                     <TouchableOpacity
-                      key={est}
+                      key={est.label}
                       style={[styles.selectPill, active && styles.selectPillActive]}
-                      onPress={() => setTempEstado(est === 'Todos los estados' ? null : est)}
+                      onPress={() => setTempEstado(est.value)}
                     >
                       <Text style={[styles.selectPillText, active && styles.selectPillTextActive]}>
-                        {est === 'Todos los estados' ? est : etiquetaEstado(est)}
+                        {est.label}
                       </Text>
                     </TouchableOpacity>
                   );

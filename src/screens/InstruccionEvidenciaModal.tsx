@@ -40,8 +40,8 @@ export default function InstruccionEvidenciaModal({
         };
       case 'tablero':
         return {
-          titulo: 'Fotografía del Tablero',
-          desc: 'Toma una fotografía del tablero (instrument cluster) del vehículo mostrando el kilometraje actual y el nivel de combustible.',
+          titulo: 'Fotografía del Indicador de combustible',
+          desc: 'Toma una fotografía del indicador de combustible o tablero del vehículo/equipo.',
           img: require('../../assets/ejemplo_tablero.jpeg'),
         };
       case 'tanque':
