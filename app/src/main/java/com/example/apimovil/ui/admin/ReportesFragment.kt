@@ -78,9 +78,14 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         binding.btnFiltroEntidad.setOnClickListener {
             val porConductor = model.reportePorConductor
             if (porConductor) {
-                val lista = model.conductoresSinFiltro.value.sortedBy { it.nombre_conductor }
+                // Todos los conductores del catálogo, tengan o no órdenes en el periodo.
+                // Si el catálogo aún no cargó, se usan los que trae el reporte.
+                val opciones: List<Pair<Int, String>> = model.conductores.value.data.orEmpty()
+                    .map { it.id to (it.usuario?.name ?: getString(R.string.conductor_numero, it.id)) }
+                    .ifEmpty { model.conductoresSinFiltro.value.map { it.conductor_id to it.nombre_conductor } }
+                    .sortedBy { it.second }
                 val nombres = mutableListOf(getString(R.string.todos_los_conductores))
-                nombres.addAll(lista.map { it.nombre_conductor })
+                nombres.addAll(opciones.map { it.second })
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.filtrar_por_conductor)
                     .setItems(nombres.toTypedArray()) { _, which ->
@@ -88,10 +93,10 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             model.conductorFiltroId = null
                             model.conductorFiltroNombre = null
                         } else {
-                            val sel = lista.getOrNull(which - 1)
+                            val sel = opciones.getOrNull(which - 1)
                             if (sel != null) {
-                                model.conductorFiltroId = sel.conductor_id
-                                model.conductorFiltroNombre = sel.nombre_conductor
+                                model.conductorFiltroId = sel.first
+                                model.conductorFiltroNombre = sel.second
                             }
                         }
                         actualizarBotonFiltroEntidad()
@@ -100,9 +105,13 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                     }
                     .show()
             } else {
-                val lista = model.gasolinerasSinFiltro.value.sortedBy { it.nombre_gasolinera }
+                // Todas las gasolineras del catálogo (incluida la Foránea), tengan o no órdenes en el periodo.
+                val opciones: List<Pair<Int, String>> = model.gasolineras.value.data.orEmpty()
+                    .map { it.id to it.nombre }
+                    .ifEmpty { model.gasolinerasSinFiltro.value.map { it.gasolinera_id to it.nombre_gasolinera } }
+                    .sortedBy { it.second }
                 val nombres = mutableListOf(getString(R.string.todas_las_gasolineras))
-                nombres.addAll(lista.map { it.nombre_gasolinera })
+                nombres.addAll(opciones.map { it.second })
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.filtrar_por_gasolinera)
                     .setItems(nombres.toTypedArray()) { _, which ->
@@ -110,10 +119,10 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                             model.gasolineraFiltroId = null
                             model.gasolineraFiltroNombre = null
                         } else {
-                            val sel = lista.getOrNull(which - 1)
+                            val sel = opciones.getOrNull(which - 1)
                             if (sel != null) {
-                                model.gasolineraFiltroId = sel.gasolinera_id
-                                model.gasolineraFiltroNombre = sel.nombre_gasolinera
+                                model.gasolineraFiltroId = sel.first
+                                model.gasolineraFiltroNombre = sel.second
                             }
                         }
                         actualizarBotonFiltroEntidad()
@@ -253,6 +262,9 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
             }
         }
 
+        // El filtro lista  el catálogo, no solo lo que tiene órdenes en el periodo
+        if (model.conductores.value.data == null) model.cargarConductores()
+        if (model.gasolineras.value.data == null) model.cargarGasolineras()
         model.cargarListasSinFiltro(model.desdePeriodo, model.hastaPeriodo)
         cargarReporteActual(model.desdePeriodo, model.hastaPeriodo)
         cargarResumenActual(model.desdePeriodo, model.hastaPeriodo)
