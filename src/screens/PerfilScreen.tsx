@@ -7,19 +7,28 @@ import { colors } from '../theme/colors';
 interface Props {
   user: any;
   token: string;
+  onUserUpdated: (user: any) => void;
   onLogout: () => void;
   onBack?: () => void;
   showBack?: boolean;
 }
 
-export default function PerfilScreen({ user, token, onLogout, onBack, showBack = true }: Props) {
+export default function PerfilScreen({ user, token, onUserUpdated, onLogout, onBack, showBack = true }: Props) {
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [passwordsShown, setPasswordsShown] = useState(false);
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [logoutVisible, setLogoutVisible] = useState(false);
+  const [editVisible, setEditVisible] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editNombre, setEditNombre] = useState(user?.nombre || '');
+  const [editCorreo, setEditCorreo] = useState(user?.correo || '');
+  const [editTelefono, setEditTelefono] = useState(user?.telefono || '');
+  const [editPassword, setEditPassword] = useState('');
+  const [editError, setEditError] = useState('');
   const esConductor = user?.rol === 'conductor';
   const etiquetaRol = esConductor
     ? 'CONDUCTOR'
@@ -58,9 +67,10 @@ export default function PerfilScreen({ user, token, onLogout, onBack, showBack =
           {esConductor && !!user?.vehiculo && <><Text style={styles.detailLabel}>Vehículo asignado</Text><Text style={styles.detailValue}>{typeof user.vehiculo === 'string' ? user.vehiculo : `${user.vehiculo.placa || ''} ${user.vehiculo.marca || ''} ${user.vehiculo.modelo || ''}`.trim()}</Text></>}
         </View>
 
-        <TouchableOpacity style={styles.btnPassword} onPress={() => { setActual(''); setNueva(''); setConfirmar(''); setPasswordError(''); setPasswordVisible(true); }}>
+        <TouchableOpacity style={styles.btnPassword} onPress={() => { setActual(''); setNueva(''); setConfirmar(''); setPasswordError(''); setPasswordsShown(false); setPasswordVisible(true); }}>
           <Text style={styles.btnPasswordText}>Cambiar contraseña</Text>
         </TouchableOpacity>
+        <TouchableOpacity style={styles.btnPassword} onPress={() => { setEditNombre(user?.nombre || ''); setEditCorreo(user?.correo || ''); setEditTelefono(user?.telefono || ''); setEditPassword(''); setEditError(''); setEditVisible(true); }}><Text style={styles.btnPasswordText}>Editar datos</Text></TouchableOpacity>
 
         {esConductor && (
           <View style={styles.infoCard}>
@@ -92,7 +102,8 @@ export default function PerfilScreen({ user, token, onLogout, onBack, showBack =
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled"><View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Cambiar contraseña</Text>
-            {([[actual, setActual, 'Contraseña actual'], [nueva, setNueva, 'Nueva contraseña'], [confirmar, setConfirmar, 'Repite la nueva contraseña']] as const).map(([value, setter, label]) => <TextInput key={label} style={styles.passwordInput} placeholder={label} value={value} onChangeText={(v) => { setter(v); setPasswordError(''); }} secureTextEntry maxLength={128} autoCapitalize="none" />)}
+            {([[actual, setActual, 'Contraseña actual'], [nueva, setNueva, 'Nueva contraseña'], [confirmar, setConfirmar, 'Repite la nueva contraseña']] as const).map(([value, setter, label]) => <TextInput key={label} style={styles.passwordInput} placeholder={label} value={value} onChangeText={(v) => { setter(v); setPasswordError(''); }} secureTextEntry={!passwordsShown} maxLength={128} autoCapitalize="none" />)}
+            <TouchableOpacity onPress={() => setPasswordsShown((shown) => !shown)}><Text style={styles.btnPasswordText}>{passwordsShown ? 'Ocultar contraseñas' : 'Mostrar contraseñas'}</Text></TouchableOpacity>
             {!!passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
             <View style={styles.modalActions}><TouchableOpacity style={styles.cancelButton} onPress={() => setPasswordVisible(false)}><Text style={styles.cancelText}>Cancelar</Text></TouchableOpacity><TouchableOpacity style={styles.confirmButton} disabled={passwordSaving} onPress={async () => {
               if (!actual.trim()) return setPasswordError('Ingresa tu contraseña actual.');
@@ -113,6 +124,31 @@ export default function PerfilScreen({ user, token, onLogout, onBack, showBack =
           </View></ScrollView>
         </KeyboardAvoidingView>
       </Modal>
+      <Modal visible={editVisible} transparent animationType="slide" onRequestClose={() => setEditVisible(false)}><KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled"><View style={styles.modalCard}>
+        <Text style={styles.modalTitle}>Editar datos</Text>
+        <TextInput style={styles.passwordInput} placeholder="Nombre" value={editNombre} onChangeText={setEditNombre} maxLength={100} />
+        <TextInput style={styles.passwordInput} placeholder="Correo electrónico" value={editCorreo} onChangeText={setEditCorreo} autoCapitalize="none" keyboardType="email-address" maxLength={254} />
+        {esConductor && <TextInput style={styles.passwordInput} placeholder="Teléfono" value={editTelefono} onChangeText={setEditTelefono} keyboardType="phone-pad" maxLength={20} />}
+        {editCorreo.trim().toLowerCase() !== String(user?.correo || '').trim().toLowerCase() && <TextInput style={styles.passwordInput} placeholder="Contraseña actual (necesaria si cambias el correo)" value={editPassword} onChangeText={setEditPassword} secureTextEntry maxLength={128} />}
+        {!!editError && <Text style={styles.errorText}>{editError}</Text>}
+        <View style={styles.modalActions}><TouchableOpacity style={styles.cancelButton} onPress={() => setEditVisible(false)}><Text style={styles.cancelText}>Cancelar</Text></TouchableOpacity><TouchableOpacity style={styles.confirmButton} disabled={editSaving} onPress={async () => {
+          const nombreLimpio = editNombre.trim().replace(/\s+/g, ' ');
+          const correoLimpio = editCorreo.trim();
+          if (nombreLimpio.length < 2 || nombreLimpio.length > 100 || !/^\p{L}[\p{L} .'-]*$/u.test(nombreLimpio) || /[.'-]{2,}/.test(nombreLimpio)) return setEditError('Ingresa un nombre válido.');
+          if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(correoLimpio) || correoLimpio.includes('..') || correoLimpio.length > 254) return setEditError('Escribe un correo válido, por ejemplo nombre@empresa.com.');
+          const telefonoDigits = editTelefono.replace(/[^0-9]/g, '');
+          if (esConductor && (!/^[0-9 \-+()]+$/.test(editTelefono.trim()) || !(telefonoDigits.length === 8 || (telefonoDigits.startsWith('504') && telefonoDigits.length === 11)))) return setEditError('Escribe un teléfono de 8 dígitos, por ejemplo 9999-9999.');
+          const cambioCorreo = correoLimpio.toLowerCase() !== String(user?.correo || '').trim().toLowerCase();
+          if (cambioCorreo && !editPassword) return setEditError('Escribe tu contraseña actual para cambiar el correo.');
+          if (!cambioCorreo && nombreLimpio === user?.nombre && (!esConductor || telefonoDigits === String(user?.telefono || '').replace(/[^0-9]/g, ''))) return setEditVisible(false);
+          const body: any = { nombre: nombreLimpio, correo: correoLimpio.toLowerCase() };
+          if (esConductor) body.telefono = telefonoDigits.replace(/^504(?=\d{8}$)/, '');
+          if (cambioCorreo) body.contrasena_actual = editPassword;
+          setEditSaving(true);
+          try { const response = await fetchAutenticado(`${API_URL}/perfil`, { method: 'PUT', headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) }); const json = await response.json(); if (!response.ok) throw new Error(json.mensaje || json.message || 'No se pudo actualizar el perfil.'); const updated = { ...user, ...json, nombre: json.nombre || nombreLimpio, correo: json.correo || correoLimpio.toLowerCase(), ...(esConductor ? { telefono: json.telefono || body.telefono } : {}) }; onUserUpdated(updated); setEditVisible(false); Alert.alert('GEOCOM', 'Datos actualizados.'); }
+          catch (e: any) { setEditError(e.message); } finally { setEditSaving(false); }
+        }}>{editSaving ? <ActivityIndicator color={colors.blanco} /> : <Text style={styles.confirmText}>Guardar</Text>}</TouchableOpacity></View>
+      </View></ScrollView></KeyboardAvoidingView></Modal>
       <Modal visible={logoutVisible} transparent animationType="fade" onRequestClose={() => setLogoutVisible(false)}><View style={styles.modalBackdrop}><View style={styles.confirmCard}><Text style={styles.modalTitle}>Cerrar sesión</Text><Text style={styles.infoSub}>¿Estás seguro de que deseas cerrar sesión?</Text><View style={styles.modalActions}><TouchableOpacity style={styles.cancelButton} onPress={() => setLogoutVisible(false)}><Text style={styles.cancelText}>Cancelar</Text></TouchableOpacity><TouchableOpacity style={styles.confirmButton} onPress={() => { setLogoutVisible(false); onLogout(); }}><Text style={styles.confirmText}>Cerrar sesión</Text></TouchableOpacity></View></View></View></Modal>
     </View>
   );

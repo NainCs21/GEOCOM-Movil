@@ -367,6 +367,10 @@ export default function App() {
                     <PerfilScreen
                       user={user}
                       token={token}
+                      onUserUpdated={(updatedUser) => {
+                        setUser(updatedUser);
+                        guardarSesionSegura({ token, usuario: updatedUser });
+                      }}
                       onLogout={handleLogout}
                       showBack={!isSupervisor}
                       onBack={() => setCurrentScreen(isConductor ? 'home' : 'mas')}
