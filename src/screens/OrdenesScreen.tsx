@@ -22,7 +22,15 @@ interface Props {
   onBack?: () => void;
 }
 
-const ESTADOS = ['Todos los estados', 'pendiente', 'abierta', 'completada', 'vencida', 'rehabilitada'];
+const ESTADOS = [
+  'Todos los estados',
+  'pendiente',
+  'abierta',
+  'completada',
+  'vencida',
+  'rehabilitada',
+  'tardio',
+];
 
 export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
   const [ordenes, setOrdenes] = useState<any[]>([]);
@@ -103,6 +111,7 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
         return 'VENCIDA';
       case 'rehabilitada':
         return 'REHABILITADA';
+      case 'tarde':
       case 'tardio':
       case 'completado_tardio':
         return 'COMPLETADO TARDÍO';
@@ -120,6 +129,7 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
       case 'completada':
         return { bg: colors.completadaFondo, fg: colors.completada };
       case 'vencida':
+      case 'tarde':
       case 'tardio':
       case 'completado_tardio':
         return { bg: colors.vencidaFondo, fg: colors.vencida };
@@ -130,7 +140,13 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
     }
   };
 
-  const hayChips = !!(estadoSel || conductorIdSel || gasolineraIdSel || (desdeSel && hastaSel));
+  const filtrosActivosCount =
+    (estadoSel ? 1 : 0) +
+    (conductorIdSel ? 1 : 0) +
+    (gasolineraIdSel ? 1 : 0) +
+    (desdeSel && hastaSel ? 1 : 0);
+
+  const hayChips = filtrosActivosCount > 0;
 
   const conductoresFiltrados = conductores.filter((c) => {
     const nombre = c.usuario?.name || `Conductor #${c.id}`;
@@ -154,8 +170,13 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
       </View>
 
       <View style={styles.filterBar}>
-        <TouchableOpacity style={styles.btnFiltros} onPress={abrirSheet}>
-          <Text style={styles.btnFiltrosText}>☰ Filtros</Text>
+        <TouchableOpacity
+          style={[styles.btnFiltros, hayChips && styles.btnFiltrosActive]}
+          onPress={abrirSheet}
+        >
+          <Text style={[styles.btnFiltrosText, hayChips && styles.btnFiltrosTextActive]}>
+            ☰ Filtros{hayChips ? ` (${filtrosActivosCount})` : ''}
+          </Text>
         </TouchableOpacity>
 
         {hayChips && (
@@ -215,6 +236,9 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
                 <Text style={styles.stationName}>
                   {item.gasolinera?.nombre || 'Gasolinera por definir'}
                 </Text>
+                {item.conductor?.usuario?.name && (
+                  <Text style={styles.driverName}>{item.conductor.usuario.name}</Text>
+                )}
               </View>
               <View style={[styles.badge, { backgroundColor: b.bg }]}>
                 <Text style={[styles.badgeText, { color: b.fg }]}>{etiquetaEstado(item.estado)}</Text>
@@ -435,7 +459,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
+  btnFiltrosActive: {
+    backgroundColor: colors.marcaClaro,
+    borderColor: colors.marca,
+  },
   btnFiltrosText: { fontSize: 13, fontWeight: '600', color: colors.textoPrincipal },
+  btnFiltrosTextActive: { color: colors.marcaOscuro, fontWeight: '700' },
   chip: {
     backgroundColor: colors.marcaClaro,
     borderRadius: 16,
@@ -457,6 +486,7 @@ const styles = StyleSheet.create({
   },
   orderNum: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal },
   stationName: { fontSize: 13, color: colors.textoSecundario, marginTop: 2 },
+  driverName: { fontSize: 12, color: colors.marcaOscuro, fontWeight: '600', marginTop: 2 },
   badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
   badgeText: { fontSize: 11, fontWeight: '700' },
   emptyText: { textAlign: 'center', color: colors.textoSecundario, marginTop: 40 },

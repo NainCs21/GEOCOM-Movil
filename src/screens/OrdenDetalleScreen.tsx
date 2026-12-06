@@ -54,12 +54,19 @@ export default function OrdenDetalleScreen({
   const [fotoTargetSeleccionada, setFotoTargetSeleccionada] = useState<string | null>(null);
   const [descargando, setDescargando] = useState(false);
 
+  // Modal justificación conductor (orden rehabilitada)
   const [justifModalVisible, setJustifModalVisible] = useState(false);
   const [justifTexto, setJustifTexto] = useState('');
+  const [justifGuardadaSesion, setJustifGuardadaSesion] = useState('');
   const [pendienteCaptura, setPendienteCaptura] = useState<{
     detalleId: number;
     tipo: string;
   } | null>(null);
+
+  // Modal rehabilitar orden (solo con horas 1 a 3)
+  const [rehabModalVisible, setRehabModalVisible] = useState(false);
+  const [horasRehab, setHorasRehab] = useState('2');
+  const [rehabError, setRehabError] = useState<string | null>(null);
 
   const fetchOrden = async () => {
     setLoading(true);
@@ -95,7 +102,9 @@ export default function OrdenDetalleScreen({
         } else {
           const m = Math.floor(diff / 60000);
           const s = Math.floor((diff % 60000) / 1000);
-          setMinutosRestantes(`${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')} restantes`);
+          setMinutosRestantes(
+            `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')} restantes`
+          );
         }
       }, 1000);
       return () => clearInterval(interval);
@@ -104,11 +113,12 @@ export default function OrdenDetalleScreen({
 
   useEffect(() => {
     if (fotoCapturadaPendiente && pendienteCaptura) {
+      const justifAEnviar = justifTexto.trim() || justifGuardadaSesion.trim() || null;
       subirFotoRecibida(
         fotoCapturadaPendiente,
         pendienteCaptura.detalleId,
         pendienteCaptura.tipo,
-        justifTexto
+        justifAEnviar
       );
     }
   }, [fotoCapturadaPendiente]);
@@ -116,8 +126,16 @@ export default function OrdenDetalleScreen({
   const iniciarCaptura = (detalleId: number, tipoFoto: string) => {
     setPendienteCaptura({ detalleId, tipo: tipoFoto });
     if (orden?.estado === 'rehabilitada') {
-      setJustifTexto('');
-      setJustifModalVisible(true);
+      const previa = orden?.justificacion_tardanza || justifGuardadaSesion;
+      if (previa && previa.trim()) {
+        setJustifTexto(previa.trim());
+        if (onAbrirInstruccion) {
+          onAbrirInstruccion(detalleId, tipoFoto);
+        }
+      } else {
+        setJustifTexto('');
+        setJustifModalVisible(true);
+      }
     } else {
       setJustifTexto('');
       if (onAbrirInstruccion) {
@@ -161,6 +179,7 @@ export default function OrdenDetalleScreen({
     const parameters: Record<string, string> = { tipo: tipoFoto };
     if (justificacion && justificacion.trim()) {
       parameters.justificacion = justificacion.trim();
+      setJustifGuardadaSesion(justificacion.trim());
     }
 
     try {
@@ -233,18 +252,44 @@ export default function OrdenDetalleScreen({
     }
   };
 
-  const rehabilitarOrden = async () => {
+  const abrirModalRehabilitar = () => {
+    setHorasRehab('2');
+    setRehabError(null);
+    setRehabModalVisible(true);
+  };
+
+  const confirmarRehabilitarOrden = async () => {
+    const horas = parseInt(horasRehab, 10);
+    if (isNaN(horas) || horas < 1 || horas > 3) {
+      setRehabError('Indica entre 1 y 3 horas de vigencia.');
+      return;
+    }
+
+    setRehabError(null);
     setActionLoading(true);
     try {
       const res = await fetch(`${API_URL}/ordenes/${orden.id}/rehabilitar`, {
         method: 'POST',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ horas_vigencia: horas }),
       });
-      if (!res.ok) throw new Error('No se pudo rehabilitar la orden.');
-      Alert.alert('Éxito', 'Orden rehabilitada con éxito');
-      fetchOrden();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.mensaje || data.message || 'No se pudo rehabilitar la orden.');
+      }
+      setRehabModalVisible(false);
+      Alert.alert('Éxito', `Orden rehabilitada por ${horas} hora(s).`);
+      if (data.id) {
+        setOrden(data);
+      } else {
+        fetchOrden();
+      }
     } catch (e: any) {
-      Alert.alert('Error', e.message);
+      setRehabError(e.message);
     } finally {
       setActionLoading(false);
     }
@@ -262,29 +307,35 @@ export default function OrdenDetalleScreen({
   const isAdmin = user?.rol === 'admin';
   const isPendiente = orden.estado === 'pendiente';
   const isVencida = orden.estado === 'vencida';
-  const isCompletada =
-    orden.estado === 'completada' ||
+  const isRehabilitada = orden.estado === 'rehabilitada';
+  const isTarde =
+    orden.estado === 'tarde' ||
     orden.estado === 'tardio' ||
     orden.estado === 'completado_tardio';
+  const isCompletada = orden.estado === 'completada' || isTarde;
 
   const lineas = orden.detalles || [];
   const montoTotal = lineas.reduce((acc: number, l: any) => acc + (parseFloat(l.monto) || 0), 0);
 
-  const todasLineasCompletas =
-    lineas.length > 0 &&
-    lineas.every((l: any) => {
-      const mgp = l.tipo_destino === 'mgp' || !l.vehiculo_id;
-      const tiposSubidos = new Set((l.evidencias || []).map((e: any) => e.tipo));
-      return (
-        tiposSubidos.has('bomba') &&
-        (tiposSubidos.has('tablero') || mgp) &&
-        tiposSubidos.has('tanque') &&
-        tiposSubidos.has('factura')
-      );
+  let totalRequeridas = 0;
+  let totalSubidas = 0;
+  lineas.forEach((l: any) => {
+    const mgp = l.tipo_destino === 'mgp' || !l.vehiculo_id;
+    const reqs = mgp ? ['bomba', 'tanque', 'factura'] : ['bomba', 'tablero', 'tanque', 'factura'];
+    const tiposSubidos = new Set((l.evidencias || []).map((e: any) => e.tipo));
+    reqs.forEach((r) => {
+      totalRequeridas += 1;
+      if (tiposSubidos.has(r) || fotosLocales[`${l.id}_${r}`]) {
+        totalSubidas += 1;
+      }
     });
+  });
+
+  const todasLineasCompletas = totalRequeridas > 0 && totalSubidas === totalRequeridas;
+  const evidenciasFaltantesCount = Math.max(0, totalRequeridas - totalSubidas);
 
   const isOpen =
-    (orden.estado === 'abierta' || orden.estado === 'rehabilitada') && !todasLineasCompletas;
+    (orden.estado === 'abierta' || isRehabilitada) && !todasLineasCompletas;
 
   const badgeStyle = () => {
     switch (orden.estado) {
@@ -298,6 +349,7 @@ export default function OrdenDetalleScreen({
         return { bg: colors.vencidaFondo, text: colors.vencida, label: 'VENCIDA' };
       case 'rehabilitada':
         return { bg: colors.abiertaFondo, text: colors.marca, label: 'REHABILITADA' };
+      case 'tarde':
       case 'tardio':
       case 'completado_tardio':
         return { bg: colors.vencidaFondo, text: colors.vencida, label: 'COMPLETADO TARDÍO' };
@@ -311,6 +363,10 @@ export default function OrdenDetalleScreen({
   };
 
   const badge = badgeStyle();
+  const justificacionVisible =
+    orden.justificacion_tardanza ||
+    lineas.find((l: any) => l.justificacion_tardanza)?.justificacion_tardanza ||
+    null;
 
   return (
     <View style={styles.flex}>
@@ -330,7 +386,7 @@ export default function OrdenDetalleScreen({
         {actionLoading && (
           <View style={styles.uploadingBanner}>
             <ActivityIndicator color={colors.marca} />
-            <Text style={styles.uploadingText}>Subiendo evidencia...</Text>
+            <Text style={styles.uploadingText}>Procesando solicitud...</Text>
           </View>
         )}
 
@@ -357,9 +413,31 @@ export default function OrdenDetalleScreen({
                 <Text style={{ fontSize: 26, marginRight: 14 }}>⏰</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.warningTimer}>{minutosRestantes}</Text>
-                  <Text style={styles.warningSub}>Tiempo restante · máximo 15 min</Text>
+                  <Text style={styles.warningSub}>
+                    {isRehabilitada
+                      ? `Orden rehabilitada · sube las ${evidenciasFaltantesCount} evidencia(s) faltante(s)`
+                      : 'Tiempo restante · máximo 15 min'}
+                  </Text>
                   <Text style={styles.warningSub}>Al llegar a 00:00, la orden vence.</Text>
                 </View>
+              </View>
+            )}
+
+            {isVencida && evidenciasFaltantesCount > 0 && (
+              <View style={styles.vencidaInfoCard}>
+                <Text style={styles.vencidaInfoTitle}>
+                  Evidencias faltantes: {evidenciasFaltantesCount} de {totalRequeridas}
+                </Text>
+                <Text style={styles.vencidaInfoSub}>
+                  Las evidencias ya cargadas se conservan. Al rehabilitar, solo se solicitarán las pendientes.
+                </Text>
+              </View>
+            )}
+
+            {!!justificacionVisible && (
+              <View style={styles.justifCard}>
+                <Text style={styles.justifCardTitle}>Justificación de entrega tardía</Text>
+                <Text style={styles.justifCardBody}>{justificacionVisible}</Text>
               </View>
             )}
 
@@ -444,7 +522,9 @@ export default function OrdenDetalleScreen({
                               onPress={() => iniciarCaptura(linea.id, ev.key)}
                               disabled={actionLoading}
                             >
-                              <Text style={styles.btnSubirFotoText}>Subir foto</Text>
+                              <Text style={styles.btnSubirFotoText}>
+                                {isRehabilitada ? 'Subir faltante' : 'Subir foto'}
+                              </Text>
                             </TouchableOpacity>
                           ) : (
                             <TouchableOpacity
@@ -459,10 +539,16 @@ export default function OrdenDetalleScreen({
                               <Text
                                 style={[
                                   styles.fotoSubidaText,
-                                  !subido && { color: colors.textoSecundario },
+                                  !subido && {
+                                    color: isVencida ? colors.vencida : colors.textoSecundario,
+                                  },
                                 ]}
                               >
-                                {subido ? 'Ver evidencia' : 'Sin evidencia'}
+                                {subido
+                                  ? 'Ver evidencia'
+                                  : isVencida
+                                  ? 'Faltante'
+                                  : 'Sin evidencia'}
                               </Text>
                             </TouchableOpacity>
                           )}
@@ -477,7 +563,9 @@ export default function OrdenDetalleScreen({
         )}
 
         {(isCompletada || todasLineasCompletas) && (
-          <Text style={styles.mensajeFinal}>Orden completada. ¡Buen viaje!</Text>
+          <Text style={styles.mensajeFinal}>
+            {isTarde ? 'Orden completada con entrega tardía.' : 'Orden completada. ¡Buen viaje!'}
+          </Text>
         )}
         {isVencida && (
           <Text style={styles.mensajeFinal}>Esta orden venció. Genera una nueva solicitud.</Text>
@@ -486,17 +574,77 @@ export default function OrdenDetalleScreen({
         {isVencida && isAdmin && (
           <TouchableOpacity
             style={styles.btnRehabilitar}
-            onPress={rehabilitarOrden}
+            onPress={abrirModalRehabilitar}
             disabled={actionLoading}
           >
-            {actionLoading ? (
-              <ActivityIndicator color={colors.blanco} />
-            ) : (
-              <Text style={styles.btnPrimaryPillText}>Rehabilitar orden</Text>
-            )}
+            <Text style={styles.btnPrimaryPillText}>Rehabilitar orden</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
+
+      {/* Modal Rehabilitar Orden (solo con horas 1 a 3) */}
+      <Modal visible={rehabModalVisible} transparent animationType="fade">
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Rehabilitar orden</Text>
+            <Text style={styles.rehabDesc}>
+              Indica cuántas horas adicionales tendrá el conductor para completar las evidencias faltantes (1 a 3 horas).
+            </Text>
+
+            <View style={styles.horasChipsRow}>
+              {['1', '2', '3'].map((h) => {
+                const active = horasRehab === h;
+                return (
+                  <TouchableOpacity
+                    key={h}
+                    style={[styles.horaChip, active && styles.horaChipActive]}
+                    onPress={() => setHorasRehab(h)}
+                  >
+                    <Text style={[styles.horaChipText, active && styles.horaChipTextActive]}>
+                      {h} {h === '1' ? 'hora' : 'horas'}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TextInput
+              style={styles.rehabInput}
+              keyboardType="number-pad"
+              placeholder="Horas de vigencia (1 a 3)"
+              value={horasRehab}
+              onChangeText={setHorasRehab}
+              editable={!actionLoading}
+            />
+
+            {rehabError && <Text style={styles.errorInline}>{rehabError}</Text>}
+
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+              <TouchableOpacity
+                style={[styles.modalCloseBtn, { backgroundColor: colors.textoSecundario }]}
+                onPress={() => setRehabModalVisible(false)}
+                disabled={actionLoading}
+              >
+                <Text style={styles.modalCloseText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalCloseBtn}
+                onPress={confirmarRehabilitarOrden}
+                disabled={actionLoading}
+              >
+                {actionLoading ? (
+                  <ActivityIndicator color={colors.blanco} size="small" />
+                ) : (
+                  <Text style={styles.modalCloseText}>Rehabilitar</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* Modal Justificación de entrega tardía */}
       <Modal visible={justifModalVisible} transparent animationType="fade">
@@ -644,6 +792,22 @@ const styles = StyleSheet.create({
   },
   warningTimer: { fontSize: 28, fontWeight: '700', color: colors.advertenciaTexto },
   warningSub: { fontSize: 12, color: colors.advertenciaTextoSecundario },
+  vencidaInfoCard: {
+    backgroundColor: colors.vencidaFondo,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 14,
+  },
+  vencidaInfoTitle: { fontSize: 14, fontWeight: '700', color: colors.vencida },
+  vencidaInfoSub: { fontSize: 12, color: colors.textoPrincipal, marginTop: 4 },
+  justifCard: {
+    backgroundColor: colors.marcaClaro,
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 14,
+  },
+  justifCardTitle: { fontSize: 12, fontWeight: '700', color: colors.marcaOscuro },
+  justifCardBody: { fontSize: 14, color: colors.textoPrincipal, marginTop: 4 },
   infoRow: { flexDirection: 'row', alignItems: 'center', marginTop: 16 },
   stationTitle: { fontSize: 18, fontWeight: '700', color: colors.textoPrincipal },
   stationDir: { fontSize: 13, color: colors.textoSecundario },
@@ -717,7 +881,45 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  modalTitle: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal, marginBottom: 12 },
+  modalTitle: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal, marginBottom: 10 },
+  rehabDesc: {
+    fontSize: 13,
+    color: colors.textoSecundario,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  horasChipsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    width: '100%',
+    marginBottom: 10,
+  },
+  horaChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.borde,
+    alignItems: 'center',
+    backgroundColor: colors.fondo,
+  },
+  horaChipActive: {
+    backgroundColor: colors.marcaClaro,
+    borderColor: colors.marca,
+  },
+  horaChipText: { fontSize: 13, fontWeight: '600', color: colors.textoSecundario },
+  horaChipTextActive: { color: colors.marcaOscuro, fontWeight: '700' },
+  rehabInput: {
+    width: '100%',
+    backgroundColor: colors.fondo,
+    borderWidth: 1,
+    borderColor: colors.borde,
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 15,
+    color: colors.textoPrincipal,
+  },
+  errorInline: { color: colors.vencida, fontSize: 12, marginTop: 8, textAlign: 'center' },
   justifInput: {
     width: '100%',
     backgroundColor: colors.fondo,
