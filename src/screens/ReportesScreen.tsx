@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   View,
   Text,
@@ -43,6 +44,9 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
   const [customModal, setCustomModal] = useState(false);
   const [customDesde, setCustomDesde] = useState('');
   const [customHasta, setCustomHasta] = useState('');
+  const [detalleVisible, setDetalleVisible] = useState(false);
+  const [detalle, setDetalle] = useState<any | null>(null);
+  const [detalleLoading, setDetalleLoading] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -51,7 +55,7 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
     if (hasta) params.append('hasta', hasta);
     const qs = params.toString() ? `?${params.toString()}` : '';
 
-    fetch(`${API_URL}/reportes/por-${tab}${qs}`, {
+    fetchAutenticado(`${API_URL}/reportes/por-${tab}${qs}`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
@@ -202,20 +206,31 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
     }
   };
 
-  const mostrarDetalle = (item: any) => {
-    const montoFmt = formatearMonto(item.monto_total);
-    if (tab === 'conductor') {
-      Alert.alert(
-        item.nombre_conductor,
-        `ID Conductor: ${item.conductor_id}\nÓrdenes totales: ${item.cantidad_ordenes}\nMonto total: L ${montoFmt}`
-      );
-    } else {
-      Alert.alert(
-        item.nombre_gasolinera,
-        `ID Gasolinera: ${item.gasolinera_id}\nÓrdenes totales: ${item.cantidad_ordenes}\nMonto total: L ${montoFmt}`
-      );
+  const mostrarDetalle = async (item: any) => {
+    setDetalleLoading(true);
+    setDetalleVisible(true);
+    setDetalle(null);
+    try {
+      const id = tab === 'conductor' ? item.conductor_id : item.gasolinera_id;
+      const params = new URLSearchParams();
+      if (desde) params.append('desde', desde);
+      if (hasta) params.append('hasta', hasta);
+      const endpoint = tab === 'conductor' ? 'conductor' : 'gasolinera';
+      const response = await fetchAutenticado(`${API_URL}/reportes/${endpoint}/${id}?${params.toString()}`, {
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.mensaje || json.message || 'No se pudo cargar el detalle del reporte.');
+      setDetalle(json);
+    } catch (e: any) {
+      setDetalle({ error: e.message });
+    } finally {
+      setDetalleLoading(false);
     }
   };
+
+  const grafica = datos.slice(0, 6);
+  const maxGrafica = Math.max(1, ...grafica.map((item) => Number(item.monto_total) || 0));
 
   return (
     <View style={styles.flex}>
@@ -280,6 +295,19 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
             {totalOrdenes} órdenes · Total: L {formatearMonto(totalMonto)}
           </Text>
         </View>
+
+        {grafica.length > 0 && !loading && <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Comparativo de consumo</Text>
+          {grafica.map((item, index) => {
+            const name = item.nombre_conductor || item.nombre_gasolinera || `#${index + 1}`;
+            const width = Math.max(2, (Number(item.monto_total) / maxGrafica) * 100);
+            return <View key={`${name}-${index}`} style={styles.chartRow}>
+              <Text style={styles.chartLabel} numberOfLines={1}>{name}</Text>
+              <View style={styles.chartTrack}><View style={[styles.chartBar, { width: `${width}%` as any, backgroundColor: [colors.marca, colors.abierta, colors.completada, '#E2A23A', '#5185B8', '#7A64B2'][index % 6] }]} /></View>
+              <Text style={styles.chartValue}>L {formatearMonto(item.monto_total)}</Text>
+            </View>;
+          })}
+        </View>}
 
         <FlatList
           data={datos}
@@ -352,6 +380,17 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <Modal visible={detalleVisible} transparent animationType="slide" onRequestClose={() => setDetalleVisible(false)}>
+        <View style={styles.modalOverlay}><View style={[styles.modalCard, styles.detailCard]}>
+          <View style={styles.detailHeader}><Text style={styles.resumenTitulo}>{detalle?.conductor?.nombre || detalle?.gasolinera?.nombre || 'Detalle del reporte'}</Text><TouchableOpacity onPress={() => setDetalleVisible(false)}><Text style={styles.closeText}>Cerrar</Text></TouchableOpacity></View>
+          {detalleLoading ? <ActivityIndicator color={colors.marca} style={{ marginVertical: 28 }} /> : detalle?.error ? <Text style={styles.emptyText}>{detalle.error}</Text> : <>
+            <Text style={styles.detailSummary}>Órdenes: {detalle?.resumen?.cantidad_ordenes ?? 0} · Total: L {formatearMonto(detalle?.resumen?.monto_total)}</Text>
+            {!!detalle?.por_vehiculo?.length && <><Text style={styles.chartTitle}>Consumo por vehículo</Text>{detalle.por_vehiculo.map((v: any) => <Text key={v.id} style={styles.detailLine}>{v.placa} · {v.descripcion} · L {formatearMonto(v.monto_total)}</Text>)}</>}
+            <Text style={styles.chartTitle}>Órdenes completadas</Text>
+            <FlatList data={detalle?.ordenes || []} keyExtractor={(o: any) => String(o.orden_id)} ListEmptyComponent={<Text style={styles.emptyText}>No hay órdenes para mostrar.</Text>} renderItem={({ item: o }: any) => <View style={styles.orderRow}><Text style={styles.orderTitle}>{o.numero_orden} · {formatearFechaIsoShort(o.fecha_completada)}</Text><Text style={styles.detailLine}>{o.gasolinera} · {o.conductor}</Text><Text style={styles.detailLine}>{o.destino} · {o.tipo_combustible} · L {formatearMonto(o.monto)}</Text>{o.galones_estimados != null && <Text style={styles.detailLine}>{Number(o.galones_estimados).toFixed(2)} gal · {o.km_estimados ? `${Number(o.km_estimados).toFixed(1)} km estimados` : ''}</Text>}</View>} />
+          </>}
+        </View></View>
+      </Modal>
     </View>
   );
 }
@@ -409,6 +448,20 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
   },
+  chartCard: { backgroundColor: colors.blanco, borderRadius: 16, borderWidth: 1, borderColor: colors.borde, padding: 14, marginBottom: 12 },
+  chartTitle: { fontSize: 14, fontWeight: '700', color: colors.textoPrincipal, marginBottom: 10, marginTop: 4 },
+  chartRow: { marginBottom: 10 },
+  chartLabel: { color: colors.textoSecundario, fontSize: 11, marginBottom: 3 },
+  chartTrack: { height: 10, borderRadius: 8, backgroundColor: colors.fondo, overflow: 'hidden' },
+  chartBar: { height: '100%', borderRadius: 8 },
+  chartValue: { color: colors.textoPrincipal, fontSize: 11, fontWeight: '600', textAlign: 'right', marginTop: 2 },
+  detailCard: { maxHeight: '86%' },
+  detailHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  closeText: { color: colors.marca, fontWeight: '700' },
+  detailSummary: { color: colors.marcaOscuro, fontWeight: '700', marginBottom: 14 },
+  detailLine: { color: colors.textoSecundario, fontSize: 12, marginTop: 3 },
+  orderRow: { borderTopWidth: 1, borderTopColor: colors.borde, paddingVertical: 10 },
+  orderTitle: { color: colors.textoPrincipal, fontWeight: '700' },
   resumenTitulo: { fontSize: 16, fontWeight: '700', color: colors.textoPrincipal },
   resumenSub: { fontSize: 13, color: colors.textoSecundario, marginTop: 4 },
   resumenTotales: { fontSize: 14, fontWeight: '700', color: colors.marcaOscuro, marginTop: 8 },
