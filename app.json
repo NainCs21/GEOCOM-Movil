@@ -38,7 +38,15 @@
       "expo-notifications",
       "expo-task-manager",
       "expo-background-task",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "GEOCOM necesita acceso a tus fotos para seleccionar la imagen de un vehículo.",
+          "cameraPermission": "GEOCOM necesita usar la cámara para capturar evidencias de combustible.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }
