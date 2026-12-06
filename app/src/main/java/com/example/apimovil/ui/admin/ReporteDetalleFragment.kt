@@ -76,14 +76,16 @@ class ReporteDetalleFragment : Fragment(R.layout.fragment_reporte_detalle) {
         if (SessionManager.esAdmin) {
             bottomNav?.menu?.clear()
             bottomNav?.inflateMenu(R.menu.bottom_nav_admin)
-            bottomNav?.configurarNavegacionAdmin(findNavController(), R.id.reportesFragment)
+            // Se pasa el id real de esta pantalla: así la pestaña Reportes queda marcada y al tocarla vuelve a Reportes (antes no hacía nada porque se creía ya en Reportes)
+            bottomNav?.configurarNavegacionAdmin(findNavController(), R.id.reporteDetalleFragment)
             bottomNav?.vincularBadgeAvisos(viewLifecycleOwner, R.id.nav_mas)
             bottomNav?.vincularBadgeSolicitudes(viewLifecycleOwner, R.id.nav_solicitudes, model.solicitudesPendientes.map { it.data?.size ?: 0 })
             model.cargarSolicitudesPendientes()
         } else {
             bottomNav?.menu?.clear()
             bottomNav?.inflateMenu(R.menu.bottom_nav_supervisor)
-            bottomNav?.configurarNavegacionSupervisor(findNavController(), R.id.reportesFragment)
+            // Se pasa el id real de esta pantalla: así la pestaña Reportes queda marcada y al tocarla vuelve a Reportes (antes no hacía nada porque se creía ya en Reportes)
+            bottomNav?.configurarNavegacionSupervisor(findNavController(), R.id.reporteDetalleFragment)
             bottomNav?.vincularBadgeAvisos(viewLifecycleOwner, R.id.nav_avisos)
         }
 
