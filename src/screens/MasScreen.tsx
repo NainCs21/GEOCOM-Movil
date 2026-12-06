@@ -23,12 +23,6 @@ export default function MasScreen({ setScreen, unreadCount = 0 }: Props) {
       subtitulo: 'Consumo por conductor y por gasolinera.',
     },
     {
-      id: 'caja_chica',
-      icon: '💵',
-      titulo: 'Caja chica',
-      subtitulo: 'Registro de entregas para trabajos foráneos.',
-    },
-    {
       id: 'perfil',
       icon: '👤',
       titulo: 'Mi perfil',

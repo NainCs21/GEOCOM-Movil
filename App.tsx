@@ -16,7 +16,6 @@ import HomeScreen from './src/screens/HomeScreen';
 import OrdenesScreen from './src/screens/OrdenesScreen';
 import SolicitudesScreen from './src/screens/SolicitudesScreen';
 import CatalogosScreen from './src/screens/CatalogosScreen';
-import CajaChicaScreen from './src/screens/CajaChicaScreen';
 import PerfilScreen from './src/screens/PerfilScreen';
 import OrdenDetalleScreen from './src/screens/OrdenDetalleScreen';
 import MasScreen from './src/screens/MasScreen';
@@ -72,7 +71,6 @@ export default function App() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
 
-  // Navegar al tocar una notificación nativa de iPhone
   const manejarToqueNotificacion = useCallback(
     async (data: any, currentToken: string | null, currentUser: any) => {
       if (!data || !currentToken || !currentUser || currentUser.rol === 'conductor') return;
@@ -100,7 +98,6 @@ export default function App() {
     []
   );
 
-  // Persistencia de sesión cifrada en arranque en frío + validación GET /yo
   useEffect(() => {
     obtenerSesionSegura().then((parsed) => {
       if (parsed) {
@@ -130,7 +127,6 @@ export default function App() {
     });
   }, []);
 
-  // Permisos nativos, tarea background, AppState y polling cada 10s para Admin/Supervisor
   useEffect(() => {
     if (!token || !user || user.rol === 'conductor') {
       cancelarSincronizacionBackground();
@@ -150,20 +146,17 @@ export default function App() {
     ejecutarSync();
     const interval = setInterval(ejecutarSync, 10000);
 
-    // Sincronizar también cada vez que el usuario regresa la app al frente
     const appStateSub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         ejecutarSync();
       }
     });
 
-    // Listener cuando el usuario toca el banner nativo de iOS
     const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data;
       manejarToqueNotificacion(data, token, user);
     });
 
-    // Revisar si la app se abrió desde una notificación en frío
     Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) {
         const data = response.notification.request.content.data;
@@ -237,14 +230,6 @@ export default function App() {
 
   const renderVistaSecundaria = () => {
     switch (currentScreen) {
-      case 'caja_chica':
-        return (
-          <CajaChicaScreen
-            token={token!}
-            user={user}
-            onBack={() => setCurrentScreen(user?.rol === 'admin' ? 'mas' : 'home')}
-          />
-        );
       case 'reportes':
         return (
           <ReportesScreen
@@ -287,7 +272,6 @@ export default function App() {
   const ocultarBottomNav =
     !!selectedOrdenId ||
     isConductor ||
-    currentScreen === 'caja_chica' ||
     currentScreen === 'historial' ||
     (currentScreen === 'reportes' && !isSupervisor) ||
     (currentScreen === 'notificaciones' && !isSupervisor);

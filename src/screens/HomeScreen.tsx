@@ -44,7 +44,12 @@ export default function HomeScreen({
         const res = await fetch(`${API_URL}/ordenes`, { headers });
         const json = await res.json();
         const lista = Array.isArray(json) ? json : json.data || [];
-        setOrdenes(lista.filter((o: any) => (o.estado || '').toLowerCase() !== 'completada'));
+        setOrdenes(
+          lista.filter((o: any) => {
+            const est = (o.estado || '').toLowerCase();
+            return est !== 'completada' && est !== 'tarde' && est !== 'tardio' && est !== 'completado_tardio';
+          })
+        );
       } else {
         const [solRes, ordRes] = await Promise.all([
           fetch(`${API_URL}/solicitudes`, { headers }).then((r) => r.json()).catch(() => []),
@@ -56,7 +61,6 @@ export default function HomeScreen({
         setOrdenes(ordList);
       }
     } catch {
-      // Silencioso en recarga
     } finally {
       setRefreshing(false);
     }
@@ -78,6 +82,7 @@ export default function HomeScreen({
         return 'VENCIDA';
       case 'rehabilitada':
         return 'REHABILITADA';
+      case 'tarde':
       case 'tardio':
       case 'completado_tardio':
         return 'COMPLETADO TARDÍO';
@@ -95,6 +100,7 @@ export default function HomeScreen({
       case 'completada':
         return { bg: colors.completadaFondo, fg: colors.completada };
       case 'vencida':
+      case 'tarde':
       case 'tardio':
       case 'completado_tardio':
         return { bg: colors.vencidaFondo, fg: colors.vencida };
@@ -158,12 +164,20 @@ export default function HomeScreen({
     );
   }
 
-  const abiertas = ordenes.filter((o) => o.estado === 'abierta').length;
-  const completadas = ordenes.filter((o) => o.estado === 'completada').length;
+  const abiertas = ordenes.filter(
+    (o) => o.estado === 'abierta' || o.estado === 'rehabilitada'
+  ).length;
+  const completadas = ordenes.filter(
+    (o) =>
+      o.estado === 'completada' ||
+      o.estado === 'tarde' ||
+      o.estado === 'tardio' ||
+      o.estado === 'completado_tardio'
+  ).length;
   const vencidas = ordenes.filter((o) => o.estado === 'vencida').length;
 
   const proxima = ordenes
-    .filter((o) => o.estado === 'abierta' && o.vence_apertura)
+    .filter((o) => (o.estado === 'abierta' || o.estado === 'rehabilitada') && o.vence_apertura)
     .sort(
       (a, b) =>
         parseFechaIso(a.vence_apertura).getTime() - parseFechaIso(b.vence_apertura).getTime()
@@ -248,7 +262,9 @@ export default function HomeScreen({
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <Text style={[styles.cardTitle, { flex: 1 }]}>{proxima.numero_orden}</Text>
               <View style={[styles.badge, { backgroundColor: colors.abiertaFondo }]}>
-                <Text style={[styles.badgeText, { color: colors.abierta }]}>ABIERTA</Text>
+                <Text style={[styles.badgeText, { color: colors.abierta }]}>
+                  {etiquetaEstado(proxima.estado)}
+                </Text>
               </View>
             </View>
             <Text style={styles.warningDetail}>
@@ -269,9 +285,9 @@ export default function HomeScreen({
         <View style={styles.quickRow}>
           <TouchableOpacity
             style={styles.quickTonalBtn}
-            onPress={() => setScreen('caja_chica')}
+            onPress={() => setScreen('ordenes')}
           >
-            <Text style={styles.btnTonalText}>＋ Caja chica</Text>
+            <Text style={styles.btnTonalText}>Órdenes</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickTonalBtn}

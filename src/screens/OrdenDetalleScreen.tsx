@@ -21,6 +21,7 @@ import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { formatoLegible, normalizarUrlApi, parseFechaIso } from '../utils/fechas';
 import { generarYCompartirFacturaPdf } from '../utils/facturaPdf';
+import { formatearLempiras } from '../utils/formatoMoneda';
 
 interface Props {
   ordenId: number;
@@ -56,7 +57,6 @@ export default function OrdenDetalleScreen({
   const [fotoTargetSeleccionada, setFotoTargetSeleccionada] = useState<string | null>(null);
   const [descargando, setDescargando] = useState(false);
 
-  // Modal justificación conductor (orden rehabilitada)
   const [justifModalVisible, setJustifModalVisible] = useState(false);
   const [justifTexto, setJustifTexto] = useState('');
   const [justifGuardadaSesion, setJustifGuardadaSesion] = useState('');
@@ -65,7 +65,6 @@ export default function OrdenDetalleScreen({
     tipo: string;
   } | null>(null);
 
-  // Modal rehabilitar orden (solo con horas 1 a 3)
   const [rehabModalVisible, setRehabModalVisible] = useState(false);
   const [horasRehab, setHorasRehab] = useState('2');
   const [rehabError, setRehabError] = useState<string | null>(null);
@@ -480,7 +479,7 @@ export default function OrdenDetalleScreen({
 
             <View style={styles.totalBox}>
               <Text style={styles.totalLabel}>MONTO TOTAL AUTORIZADO</Text>
-              <Text style={styles.totalNumber}>L {montoTotal.toFixed(2)}</Text>
+              <Text style={styles.totalNumber}>{formatearLempiras(montoTotal)}</Text>
               <Text style={styles.totalSub}>
                 Distribuido en {lineas.length} línea(s) de combustible
               </Text>
@@ -530,7 +529,7 @@ export default function OrdenDetalleScreen({
                       {etiquetaDestino} ({linea.tipo_combustible})
                     </Text>
                     <Text style={styles.lineaMonto}>
-                      Monto autorizado: L {Number(linea.monto).toFixed(2)}
+                      Monto autorizado: {formatearLempiras(linea.monto)}
                     </Text>
 
                     {filasEvidencia.map((ev) => {

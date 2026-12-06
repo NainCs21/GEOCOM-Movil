@@ -25,9 +25,14 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
       .finally(() => setLoading(false));
   }, [token]);
 
+  const esEstadoCompletado = (estado?: string) => {
+    const est = (estado || '').toLowerCase();
+    return est === 'completada' || est === 'tarde' || est === 'tardio' || est === 'completado_tardio';
+  };
+
   const filtradas =
     filtro === 'completadas'
-      ? ordenes.filter((o) => o.estado?.toLowerCase() === 'completada')
+      ? ordenes.filter((o) => esEstadoCompletado(o.estado))
       : ordenes;
 
   const getBadgeStyle = (estado: string) => {
@@ -38,6 +43,12 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
         return { bg: colors.completadaFondo, text: colors.completada, label: 'COMPLETADA' };
       case 'vencida':
         return { bg: colors.vencidaFondo, text: colors.vencida, label: 'VENCIDA' };
+      case 'rehabilitada':
+        return { bg: colors.abiertaFondo, text: colors.marca, label: 'REHABILITADA' };
+      case 'tarde':
+      case 'tardio':
+      case 'completado_tardio':
+        return { bg: colors.vencidaFondo, text: colors.vencida, label: 'COMPLETADO TARDÍO' };
       default:
         return { bg: colors.pendienteFondo, text: colors.pendiente, label: 'PENDIENTE' };
     }
