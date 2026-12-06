@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   View,
   Text,
@@ -75,7 +76,7 @@ export default function OrdenDetalleScreen({
   const fetchOrden = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/ordenes/${ordenId}`, {
+      const res = await fetchAutenticado(`${API_URL}/ordenes/${ordenId}`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
       if (res.status === 404 && orden) {
@@ -291,7 +292,7 @@ export default function OrdenDetalleScreen({
     setRehabError(null);
     setActionLoading(true);
     try {
-      const res = await fetch(`${API_URL}/ordenes/${orden.id}/rehabilitar`, {
+      const res = await fetchAutenticado(`${API_URL}/ordenes/${orden.id}/rehabilitar`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',

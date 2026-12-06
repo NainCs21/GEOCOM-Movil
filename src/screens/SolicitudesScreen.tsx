@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   View,
   Text,
@@ -29,7 +30,7 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
   const cargarSolicitudes = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/solicitudes`, {
+      const res = await fetchAutenticado(`${API_URL}/solicitudes`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -55,7 +56,7 @@ export default function SolicitudesScreen({ token, user, onAsignar, onBack }: Pr
         style: 'destructive',
         onPress: async () => {
           try {
-            const res = await fetch(`${API_URL}/solicitudes/${sol.id}/rechazar`, {
+            const res = await fetchAutenticado(`${API_URL}/solicitudes/${sol.id}/rechazar`, {
               method: 'POST',
               headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
             });

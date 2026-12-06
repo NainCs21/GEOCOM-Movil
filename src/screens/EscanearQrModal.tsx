@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   Modal,
   View,
@@ -53,7 +54,7 @@ export default function EscanearQrModal({ visible, onClose, token, onScanned }: 
     const qr = (data || '').trim();
 
     try {
-      const res = await fetch(`${API_URL}/ordenes/escanear`, {
+      const res = await fetchAutenticado(`${API_URL}/ordenes/escanear`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',

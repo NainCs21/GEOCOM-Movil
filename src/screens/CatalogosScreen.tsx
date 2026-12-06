@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   View,
   Text,
@@ -68,7 +69,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
     setLoading(true);
     try {
       const endpoint = tab === 'vehiculos' ? `${API_URL}/vehiculos?todos=1` : `${API_URL}/${tab}`;
-      const res = await fetch(endpoint, {
+      const res = await fetchAutenticado(endpoint, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -154,7 +155,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
           style: 'destructive',
           onPress: async () => {
             try {
-              const res = await fetch(`${API_URL}/${tab}/${item.id}`, {
+              const res = await fetchAutenticado(`${API_URL}/${tab}/${item.id}`, {
                 method: 'DELETE',
                 headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
               });
@@ -180,7 +181,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
           text: 'Reactivar',
           onPress: async () => {
             try {
-              const res = await fetch(`${API_URL}/${tab}/${item.id}`, {
+              const res = await fetchAutenticado(`${API_URL}/${tab}/${item.id}`, {
                 method: 'PUT',
                 headers: {
                   Accept: 'application/json',
@@ -261,7 +262,7 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
     try {
       const url = editando ? `${API_URL}/${tab}/${editando.id}` : `${API_URL}/${tab}`;
       const method = editando ? 'PUT' : 'POST';
-      const res = await fetch(url, {
+      const res = await fetchAutenticado(url, {
         method,
         headers: {
           Accept: 'application/json',

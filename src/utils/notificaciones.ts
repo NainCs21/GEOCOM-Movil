@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fetchAutenticado } from '../api/apiClient';
 import { API_URL } from '../api/config';
+import { esOrdenCompletada, esOrdenTardia } from './estadoOrden';
 import { formatoLegible, obtenerHace3DiasString, parseFechaIsoMillis } from './fechas';
 import {
   actualizarBadgeSistema,
@@ -80,7 +82,7 @@ function derivarEventos(solicitudes: any[], ordenes: any[]): Omit<NotificacionAp
       });
     }
 
-    if (ord.estado === 'rehabilitada') {
+    if (ord.estado === 'abierta_tarde') {
       const fechaRehab = ord.updated_at || ord.fecha_apertura || ord.fecha_asignacion;
       if (fechaRehab) {
         lista.push({
@@ -127,12 +129,9 @@ function derivarEventos(solicitudes: any[], ordenes: any[]): Omit<NotificacionAp
       });
     });
 
-    const esTarde =
-      ord.estado === 'tarde' ||
-      ord.estado === 'tardio' ||
-      ord.estado === 'completado_tardio';
+    const esTarde = esOrdenTardia(ord.estado);
 
-    if (ord.fecha_completada || esTarde) {
+    if (ord.fecha_completada || esOrdenCompletada(ord.estado)) {
       const fechaComp = ord.fecha_completada || ord.updated_at;
       if (fechaComp) {
         lista.push({
@@ -211,7 +210,7 @@ async function ejecutarSincronizacionInterna(
     let page = 1;
     let lastPage = 1;
     do {
-      const r = await fetch(`${API_URL}/solicitudes?page=${page}`, { headers });
+      const r = await fetchAutenticado(`${API_URL}/solicitudes?page=${page}`, { headers });
       if (!r.ok) return await obtenerNotificacionesGuardadas(usuarioId);
       const json = await r.json();
       const data = Array.isArray(json) ? json : json.data || [];
@@ -228,7 +227,7 @@ async function ejecutarSincronizacionInterna(
     page = 1;
     lastPage = 1;
     do {
-      const r = await fetch(`${API_URL}/ordenes?desde=${desde3d}&page=${page}`, { headers });
+      const r = await fetchAutenticado(`${API_URL}/ordenes?desde=${desde3d}&page=${page}`, { headers });
       if (!r.ok) return await obtenerNotificacionesGuardadas(usuarioId);
       const json = await r.json();
       const data = Array.isArray(json) ? json : json.data || [];

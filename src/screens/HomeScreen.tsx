@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   View,
   Text,
@@ -50,7 +51,7 @@ export default function HomeScreen({
     const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
     try {
       if (esConductor) {
-        const res = await fetch(`${API_URL}/ordenes`, { headers });
+        const res = await fetchAutenticado(`${API_URL}/ordenes`, { headers });
         const json = await res.json();
         const lista = Array.isArray(json) ? json : json.data || [];
         setOrdenes(
@@ -61,8 +62,8 @@ export default function HomeScreen({
         );
       } else {
         const [solRes, ordRes] = await Promise.all([
-          fetch(`${API_URL}/solicitudes`, { headers }).then((r) => r.json()).catch(() => []),
-          fetch(`${API_URL}/ordenes`, { headers }).then((r) => r.json()).catch(() => []),
+          fetchAutenticado(`${API_URL}/solicitudes`, { headers }).then((r) => r.json()).catch(() => []),
+          fetchAutenticado(`${API_URL}/ordenes`, { headers }).then((r) => r.json()).catch(() => []),
         ]);
         const solList = Array.isArray(solRes) ? solRes : solRes.data || [];
         const ordList = Array.isArray(ordRes) ? ordRes : ordRes.data || [];
@@ -83,8 +84,8 @@ export default function HomeScreen({
     if (esConductor) return;
     const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${API_URL}/combustibles?ciudad=san_pedro_sula`, { headers }).then((r) => r.json()),
-      fetch(`${API_URL}/combustibles/historial?semanas=12`, { headers }).then((r) => r.json()),
+      fetchAutenticado(`${API_URL}/combustibles?ciudad=san_pedro_sula`, { headers }).then((r) => r.json()),
+      fetchAutenticado(`${API_URL}/combustibles/historial?semanas=12`, { headers }).then((r) => r.json()),
     ]).then(([precios, historial]) => {
       setPreciosCombustible(Array.isArray(precios) ? precios : []);
       setHistorialPrecios(Array.isArray(historial?.semanas) ? historial.semanas : []);

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { fetchAutenticado, setActiveToken, subscribeSessionExpired } from './src/api/apiClient';
 import {
   SafeAreaView,
   StatusBar,
@@ -104,7 +105,7 @@ export default function App() {
         setToken(parsed.token);
         setUser(parsed.usuario);
 
-        fetch(`${API_URL}/yo`, {
+        fetchAutenticado(`${API_URL}/yo`, {
           headers: { Accept: 'application/json', Authorization: `Bearer ${parsed.token}` },
         })
           .then((r) => {
@@ -177,7 +178,7 @@ export default function App() {
     setLoading(true);
     setSessionMessage(null);
     try {
-      const res = await fetch(`${API_URL}/login`, {
+      const res = await fetchAutenticado(`${API_URL}/login`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -203,6 +204,7 @@ export default function App() {
   };
 
   const handleLogoutLocal = (msg?: string) => {
+    setActiveToken(null);
     setToken(null);
     setUser(null);
     setCurrentScreen('home');
@@ -215,9 +217,14 @@ export default function App() {
     if (msg) setSessionMessage(msg);
   };
 
+  useEffect(() => {
+    setActiveToken(token);
+    return subscribeSessionExpired((message) => handleLogoutLocal(message));
+  }, [token]);
+
   const handleLogout = async () => {
     if (token) {
-      fetch(`${API_URL}/logout`, {
+      fetchAutenticado(`${API_URL}/logout`, {
         method: 'POST',
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       }).catch(() => {});
@@ -359,6 +366,7 @@ export default function App() {
                   {currentScreen === 'perfil' && (
                     <PerfilScreen
                       user={user}
+                      token={token}
                       onLogout={handleLogout}
                       showBack={!isSupervisor}
                       onBack={() => setCurrentScreen(isConductor ? 'home' : 'mas')}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   Modal,
   View,
@@ -78,7 +79,7 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
       return;
     }
     try {
-      const res = await fetch(`${API_URL}/ordenes/estimar`, {
+      const res = await fetchAutenticado(`${API_URL}/ordenes/estimar`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ...params, monto }),
@@ -130,8 +131,8 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
       setLoading(true);
       const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
       Promise.all([
-        fetch(`${API_URL}/gasolineras`, { headers }).then((r) => r.json()).catch(() => []),
-        fetch(`${API_URL}/vehiculos`, { headers }).then((r) => r.json()).catch(() => []),
+        fetchAutenticado(`${API_URL}/gasolineras`, { headers }).then((r) => r.json()).catch(() => []),
+        fetchAutenticado(`${API_URL}/vehiculos`, { headers }).then((r) => r.json()).catch(() => []),
       ])
         .then(([gasData, vehData]) => {
           const gList = (Array.isArray(gasData) ? gasData : gasData.data || []).filter(
@@ -211,7 +212,7 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
     setVerifyingPass(true);
 
     try {
-      const verifyRes = await fetch(`${API_URL}/verificar-contrasena`, {
+      const verifyRes = await fetchAutenticado(`${API_URL}/verificar-contrasena`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -247,7 +248,7 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
     setSubmitting(true);
     try {
       const horas = parseInt(horasVigencia, 10);
-      const res = await fetch(`${API_URL}/ordenes`, {
+      const res = await fetchAutenticado(`${API_URL}/ordenes`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',

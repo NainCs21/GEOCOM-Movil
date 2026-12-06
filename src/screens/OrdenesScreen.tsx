@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   View,
   Text,
@@ -56,8 +57,8 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
   useEffect(() => {
     const headers = { Accept: 'application/json', Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${API_URL}/conductores`, { headers }).then((r) => r.json()).catch(() => []),
-      fetch(`${API_URL}/gasolineras`, { headers }).then((r) => r.json()).catch(() => []),
+      fetchAutenticado(`${API_URL}/conductores`, { headers }).then((r) => r.json()).catch(() => []),
+      fetchAutenticado(`${API_URL}/gasolineras`, { headers }).then((r) => r.json()).catch(() => []),
     ]).then(([cData, gData]) => {
       setConductores(Array.isArray(cData) ? cData : cData.data || []);
       const gList = Array.isArray(gData) ? gData : gData.data || [];
@@ -75,7 +76,7 @@ export default function OrdenesScreen({ token, onOpenOrder, onBack }: Props) {
     if (hastaSel) params.append('hasta', hastaSel);
 
     const qs = params.toString() ? `?${params.toString()}` : '';
-    fetch(`${API_URL}/ordenes${qs}`, {
+    fetchAutenticado(`${API_URL}/ordenes${qs}`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())

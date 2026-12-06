@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import {
   Modal,
   View,
@@ -37,7 +38,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
     if (visible) {
       setErrorMsg(null);
       setLoading(true);
-      fetch(`${API_URL}/vehiculos`, {
+      fetchAutenticado(`${API_URL}/vehiculos`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
       })
         .then((r) => r.json())
@@ -77,7 +78,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/solicitudes`, {
+      const res = await fetchAutenticado(`${API_URL}/solicitudes`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',

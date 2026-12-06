@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fetchAutenticado } from '../api/apiClient';
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
@@ -17,7 +18,7 @@ export default function HistorialScreen({ token, onBack, onOpenOrder }: Props) {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`${API_URL}/ordenes`, {
+    fetchAutenticado(`${API_URL}/ordenes`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     })
       .then((r) => r.json())
