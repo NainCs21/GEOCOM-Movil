@@ -51,10 +51,12 @@ export async function mostrarNotificacionNativa(notif: NotificacionApp) {
 
   try {
     await Notifications.scheduleNotificationAsync({
+      identifier: notif.id,
       content: {
         title: notif.titulo,
         body: notif.cuerpo,
         sound: 'default',
+        threadIdentifier: notif.id,
         data: {
           notif_id: notif.id,
           notif_destino: notif.destino,
@@ -72,10 +74,12 @@ export async function mostrarResumenNativo(cantidad: number) {
 
   try {
     await Notifications.scheduleNotificationAsync({
+      identifier: `geocom_resumen_${Date.now()}`,
       content: {
         title: 'Notificaciones nuevas',
         body: `Tienes ${cantidad} notificaciones nuevas`,
         sound: 'default',
+        threadIdentifier: 'geocom_resumen',
         data: {
           notif_destino: 'notificaciones',
         },

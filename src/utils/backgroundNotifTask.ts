@@ -1,19 +1,18 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { sincronizarNotificaciones } from './notificaciones';
+import { obtenerSesionSegura } from './secureSession';
 
 export const BACKGROUND_NOTIF_TASK = 'GEOCOM_SYNC_NOTIF';
 
 // Debe ejecutarse a nivel de módulo (fuera de componentes React)
 TaskManager.defineTask(BACKGROUND_NOTIF_TASK, async () => {
   try {
-    const raw = await AsyncStorage.getItem('api_movil_sesion');
-    if (!raw) return BackgroundTask.BackgroundTaskResult.Success;
+    const sesion = await obtenerSesionSegura();
+    if (!sesion) return BackgroundTask.BackgroundTaskResult.Success;
 
-    const parsed = JSON.parse(raw);
-    const token = parsed?.token;
-    const usuario = parsed?.usuario;
+    const token = sesion.token;
+    const usuario = sesion.usuario;
 
     if (!token || !usuario?.id || usuario?.rol === 'conductor') {
       return BackgroundTask.BackgroundTaskResult.Success;
@@ -31,7 +30,7 @@ export async function programarSincronizacionBackground() {
     const isRegistered = await TaskManager.isTaskRegisteredAsync(BACKGROUND_NOTIF_TASK);
     if (!isRegistered) {
       await BackgroundTask.registerTaskAsync(BACKGROUND_NOTIF_TASK, {
-        minimumInterval: 15, // 15 minutos mínimo (mismo estándar que WorkManager)
+        minimumInterval: 15,
       });
     }
   } catch {

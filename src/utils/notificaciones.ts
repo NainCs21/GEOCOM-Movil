@@ -22,6 +22,8 @@ const KEY_LISTA = (uid: number) => `geocom_notif_lista_${uid}`;
 const KEY_VISTOS = (uid: number) => `geocom_notif_vistos_${uid}`;
 const KEY_BASELINE = (uid: number) => `geocom_notif_baseline_${uid}`;
 
+let syncEnProgreso: Promise<NotificacionApp[]> | null = null;
+
 function derivarEventos(solicitudes: any[], ordenes: any[]): Omit<NotificacionApp, 'leida'>[] {
   const lista: Omit<NotificacionApp, 'leida'>[] = [];
 
@@ -61,7 +63,10 @@ function derivarEventos(solicitudes: any[], ordenes: any[]): Omit<NotificacionAp
       (acc: number, d: any) => acc + (parseFloat(d.monto) || 0),
       0
     );
-    const totalFmt = total.toFixed(2);
+    const totalFmt = total.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
     if (ord.fecha_asignacion) {
       lista.push({
@@ -73,6 +78,21 @@ function derivarEventos(solicitudes: any[], ordenes: any[]): Omit<NotificacionAp
         destino: 'orden',
         ordenId: ord.id,
       });
+    }
+
+    if (ord.estado === 'rehabilitada') {
+      const fechaRehab = ord.updated_at || ord.fecha_apertura || ord.fecha_asignacion;
+      if (fechaRehab) {
+        lista.push({
+          id: `orden_rehabilitada_${ord.id}`,
+          tipo: 'orden_rehabilitada',
+          titulo: 'Orden rehabilitada',
+          cuerpo: `La orden ${ord.numero_orden} de ${conductorNombre} fue rehabilitada para completar evidencias faltantes`,
+          fechaMillis: parseFechaIsoMillis(fechaRehab),
+          destino: 'orden',
+          ordenId: ord.id,
+        });
+      }
     }
 
     if (ord.fecha_apertura) {
@@ -107,16 +127,24 @@ function derivarEventos(solicitudes: any[], ordenes: any[]): Omit<NotificacionAp
       });
     });
 
-    if (ord.fecha_completada) {
-      lista.push({
-        id: `orden_completada_${ord.id}`,
-        tipo: 'orden_completada',
-        titulo: 'Orden completada',
-        cuerpo: `${conductorNombre} completó la orden ${ord.numero_orden} en ${gasolineraNombre}. Total: L ${totalFmt}`,
-        fechaMillis: parseFechaIsoMillis(ord.fecha_completada),
-        destino: 'orden',
-        ordenId: ord.id,
-      });
+    const esTarde =
+      ord.estado === 'tarde' ||
+      ord.estado === 'tardio' ||
+      ord.estado === 'completado_tardio';
+
+    if (ord.fecha_completada || esTarde) {
+      const fechaComp = ord.fecha_completada || ord.updated_at;
+      if (fechaComp) {
+        lista.push({
+          id: `orden_completada_${ord.id}`,
+          tipo: 'orden_completada',
+          titulo: esTarde ? 'Orden completada (tardía)' : 'Orden completada',
+          cuerpo: `${conductorNombre} completó la orden ${ord.numero_orden} en ${gasolineraNombre}. Total: L ${totalFmt}`,
+          fechaMillis: parseFechaIsoMillis(fechaComp),
+          destino: 'orden',
+          ordenId: ord.id,
+        });
+      }
     }
 
     if (ord.estado === 'vencida') {
@@ -170,7 +198,7 @@ export async function marcarTodasNotificacionesLeidas(
   return updated;
 }
 
-export async function sincronizarNotificaciones(
+async function ejecutarSincronizacionInterna(
   token: string,
   usuarioId: number
 ): Promise<NotificacionApp[]> {
@@ -257,7 +285,6 @@ export async function sincronizarNotificaciones(
         await AsyncStorage.setItem(KEY_LISTA(usuarioId), JSON.stringify(merged));
         await actualizarBadgeSistema(merged.filter((n) => !n.leida).length);
 
-        // Disparar notificaciones nativas de iPhone (igual que NotificacionesRepository.kt)
         if (nuevasNotifs.length > 5) {
           await mostrarResumenNativo(nuevasNotifs.length);
         } else {
@@ -273,4 +300,19 @@ export async function sincronizarNotificaciones(
   } catch {
     return await obtenerNotificacionesGuardadas(usuarioId);
   }
+}
+
+export async function sincronizarNotificaciones(
+  token: string,
+  usuarioId: number
+): Promise<NotificacionApp[]> {
+  if (syncEnProgreso) {
+    return syncEnProgreso;
+  }
+
+  syncEnProgreso = ejecutarSincronizacionInterna(token, usuarioId).finally(() => {
+    syncEnProgreso = null;
+  });
+
+  return syncEnProgreso;
 }
