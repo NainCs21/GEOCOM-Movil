@@ -96,7 +96,14 @@ export default function PerfilScreen({ user, token, onLogout, onBack, showBack =
             {!!passwordError && <Text style={styles.errorText}>{passwordError}</Text>}
             <View style={styles.modalActions}><TouchableOpacity style={styles.cancelButton} onPress={() => setPasswordVisible(false)}><Text style={styles.cancelText}>Cancelar</Text></TouchableOpacity><TouchableOpacity style={styles.confirmButton} disabled={passwordSaving} onPress={async () => {
               if (!actual.trim()) return setPasswordError('Ingresa tu contraseña actual.');
-              if (nueva.length < 8) return setPasswordError('La contraseña debe tener al menos 8 caracteres');
+              if (nueva.startsWith(' ') || nueva.endsWith(' ')) return setPasswordError('La contraseña no puede empezar ni terminar con espacios.');
+              if (nueva.length < 8 || nueva.length > 128) return setPasswordError('La contraseña debe tener entre 8 y 128 caracteres.');
+              if (!/[a-záéíóúñ]/i.test(nueva) || !/\d/.test(nueva)) return setPasswordError('Usa letras y números en la contraseña.');
+              if (['12345678', '123456789', '1234567890', 'password', 'password1', 'contraseña', 'contrasena1', 'qwertyui', 'qwerty123', 'abcd1234', '11111111', '00000000', 'admin123', 'gestcom1'].includes(nueva.toLowerCase())) return setPasswordError('Esa contraseña es muy común. Elige otra.');
+              const correoNormalizado = String(user?.correo || '').trim().toLowerCase();
+              if (nueva.toLowerCase() === correoNormalizado || (correoNormalizado.split('@')[0] && nueva.toLowerCase() === correoNormalizado.split('@')[0])) return setPasswordError('La contraseña no puede ser tu correo.');
+              const nombreNormalizado = String(user?.nombre || '').replace(/\s+/g, '').toLowerCase();
+              if (nombreNormalizado && nueva.toLowerCase() === nombreNormalizado) return setPasswordError('La contraseña no puede ser tu nombre.');
               if (nueva !== confirmar) return setPasswordError('Las contraseñas no coinciden.');
               if (nueva === actual) return setPasswordError('La nueva contraseña debe ser distinta a la actual.');
               setPasswordSaving(true);
