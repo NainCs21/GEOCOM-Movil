@@ -339,7 +339,6 @@
     <string name="rol">Rol</string>
     <string name="administrador">Administrador</string>
     <string name="contabilidad">Supervisor</string>
-    <string name="no_cambiar_password_otro_admin">No puedes cambiar la contraseña de otro administrador.</string>
     <string name="contrasena_actualizada">Contraseña actualizada.</string>
     <string name="error_rol_requerido">Selecciona el rol.</string>
     <string name="requiere_codigo_qr">Requiere código QR</string>

@@ -11,8 +11,10 @@ import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import com.google.android.material.textfield.TextInputEditText
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -71,6 +73,11 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
     private var activeConductorBinding: DialogFormConductorBinding? = null
     private var activeVehiculoBinding: DialogFormVehiculoBinding? = null
     private var activeGasolineraBinding: DialogFormGasolineraBinding? = null
+    // Vistas del diálogo que pide la contraseña del administrador (cambiar contraseña o estado de un usuario)
+    private var activeAdminInput: TextInputEditText? = null
+    private var activeAdminLayout: TextInputLayout? = null
+    private var activeAdminProgress: ProgressBar? = null
+    private var activeAdminError: TextView? = null
 
     private var fotoElegidaVehiculo: File? = null
     private var quitarFotoMarcadaVehiculo: Boolean = false
@@ -233,16 +240,23 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 launch {
                     model.accionCatalogo.collect { estado ->
                         val dlg = activeDialog
-                        val mensajeText = when {
-                            model.ultimoTipoAccion == "contrasena" -> getString(R.string.contrasena_actualizada)
-                            model.ultimoTipoAccion == "reactivado" -> getString(R.string.registro_reactivado)
+                        val mensajeText = when (model.ultimoTipoAccion) {
+                            "contrasena" -> getString(R.string.contrasena_actualizada)
+                            "reactivado" -> getString(R.string.registro_reactivado)
+                            "usuario_desactivado" -> getString(R.string.usuario_desactivado)
+                            "usuario_reactivado" -> getString(R.string.usuario_reactivado)
                             else -> getString(R.string.registro_exitoso)
                         }
 
                         if (dlg != null && dlg.isShowing) {
                             val posBtn = dlg.getButton(AlertDialog.BUTTON_POSITIVE)
                             posBtn?.isEnabled = !estado.loading
-                            if (estado.loading) {
+                            if (activeDialogType == "contrasena_admin") {
+                                // Este diálogo conserva su texto "Aceptar"; solo se bloquea mientras la API responde
+                                dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.isEnabled = !estado.loading
+                                activeAdminInput?.isEnabled = !estado.loading
+                                activeAdminProgress?.isVisible = estado.loading
+                            } else if (estado.loading) {
                                 posBtn?.text = getString(R.string.guardando)
                             } else {
                                 posBtn?.text = getString(R.string.guardar)
@@ -250,52 +264,69 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
 
                             if (estado.error != null) {
                                 val campos = estado.camposError
+                                var mostradoEnDialogo = false
                                 when (activeDialogType) {
-                                    "conductor" -> {
-                                        activeConductorBinding?.let { cb ->
-                                            if (campos.containsKey("nombre")) cb.layoutNombre.error = campos["nombre"]
-                                            if (campos.containsKey("correo") || campos.containsKey("email")) cb.layoutCorreo.error = campos["correo"] ?: campos["email"]
-                                            if (campos.containsKey("contrasena") || campos.containsKey("password")) cb.layoutPassword.error = campos["contrasena"] ?: campos["password"]
-                                            if (campos.containsKey("telefono")) cb.layoutTelefono.error = campos["telefono"]
-                                            if (campos.containsKey("cargo")) cb.layoutCargo.error = campos["cargo"]
-                                        }
+                                    "conductor" -> activeConductorBinding?.let { cb ->
+                                        mostradoEnDialogo = listOf(
+                                            cb.layoutNombre.ponerErrorDe(campos, "nombre"),
+                                            cb.layoutCorreo.ponerErrorDe(campos, "correo", "email"),
+                                            cb.layoutPassword.ponerErrorDe(campos, "contrasena", "password"),
+                                            cb.layoutTelefono.ponerErrorDe(campos, "telefono"),
+                                            cb.layoutCargo.ponerErrorDe(campos, "cargo")
+                                        ).any { it }
                                     }
-                                    "vehiculo" -> {
-                                        activeVehiculoBinding?.let { vb ->
-                                            if (campos.containsKey("placa")) vb.layoutPlaca.error = campos["placa"]
-                                            if (campos.containsKey("marca")) vb.layoutMarca.error = campos["marca"]
-                                            if (campos.containsKey("modelo")) vb.layoutModelo.error = campos["modelo"]
-                                            if (campos.containsKey("anio")) vb.layoutAnio.error = campos["anio"]
-                                            if (campos.containsKey("rendimiento_km_litro")) vb.layoutRendimiento.error = campos["rendimiento_km_litro"]
-                                        }
+                                    "vehiculo" -> activeVehiculoBinding?.let { vb ->
+                                        mostradoEnDialogo = listOf(
+                                            vb.layoutPlaca.ponerErrorDe(campos, "placa"),
+                                            vb.layoutMarca.ponerErrorDe(campos, "marca"),
+                                            vb.layoutModelo.ponerErrorDe(campos, "modelo"),
+                                            vb.layoutAnio.ponerErrorDe(campos, "anio"),
+                                            vb.layoutRendimiento.ponerErrorDe(campos, "rendimiento_km_litro")
+                                        ).any { it }
                                     }
-                                    "gasolinera" -> {
-                                        activeGasolineraBinding?.let { gb ->
-                                            if (campos.containsKey("nombre")) gb.layoutNombre.error = campos["nombre"]
-                                            if (campos.containsKey("direccion")) gb.layoutDireccion.error = campos["direccion"]
-                                            if (campos.containsKey("codigo_qr")) gb.layoutQr.error = campos["codigo_qr"]
-                                        }
+                                    "gasolinera" -> activeGasolineraBinding?.let { gb ->
+                                        mostradoEnDialogo = listOf(
+                                            gb.layoutNombre.ponerErrorDe(campos, "nombre"),
+                                            gb.layoutDireccion.ponerErrorDe(campos, "direccion"),
+                                            gb.layoutQr.ponerErrorDe(campos, "codigo_qr")
+                                        ).any { it }
                                     }
-                                    "usuario" -> {
-                                        activeConductorBinding?.let { cb ->
-                                            if (campos.containsKey("nombre")) cb.layoutNombre.error = campos["nombre"]
-                                            if (campos.containsKey("correo") || campos.containsKey("email")) cb.layoutCorreo.error = campos["correo"] ?: campos["email"]
-                                            if (campos.containsKey("contrasena") || campos.containsKey("password")) cb.layoutPassword.error = campos["contrasena"] ?: campos["password"]
-                                            if (campos.containsKey("rol")) cb.layoutCargo.error = campos["rol"]
-                                            if (campos.isEmpty()) {
-                                                cb.layoutPassword.error = estado.error
+                                    "usuario" -> activeConductorBinding?.let { cb ->
+                                        mostradoEnDialogo = listOf(
+                                            cb.layoutNombre.ponerErrorDe(campos, "nombre"),
+                                            cb.layoutCorreo.ponerErrorDe(campos, "correo", "email"),
+                                            cb.layoutPassword.ponerErrorDe(campos, "contrasena", "password"),
+                                            cb.layoutCargo.ponerErrorDe(campos, "rol")
+                                        ).any { it }
+                                    }
+                                    "contrasena_admin" -> {
+                                        val errorAdmin = campos["contrasena_admin"]
+                                        when {
+                                            errorAdmin != null -> {
+                                                // Primero se borra el campo: su listener limpia el error al cambiar el texto
+                                                activeAdminInput?.setText("")
+                                                activeAdminError?.isVisible = false
+                                                activeAdminLayout?.error = errorAdmin
+                                                mostradoEnDialogo = true
                                             }
-                                        }
-                                    }
-                                    "usuario_password" -> {
-                                        activeConductorBinding?.let { cb ->
-                                            if (campos.containsKey("contrasena") || campos.containsKey("password")) cb.layoutPassword.error = campos["contrasena"] ?: campos["password"]
-                                            if (campos.isEmpty()) {
-                                                cb.layoutPassword.error = estado.error
+                                            campos.isEmpty() -> {
+                                                activeAdminError?.text = estado.error
+                                                activeAdminError?.isVisible = true
+                                                mostradoEnDialogo = true
+                                            }
+                                            else -> {
+                                                // El error es de otro dato (por ejemplo la contraseña nueva) y no se corrige aquí
+                                                dlg.dismiss()
+                                                limpiarDialogoActivo()
                                             }
                                         }
                                     }
                                 }
+                                if (!mostradoEnDialogo) {
+                                    Toast.makeText(requireContext(), estado.error, Toast.LENGTH_LONG).show()
+                                }
+                                // Ya se mostró: se limpia para que no se repita al volver a esta pantalla
+                                model.limpiarAccionCatalogo()
                             } else if (estado.data == true) {
                                 val avisoFoto = model.avisoFotoVehiculo
                                 if (avisoFoto != null) {
@@ -306,11 +337,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                     Toast.makeText(requireContext(), mensajeText, Toast.LENGTH_SHORT).show()
                                 }
                                 dlg.dismiss()
-                                activeDialog = null
-                                activeDialogType = null
-                                activeConductorBinding = null
-                                activeVehiculoBinding = null
-                                activeGasolineraBinding = null
+                                limpiarDialogoActivo()
                                 fotoElegidaVehiculo = null
                                 quitarFotoMarcadaVehiculo = false
                                 model.limpiarAccionCatalogo()
@@ -378,12 +405,22 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
         val esUsuarios = toggleId == R.id.btnUsuarios
 
         if (esUsuarios) {
-            val usuario = model.usuarios.value.data?.find { it.id == id }
-            if (usuario != null && usuario.rol == "admin" && usuario.id != SessionManager.usuarioId) {
-                Toast.makeText(context, getString(R.string.no_cambiar_password_otro_admin), Toast.LENGTH_SHORT).show()
+            val usuario = model.usuarios.value.data?.find { it.id == id } ?: return
+            // La API no acepta cambios sobre la propia cuenta desde aquí: para eso está Mi perfil
+            if (usuario.id == SessionManager.usuarioId) {
+                Toast.makeText(context, getString(R.string.usa_mi_perfil_para_tu_cuenta), Toast.LENGTH_SHORT).show()
                 return
             }
-            val opcionesPares = listOf(Pair(getString(R.string.cambiar_contrasena)) { mostrarDialogoEditar(id) })
+            val opcionesPares = mutableListOf<Pair<String, () -> Unit>>()
+            // A otro administrador no se le puede cambiar la contraseña (la API responde 403), solo el estado
+            if (usuario.rol != "admin") {
+                opcionesPares.add(Pair(getString(R.string.cambiar_contrasena)) { mostrarDialogoEditar(id) })
+            }
+            if (usuario.activo) {
+                opcionesPares.add(Pair(getString(R.string.desactivar)) { confirmarEstadoUsuario(usuario, activar = false) })
+            } else {
+                opcionesPares.add(Pair(getString(R.string.reactivar)) { confirmarEstadoUsuario(usuario, activar = true) })
+            }
             val textosOpciones = opcionesPares.map { it.first }.toTypedArray()
             MaterialAlertDialogBuilder(context)
                 .setTitle(titulo)
@@ -491,6 +528,90 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
             }
             .setNegativeButton(R.string.cancelar, null)
             .show()
+    }
+
+    // Activa o desactiva la cuenta de un administrador o supervisor. La API pide la contraseña del admin.
+    private fun confirmarEstadoUsuario(usuario: UsuarioSistema, activar: Boolean) {
+        val titulo = if (activar) R.string.reactivar else R.string.desactivar
+        val mensaje = if (activar) R.string.reactivar_usuario_mensaje else R.string.desactivar_usuario_mensaje
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(titulo)
+            .setMessage(mensaje)
+            .setPositiveButton(titulo) { _, _ ->
+                pedirContrasenaAdmin { contrasenaAdmin ->
+                    model.cambiarEstadoUsuario(usuario.id, activar, contrasenaAdmin)
+                }
+            }
+            .setNegativeButton(R.string.cancelar, null)
+            .show()
+    }
+
+    // Pide la contraseña del administrador que hace el cambio. La valida la API (contrasena_admin)
+    // y la respuesta llega por accionCatalogo, que pinta el error en este mismo diálogo.
+    private fun pedirContrasenaAdmin(alConfirmar: (String) -> Unit) {
+        val context = context ?: return
+        val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_confirmar_contrasena, null)
+        val input = dialogView.findViewById<TextInputEditText>(R.id.inputContrasenaAdmin)
+        val layout = dialogView.findViewById<TextInputLayout>(R.id.layoutContrasenaAdmin)
+        val progress = dialogView.findViewById<ProgressBar>(R.id.progressVerificacion)
+        val textError = dialogView.findViewById<TextView>(R.id.textErrorVerificacion)
+
+        input.filters = FiltrosEntrada.limiteYLargo(128)
+        input.addTextChangedListener {
+            layout.error = null
+            textError.isVisible = false
+        }
+
+        val d = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.dialog_confirmar_contrasena_titulo)
+            .setView(dialogView)
+            .setPositiveButton(R.string.aceptar, null)
+            .setNegativeButton(R.string.cancelar, null)
+            .create()
+
+        d.setOnDismissListener {
+            if (activeDialog === d) limpiarDialogoActivo()
+        }
+
+        activeDialog = d
+        activeDialogType = "contrasena_admin"
+        activeAdminInput = input
+        activeAdminLayout = layout
+        activeAdminProgress = progress
+        activeAdminError = textError
+
+        d.setOnShowListener {
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val res = Validadores.contrasenaLogin(input.text?.toString())
+                if (!res.esOk) {
+                    layout.error = res.mensajeError()
+                    return@setOnClickListener
+                }
+                layout.error = null
+                textError.isVisible = false
+                alConfirmar(res.valorOrNull()!!)
+            }
+        }
+        d.show()
+    }
+
+    private fun limpiarDialogoActivo() {
+        activeDialog = null
+        activeDialogType = null
+        activeConductorBinding = null
+        activeVehiculoBinding = null
+        activeGasolineraBinding = null
+        activeAdminInput = null
+        activeAdminLayout = null
+        activeAdminProgress = null
+        activeAdminError = null
+    }
+
+    // Pone en el campo el primer error que venga en alguna de las claves. Devuelve si encontró alguno.
+    private fun TextInputLayout.ponerErrorDe(campos: Map<String, String>, vararg claves: String): Boolean {
+        val mensaje = claves.firstNotNullOfOrNull { campos[it] } ?: return false
+        this.error = mensaje
+        return true
     }
 
     private fun mostrarDialogoNuevo() {
@@ -865,29 +986,33 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.switchRequiereQr.isChecked = requiereQrInicial
                 mostrarCampo(requiereQrInicial, diagBinding.textLabelQr, diagBinding.layoutQr)
 
+                diagBinding.inputQr.isEnabled = false
                 if (esEdicion && gas != null) {
                     diagBinding.inputNombre.setText(gas.nombre)
                     diagBinding.inputDireccion.setText(gas.direccion)
-                    diagBinding.inputQr.isEnabled = false
                     diagBinding.inputQr.setText(gas.codigo_qr)
-                    diagBinding.layoutQr.endIconMode = TextInputLayout.END_ICON_NONE
-                } else {
-                    diagBinding.inputQr.isEnabled = false
+                }
+                // Una gasolinera nueva, o una sin código (por ejemplo la Foránea), debe poder generar su QR
+                // para que se pueda activar "Requiere QR". Un código ya asignado no se cambia.
+                val puedeGenerarQr = !esEdicion || gas?.codigo_qr.isNullOrBlank()
+                if (puedeGenerarQr) {
                     diagBinding.layoutQr.endIconMode = TextInputLayout.END_ICON_CUSTOM
                     diagBinding.layoutQr.setEndIconDrawable(android.R.drawable.ic_menu_rotate)
                     diagBinding.layoutQr.setEndIconContentDescription(getString(R.string.regenerar_qr))
                     diagBinding.layoutQr.setEndIconOnClickListener {
                         diagBinding.inputQr.setText(generarQrAleatorio())
                     }
-                    if (diagBinding.inputQr.text.isNullOrEmpty()) {
+                    if (!esEdicion && diagBinding.inputQr.text.isNullOrEmpty()) {
                         diagBinding.inputQr.setText(generarQrAleatorio())
                     }
+                } else {
+                    diagBinding.layoutQr.endIconMode = TextInputLayout.END_ICON_NONE
                 }
 
                 diagBinding.switchRequiereQr.setOnCheckedChangeListener { _, isChecked ->
                     mostrarCampo(isChecked, diagBinding.textLabelQr, diagBinding.layoutQr)
                     diagBinding.layoutQr.error = null
-                    if (isChecked && !esEdicion && diagBinding.inputQr.text.isNullOrEmpty()) {
+                    if (isChecked && puedeGenerarQr && diagBinding.inputQr.text.isNullOrEmpty()) {
                         diagBinding.inputQr.setText(generarQrAleatorio())
                     }
                 }
@@ -1037,14 +1162,12 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                     .setPositiveButton(R.string.guardar, null)
                     .setNegativeButton(R.string.cancelar) { dialog, _ ->
                         dialog.dismiss()
-                        activeDialog = null
-                        activeDialogType = null
-                        activeConductorBinding = null
+                        limpiarDialogoActivo()
                     }
                     .create()
 
                 activeDialog = d
-                activeDialogType = if (esEdicion) "usuario_password" else "usuario"
+                activeDialogType = "usuario"
                 activeConductorBinding = diagBinding
 
                 d.setOnShowListener {
@@ -1065,12 +1188,13 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                             }
                             if (hasError) return@setOnClickListener
 
-                            diagBinding.layoutPassword.error = null
-                            diagBinding.layoutPasswordConfirmar.error = null
-                            val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
-                            posBtn.isEnabled = false
-                            posBtn.text = getString(R.string.guardando)
-                            model.cambiarContrasenaUsuario(user.id, resPass.valorOrNull()!!)
+                            // La API también pide la contraseña del administrador que hace el cambio
+                            val nuevaContrasena = resPass.valorOrNull()!!
+                            d.dismiss()
+                            limpiarDialogoActivo()
+                            pedirContrasenaAdmin { contrasenaAdmin ->
+                                model.cambiarContrasenaUsuario(user.id, nuevaContrasena, contrasenaAdmin)
+                            }
                         } else {
                             val nombreStr = diagBinding.inputNombre.text?.toString()
                             val correoStr = diagBinding.inputCorreo.text?.toString()

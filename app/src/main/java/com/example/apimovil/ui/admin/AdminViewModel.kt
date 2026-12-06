@@ -608,13 +608,33 @@ class AdminViewModel : ViewModel() {
         }
     }
 
-    fun cambiarContrasenaUsuario(id: Int, contrasena: String) {
+    // La API exige la contraseña del administrador que hace el cambio (contrasena_admin)
+    fun cambiarContrasenaUsuario(id: Int, contrasena: String, contrasenaAdmin: String) {
         if (_accionCatalogo.value.loading) return
         _accionCatalogo.value = UiState(loading = true)
         ultimoTipoAccion = "contrasena"
         viewModelScope.launch {
             try {
-                ApiClient.api.cambiarContrasenaUsuario(id, mapOf("contrasena" to contrasena))
+                ApiClient.api.cambiarContrasenaUsuario(id, mapOf("contrasena" to contrasena, "contrasena_admin" to contrasenaAdmin))
+                _accionCatalogo.value = UiState(data = true)
+                cargarUsuarios()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val interp = interpretarError(e)
+                _accionCatalogo.value = UiState(error = interp.mensaje, camposError = interp.camposError)
+            }
+        }
+    }
+
+    // Activa o desactiva la cuenta de un administrador o supervisor (PUT usuarios/{id}/estado)
+    fun cambiarEstadoUsuario(id: Int, activo: Boolean, contrasenaAdmin: String) {
+        if (_accionCatalogo.value.loading) return
+        _accionCatalogo.value = UiState(loading = true)
+        ultimoTipoAccion = if (activo) "usuario_reactivado" else "usuario_desactivado"
+        viewModelScope.launch {
+            try {
+                ApiClient.api.cambiarEstadoUsuario(id, mapOf("activo" to activo, "contrasena_admin" to contrasenaAdmin))
                 _accionCatalogo.value = UiState(data = true)
                 cargarUsuarios()
             } catch (e: CancellationException) {
@@ -723,6 +743,7 @@ class AdminViewModel : ViewModel() {
     fun editarConductor(id: Int, datos: Map<String, Any?>) {
         if (_accionCatalogo.value.loading) return
         _accionCatalogo.value = UiState(loading = true)
+        ultimoTipoAccion = "exito"
         viewModelScope.launch {
             try {
                 ApiClient.api.editarConductor(id, datos)
@@ -740,6 +761,7 @@ class AdminViewModel : ViewModel() {
     fun editarVehiculo(id: Int, datos: Map<String, Any?>, fotoOriginal: File? = null, quitarFoto: Boolean = false) {
         if (_accionCatalogo.value.loading) return
         _accionCatalogo.value = UiState(loading = true)
+        ultimoTipoAccion = "exito"
         avisoFotoVehiculo = null
         viewModelScope.launch {
             try {
@@ -761,6 +783,7 @@ class AdminViewModel : ViewModel() {
     fun editarGasolinera(id: Int, datos: Map<String, Any?>) {
         if (_accionCatalogo.value.loading) return
         _accionCatalogo.value = UiState(loading = true)
+        ultimoTipoAccion = "exito"
         viewModelScope.launch {
             try {
                 ApiClient.api.editarGasolinera(id, datos)
