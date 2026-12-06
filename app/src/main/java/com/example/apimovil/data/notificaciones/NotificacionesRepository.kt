@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.example.apimovil.BuildConfig
 import com.example.apimovil.data.SessionManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 
 object NotificacionesRepository {
@@ -84,6 +85,9 @@ object NotificacionesRepository {
             if (BuildConfig.DEBUG) {
                 Log.i("GeoComSync", "sincronizar completado: eventos=${eventos.size} nuevos=${nuevas.size} baselinePrevio=$tieneBaseline")
             }
+        } catch (e: CancellationException) {
+            // Si quien llamó ya no existe (pantalla cerrada), se corta aquí sin tragarse la cancelación
+            throw e
         } catch (e: Exception) {
             Log.w("GeoComSync", "sincronizar falló", e)
         } finally {

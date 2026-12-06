@@ -1,6 +1,7 @@
 package com.example.apimovil.ui.common
 
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
@@ -11,9 +12,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavOptions
+import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.data.ApiClient
 import com.example.apimovil.data.SessionManager
+import com.example.apimovil.data.notificaciones.NotificacionesForegroundService
+import com.example.apimovil.data.notificaciones.cancelarSincronizacionNotificaciones
 import com.example.apimovil.databinding.DialogCambiarContrasenaBinding
 import com.example.apimovil.databinding.DialogFormConductorBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -30,11 +35,15 @@ class PerfilViewModel : ViewModel() {
     private val _contrasenaState = MutableStateFlow(UiState<Boolean>())
     val contrasenaState = _contrasenaState.asStateFlow()
 
-    fun cargar() {
+    // Pide los datos actuales a /yo. alTerminar se usa para repintar la pantalla cuando llegan.
+    fun cargar(alTerminar: (() -> Unit)? = null) {
         viewModelScope.launch {
             try {
                 val usuario = ApiClient.api.yo()
                 SessionManager.actualizarUsuario(usuario.nombre, usuario.correo, usuario.rol, usuario.telefono, usuario.cargo)
+                alTerminar?.invoke()
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {}
         }
     }
@@ -86,6 +95,25 @@ class PerfilViewModel : ViewModel() {
 
     fun limpiarContrasenaState() {
         _contrasenaState.value = UiState()
+    }
+}
+
+// Cierra la sesión (revoca el token si hay internet) y vuelve al login limpiando la pila.
+// Se toman las referencias antes de esperar la red para no tocar la vista si el usuario ya salió.
+fun Fragment.cerrarSesionYVolverAlLogin(boton: View) {
+    boton.isEnabled = false
+    val appContext = requireContext().applicationContext
+    val nav = findNavController()
+    viewLifecycleOwner.lifecycleScope.launch {
+        SessionManager.cerrarSesionRemotaYLocal()
+        NotificacionesForegroundService.detener(appContext)
+        cancelarSincronizacionNotificaciones(appContext)
+        val navOptions = NavOptions.Builder()
+            .setPopUpTo(R.id.nav_graph, true)
+            .build()
+        try {
+            nav.navigate(R.id.loginFragment, null, navOptions)
+        } catch (_: Exception) {}
     }
 }
 
@@ -229,8 +257,8 @@ fun Fragment.mostrarDialogoEditarPerfil(model: PerfilViewModel, esConductor: Boo
                         mostrarCampo(true, diagBinding.textLabelPassword, diagBinding.layoutPassword)
                         diagBinding.layoutPassword.error = campos["contrasena_actual"] ?: campos["password_actual"]
                     } else if (campos.isEmpty()) {
-                        mostrarCampo(true, diagBinding.textLabelPassword, diagBinding.layoutPassword)
-                        diagBinding.layoutPassword.error = estado.error
+                        // Error sin campo (red, servidor): se avisa sin culpar a la contraseña
+                        Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
                     }
                 } else if (estado.data == true) {
                     Toast.makeText(context, context.getString(R.string.datos_actualizados), Toast.LENGTH_SHORT).show()

@@ -40,12 +40,6 @@ class NotificacionesForegroundService : Service() {
             Log.i("GeoComService", "onStartCommand: haySesion=${SessionManager.haySesion}, puedeConsultar=${SessionManager.puedeConsultar}")
         }
 
-        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) {
-            if (BuildConfig.DEBUG) Log.w("GeoComService", "onStartCommand: sin sesión o sin permisos para consultar, deteniendo servicio.")
-            detenerServicioLocal()
-            return START_NOT_STICKY
-        }
-
         Notificador.crearCanales(applicationContext)
 
         val notificationIntent = Intent(this, MainActivity::class.java).apply {
@@ -67,10 +61,24 @@ class NotificacionesForegroundService : Service() {
             .setContentIntent(pendingIntent)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        // Android exige pasar a primer plano antes de revisar la sesión o realizar operaciones prolongadas
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            // Android 12+ puede negar el primer plano si la app está en segundo plano
+            Log.w("GeoComService", "No se pudo pasar a primer plano", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) {
+            if (BuildConfig.DEBUG) Log.w("GeoComService", "onStartCommand: sin sesión o sin permisos para consultar, deteniendo servicio.")
+            detenerServicioLocal()
+            return START_NOT_STICKY
         }
 
         iniciarPolling()

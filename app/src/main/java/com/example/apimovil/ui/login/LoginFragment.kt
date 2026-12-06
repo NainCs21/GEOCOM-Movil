@@ -17,6 +17,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.MainActivity
 import com.example.apimovil.R
@@ -152,7 +153,11 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             "admin", "contabilidad" -> R.id.homeAdminFragment
             else -> return
         }
-        findNavController().navigate(destino)
+        // Se saca el login de la pila: con la sesión abierta, Atrás desde el inicio sale de la app
+        val opciones = NavOptions.Builder()
+            .setPopUpTo(R.id.loginFragment, true)
+            .build()
+        findNavController().navigate(destino, null, opciones)
     }
 
     override fun onDestroyView() {

@@ -222,8 +222,26 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
 
+    private fun irAlLoginSiNoHaySesion() {
+        if (SessionManager.haySesion) return
+        try {
+            val navHost = supportFragmentManager.findFragmentById(R.id.navHostFragment) as? NavHostFragment ?: return
+            val navController = navHost.navController
+            val actual = navController.currentDestination?.id ?: return
+            if (actual != R.id.loginFragment) {
+                NotificacionesForegroundService.detener(this)
+                cancelarSincronizacionNotificaciones(this)
+                val navOptions = NavOptions.Builder()
+                    .setPopUpTo(R.id.nav_graph, true)
+                    .build()
+                navController.navigate(R.id.loginFragment, null, navOptions)
+            }
+        } catch (_: Exception) {}
+    }
+
     override fun onResume() {
         super.onResume()
+        irAlLoginSiNoHaySesion()
         if (SessionManager.haySesion) {
             if (SessionManager.puedeConsultar) {
                 NotificacionesForegroundService.iniciar(this)

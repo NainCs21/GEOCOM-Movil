@@ -55,10 +55,12 @@ class NotificacionesFragment : Fragment(R.layout.fragment_notificaciones) {
         }
 
         binding.swipeRefresh.setOnRefreshListener {
+            val appContext = requireContext().applicationContext
             viewLifecycleOwner.lifecycleScope.launch {
                 binding.swipeRefresh.isRefreshing = true
-                NotificacionesRepository.sincronizar(requireContext())
-                binding.swipeRefresh.isRefreshing = false
+                NotificacionesRepository.sincronizar(appContext)
+                // si el usuario salió mientras sincronizaba, la vista ya no existe
+                _binding?.swipeRefresh?.isRefreshing = false
             }
         }
 
@@ -71,8 +73,9 @@ class NotificacionesFragment : Fragment(R.layout.fragment_notificaciones) {
             }
         }
 
+        val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            NotificacionesRepository.sincronizar(requireContext())
+            NotificacionesRepository.sincronizar(appContext)
         }
     }
 

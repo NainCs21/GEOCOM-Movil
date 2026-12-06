@@ -5,16 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.apimovil.data.ApiClient
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.models.LoginRequest
-import com.example.apimovil.data.models.MensajeResponse
 import com.example.apimovil.ui.common.UiState
 import com.example.apimovil.ui.common.Validadores
 import com.example.apimovil.ui.common.interpretarError
-import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
 
 // ViewModel para la pantalla de inicio de sesion
 class LoginViewModel : ViewModel() {
@@ -63,41 +60,30 @@ class LoginViewModel : ViewModel() {
                     correo = respuesta.usuario.correo,
                     rol = rol,
                 )
+
+                // El login no trae teléfono ni cargo: se piden a /yo para que el perfil no salga vacío
+                try {
+                    val usuario = ApiClient.api.yo()
+                    SessionManager.actualizarUsuario(usuario.nombre, usuario.correo, rol, usuario.telefono, usuario.cargo)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // No impide entrar: el perfil vuelve a pedir /yo al abrirse
+                }
+
                 _state.value = UiState(data = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 val interp = interpretarError(e)
-                val mensajeFinal = when (interp.codigo) {
-                    403 -> {
-                        val serverMsg = try {
-                            val cuerpoStr = (e as? HttpException)?.response()?.errorBody()?.string()
-                            if (!cuerpoStr.isNullOrBlank()) {
-                                Gson().fromJson(cuerpoStr, MensajeResponse::class.java)?.texto
-                            } else null
-                        } catch (_: Exception) { null }
-
-                        if (!serverMsg.isNullOrBlank() && contieneEspanol(serverMsg)) {
-                            serverMsg
-                        } else {
-                            "Tu cuenta está desactivada. Contacta al administrador."
-                        }
-                    }
-                    else -> interp.mensaje
+                // 403 en el login: la API ya manda el motivo en español (cuenta desactivada o sin rol)
+                val mensajeFinal = if (interp.codigo == 403 && interp.mensaje == "No tienes permiso para hacer esto.") {
+                    "Tu cuenta está desactivada. Contacta al administrador."
+                } else {
+                    interp.mensaje
                 }
                 _state.value = UiState(error = mensajeFinal, camposError = interp.camposError, reintentarEnSeg = interp.reintentarEnSeg)
             }
         }
-    }
-
-    private fun contieneEspanol(texto: String): Boolean {
-        val minus = texto.lowercase()
-        return minus.contains("á") || minus.contains("é") || minus.contains("í") ||
-                minus.contains("ó") || minus.contains("ú") || minus.contains("ñ") ||
-                minus.contains(" de ") || minus.contains(" no ") || minus.contains(" la ") ||
-                minus.contains(" el ") || minus.contains(" que ") || minus.contains(" es ") ||
-                minus.contains("cuenta") || minus.contains("admin") || minus.contains("acceso") ||
-                minus.contains("permiso") || minus.contains("contraseña") || minus.contains("correo") ||
-                minus.contains("desactivada")
     }
 }

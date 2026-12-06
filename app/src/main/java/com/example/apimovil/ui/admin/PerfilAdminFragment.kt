@@ -5,17 +5,12 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.data.SessionManager
-import com.example.apimovil.data.notificaciones.NotificacionesForegroundService
-import com.example.apimovil.data.notificaciones.cancelarSincronizacionNotificaciones
 import com.example.apimovil.databinding.FragmentPerfilAdminBinding
 import com.example.apimovil.ui.common.*
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
 
 class PerfilAdminFragment : Fragment(R.layout.fragment_perfil_admin) {
 
@@ -26,7 +21,6 @@ class PerfilAdminFragment : Fragment(R.layout.fragment_perfil_admin) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentPerfilAdminBinding.bind(view)
 
-        model.cargar()
         pintarDatos()
 
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
@@ -60,17 +54,7 @@ class PerfilAdminFragment : Fragment(R.layout.fragment_perfil_admin) {
         }
 
         binding.btnCerrarSesion.setOnClickListener {
-            binding.btnCerrarSesion.isEnabled = false
-            viewLifecycleOwner.lifecycleScope.launch {
-                SessionManager.cerrarSesionRemotaYLocal()
-                val appContext = requireContext().applicationContext
-                NotificacionesForegroundService.detener(appContext)
-                cancelarSincronizacionNotificaciones(appContext)
-                val navOptions = NavOptions.Builder()
-                    .setPopUpTo(R.id.nav_graph, true)
-                    .build()
-                findNavController().navigate(R.id.loginFragment, null, navOptions)
-            }
+            cerrarSesionYVolverAlLogin(binding.btnCerrarSesion)
         }
     }
 
@@ -92,8 +76,8 @@ class PerfilAdminFragment : Fragment(R.layout.fragment_perfil_admin) {
 
     override fun onResume() {
         super.onResume()
-        model.cargar()
         pintarDatos()
+        model.cargar { pintarDatos() }
     }
 
     override fun onDestroyView() {

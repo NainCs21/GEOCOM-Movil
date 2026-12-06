@@ -5,18 +5,13 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.data.SessionManager
-import com.example.apimovil.data.notificaciones.NotificacionesForegroundService
-import com.example.apimovil.data.notificaciones.cancelarSincronizacionNotificaciones
 import com.example.apimovil.databinding.FragmentPerfilConductorBinding
 import com.example.apimovil.ui.common.*
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
 
 class PerfilConductorFragment : Fragment(R.layout.fragment_perfil_conductor) {
 
@@ -27,7 +22,6 @@ class PerfilConductorFragment : Fragment(R.layout.fragment_perfil_conductor) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentPerfilConductorBinding.bind(view)
 
-        model.cargar()
         pintarDatos()
 
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
@@ -65,17 +59,7 @@ class PerfilConductorFragment : Fragment(R.layout.fragment_perfil_conductor) {
         }
 
         binding.btnCerrarSesion.setOnClickListener {
-            binding.btnCerrarSesion.isEnabled = false
-            viewLifecycleOwner.lifecycleScope.launch {
-                SessionManager.cerrarSesionRemotaYLocal()
-                val appContext = requireContext().applicationContext
-                NotificacionesForegroundService.detener(appContext)
-                cancelarSincronizacionNotificaciones(appContext)
-                val navOptions = NavOptions.Builder()
-                    .setPopUpTo(R.id.nav_graph, true)
-                    .build()
-                findNavController().navigate(R.id.loginFragment, null, navOptions)
-            }
+            cerrarSesionYVolverAlLogin(binding.btnCerrarSesion)
         }
     }
 
@@ -100,8 +84,8 @@ class PerfilConductorFragment : Fragment(R.layout.fragment_perfil_conductor) {
 
     override fun onResume() {
         super.onResume()
-        model.cargar()
         pintarDatos()
+        model.cargar { pintarDatos() }
     }
 
     override fun onDestroyView() {
