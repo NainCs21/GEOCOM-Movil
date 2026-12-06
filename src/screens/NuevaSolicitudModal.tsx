@@ -42,7 +42,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
       })
         .then((r) => r.json())
         .then((d) => {
-          const list = Array.isArray(d) ? d : d.data || [];
+          const list = (Array.isArray(d) ? d : d.data || []).filter((vehicle: any) => vehicle.activo);
           setVehiculos(list);
           if (list.length > 0 && !vehiculoId) setVehiculoId(list[0].id);
         })
@@ -58,7 +58,20 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
       return;
     }
     if (!actividad.trim()) {
-      setErrorMsg('Describe la actividad que justifica el combustible.');
+      setErrorMsg('Ingresa la actividad.');
+      return;
+    }
+    if (actividad.trim().length < 5) {
+      setErrorMsg(`Escribe al menos 5 caracteres (llevas ${actividad.trim().length}).`);
+      return;
+    }
+    if (necesitaVehiculo && !vehiculos.some((v) => v.id === vehiculoId && v.activo !== false)) {
+      setErrorMsg(vehiculos.length ? 'Selecciona un vehículo válido.' : 'No hay vehículos activos disponibles.');
+      return;
+    }
+    const necesitaMgp = destino === 'mgp' || destino === 'ambos';
+    if (necesitaMgp && descripcionMgp.trim().length < 3) {
+      setErrorMsg(descripcionMgp.trim() ? `Escribe al menos 3 caracteres (llevas ${descripcionMgp.trim().length}).` : 'Ingresa la descripción del equipo MGP.');
       return;
     }
 
@@ -74,7 +87,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
         body: JSON.stringify({
           tipo_destino: destino,
           vehiculo_id: destino === 'mgp' ? null : vehiculoId,
-          descripcion_mgp: destino === 'vehiculo' ? null : descripcionMgp.trim() || null,
+          descripcion_mgp: necesitaMgp ? descripcionMgp.trim() : null,
           descripcion_actividad: actividad.trim(),
         }),
       });
@@ -172,6 +185,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
                 placeholderTextColor={colors.textoSecundario}
                 value={descripcionMgp}
                 onChangeText={setDescripcionMgp}
+                maxLength={150}
               />
             </>
           )}
@@ -185,6 +199,7 @@ export default function NuevaSolicitudModal({ visible, onClose, token, onSuccess
             numberOfLines={3}
             value={actividad}
             onChangeText={setActividad}
+            maxLength={1000}
           />
 
           <TouchableOpacity

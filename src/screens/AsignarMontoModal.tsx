@@ -13,6 +13,16 @@ import {
 } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
+import { formatearFechaIsoShort } from '../utils/fechas';
+
+interface EstimacionCombustible {
+  combustible: string;
+  precio_por_galon: number;
+  vigente_desde?: string | null;
+  galones_aproximados: number;
+  litros_aproximados: number;
+  kilometros_aproximados?: number | null;
+}
 
 interface Props {
   solicitud: any | null;
@@ -31,6 +41,10 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [estimacionVehiculo, setEstimacionVehiculo] = useState<EstimacionCombustible | null>(null);
+  const [estimacionMgp, setEstimacionMgp] = useState<EstimacionCombustible | null>(null);
+  const [errorEstimacionVehiculo, setErrorEstimacionVehiculo] = useState(false);
+  const [errorEstimacionMgp, setErrorEstimacionMgp] = useState(false);
 
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
@@ -39,9 +53,73 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
   const [detallesPendientes, setDetallesPendientes] = useState<any[]>([]);
 
   const tipo = (solicitud?.tipo_destino || 'vehiculo').toLowerCase();
+  const vehiculoSolicitudId = solicitud?.vehiculo_id || solicitud?.vehiculo?.id || null;
   const esVehiculo =
     tipo === 'vehiculo' || tipo === 'ambos' || tipo.includes('vehiculo') || tipo.includes('+');
   const esMgp = tipo === 'mgp' || tipo === 'ambos' || tipo.includes('mgp') || tipo.includes('+');
+
+  const estimar = async (
+    montoTexto: string,
+    params: { vehiculo_id?: number; tipo_combustible?: string },
+    setEstimacion: (value: EstimacionCombustible | null) => void,
+    setError: (value: boolean) => void,
+    signal: AbortSignal,
+  ) => {
+    const normalized = montoTexto.trim().replace(',', '.');
+    if (!/^\d{1,5}(\.\d{1,2})?$/.test(normalized)) {
+      setEstimacion(null);
+      setError(false);
+      return;
+    }
+    const monto = Number(normalized);
+    if (monto <= 0 || monto > 20000) {
+      setEstimacion(null);
+      setError(false);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_URL}/ordenes/estimar`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...params, monto }),
+        signal,
+      });
+      if (!res.ok) throw new Error('estimacion_no_disponible');
+      setEstimacion((await res.json()) as EstimacionCombustible);
+      setError(false);
+    } catch {
+      if (signal.aborted) return;
+      setEstimacion(null);
+      setError(true);
+    }
+  };
+
+  useEffect(() => {
+    if (!solicitud || !esVehiculo || !vehiculoSolicitudId) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      estimar(montoVehiculo, { vehiculo_id: vehiculoSolicitudId }, setEstimacionVehiculo, setErrorEstimacionVehiculo, controller.signal);
+    }, 400);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [solicitud, esVehiculo, vehiculoSolicitudId, montoVehiculo, token]);
+
+  useEffect(() => {
+    if (!solicitud || !esMgp) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      estimar(montoMgp, { tipo_combustible: 'gasolina' }, setEstimacionMgp, setErrorEstimacionMgp, controller.signal);
+    }, 400);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [solicitud, esMgp, montoMgp, token]);
+
+  useEffect(() => {
+    if (solicitud) {
+      setEstimacionVehiculo(null);
+      setEstimacionMgp(null);
+      setErrorEstimacionVehiculo(false);
+      setErrorEstimacionMgp(false);
+    }
+  }, [solicitud?.id]);
 
   useEffect(() => {
     if (solicitud) {
@@ -69,8 +147,14 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
   }, [solicitud, token]);
 
   const totalCalculado =
-    (esVehiculo ? parseFloat(montoVehiculo) || 0 : 0) +
-    (esMgp ? parseFloat(montoMgp) || 0 : 0);
+    (esVehiculo ? Number(montoVehiculo.trim().replace(',', '.')) || 0 : 0) +
+    (esMgp ? Number(montoMgp.trim().replace(',', '.')) || 0 : 0);
+  const textoEstimacion = (e: EstimacionCombustible, incluirKm: boolean) => {
+    const combustible = e.combustible ? e.combustible.charAt(0).toUpperCase() + e.combustible.slice(1) : '';
+    const fecha = e.vigente_desde ? formatearFechaIsoShort(e.vigente_desde) : '';
+    const km = incluirKm ? ` · ≈ ${(e.kilometros_aproximados || 0).toFixed(0)} km` : '';
+    return `≈ ${e.galones_aproximados.toFixed(1)} gal (${e.litros_aproximados.toFixed(1)} L)${km}\n${combustible} a L ${e.precio_por_galon.toFixed(2)}/gal · semana del ${fecha}`;
+  };
 
   const validarYAbrirConfirmacion = () => {
     setErrorMsg(null);
@@ -81,18 +165,30 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
     }
 
     const detalles: any[] = [];
-    if (esVehiculo) {
-      const m = parseFloat(montoVehiculo);
-      if (!isNaN(m) && m > 0) {
-        const targetVehiculoId = solicitud.vehiculo_id || vehiculos[0]?.id || 1;
-        detalles.push({ tipo_destino: 'vehiculo', vehiculo_id: targetVehiculoId, monto: m });
+    const validarMonto = (texto: string, campo: string) => {
+      const normalized = texto.trim().replace(',', '.');
+      if (!normalized) { setErrorMsg(`Ingresa el ${campo}.`); return null; }
+      if (!/^\d{1,5}(\.\d{1,2})?$/.test(normalized)) {
+        setErrorMsg(normalized.includes('.') && normalized.split('.')[1].length > 2
+          ? 'Usa máximo 2 decimales.' : `Ingresa un ${campo} válido.`);
+        return null;
       }
+      const value = Number(normalized);
+      if (value <= 0) { setErrorMsg(`El ${campo} debe ser mayor a L 0.00.`); return null; }
+      if (value > 20000) { setErrorMsg(`El ${campo} no puede pasar de L 20,000.00.`); return null; }
+      return value;
+    };
+    if (esVehiculo) {
+      const m = validarMonto(montoVehiculo, 'monto del vehículo');
+      if (m === null) return;
+      const targetVehiculoId = solicitud.vehiculo_id || vehiculos[0]?.id;
+      if (!targetVehiculoId) { setErrorMsg('La solicitud no tiene un vehículo válido.'); return; }
+      detalles.push({ tipo_destino: 'vehiculo', vehiculo_id: targetVehiculoId, monto: m });
     }
     if (esMgp) {
-      const m = parseFloat(montoMgp);
-      if (!isNaN(m) && m > 0) {
-        detalles.push({ tipo_destino: 'mgp', descripcion_mgp: solicitud.descripcion_mgp, monto: m });
-      }
+      const m = validarMonto(montoMgp, 'monto de MGP');
+      if (m === null) return;
+      detalles.push({ tipo_destino: 'mgp', descripcion_mgp: solicitud.descripcion_mgp, monto: m });
     }
 
     if (detalles.length === 0) {
@@ -233,13 +329,17 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
           )}
 
           <Text style={styles.label}>Horas de vigencia (1 a 3)</Text>
-          <TextInput
-            style={styles.input}
-            keyboardType="number-pad"
-            value={horasVigencia}
-            onChangeText={setHorasVigencia}
-            placeholder="Horas de vigencia (1 a 3)"
-          />
+          <View style={styles.quickRow}>
+            {(['1', '2', '3'] as const).map((hours) => (
+              <TouchableOpacity key={hours}
+                style={[styles.quickChip, horasVigencia === hours && styles.quickChipActive]}
+                onPress={() => setHorasVigencia(hours)}>
+                <Text style={[styles.quickChipText, horasVigencia === hours && styles.quickChipTextActive]}>
+                  {hours} {hours === '1' ? 'hora' : 'horas'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
 
           {esVehiculo && (
             <View style={[styles.card, { marginTop: 16 }]}>
@@ -253,7 +353,7 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
                 onChangeText={setMontoVehiculo}
               />
               <View style={styles.quickRow}>
-                {['500', '1000', '1500'].map((val) => (
+                {['100', '200', '500', '1000'].map((val) => (
                   <TouchableOpacity
                     key={val}
                     style={styles.quickChip}
@@ -263,6 +363,11 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
                   </TouchableOpacity>
                 ))}
               </View>
+              {(estimacionVehiculo || errorEstimacionVehiculo) && (
+                <Text style={styles.estimationText}>
+                  {estimacionVehiculo ? textoEstimacion(estimacionVehiculo, true) : 'Sin precio oficial disponible para estimar'}
+                </Text>
+              )}
             </View>
           )}
 
@@ -278,7 +383,7 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
                 onChangeText={setMontoMgp}
               />
               <View style={styles.quickRow}>
-                {['500', '1000', '1500'].map((val) => (
+                {['100', '200', '500', '1000'].map((val) => (
                   <TouchableOpacity
                     key={val}
                     style={styles.quickChip}
@@ -288,12 +393,18 @@ export default function AsignarMontoModal({ solicitud, onClose, token, onSuccess
                   </TouchableOpacity>
                 ))}
               </View>
+              {(estimacionMgp || errorEstimacionMgp) && (
+                <Text style={styles.estimationText}>
+                  {estimacionMgp ? textoEstimacion(estimacionMgp, false) : 'Sin precio oficial disponible para estimar'}
+                </Text>
+              )}
             </View>
           )}
 
           <View style={styles.totalInfoBox}>
             <Text style={styles.totalText}>
               Total de la solicitud · L {totalCalculado.toFixed(2)}
+              {(estimacionVehiculo || estimacionMgp) && `\n≈ ${((estimacionVehiculo?.galones_aproximados || 0) + (estimacionMgp?.galones_aproximados || 0)).toFixed(1)} galones en total`}
             </Text>
           </View>
 
@@ -412,6 +523,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.blanco,
   },
   quickChipText: { fontSize: 11, fontWeight: '700', color: colors.marca },
+  quickChipActive: { backgroundColor: colors.marcaClaro, borderColor: colors.marca },
+  quickChipTextActive: { color: colors.marcaOscuro },
+  estimationText: { fontSize: 12, color: colors.textoSecundario, marginTop: 10, lineHeight: 18 },
   totalInfoBox: {
     backgroundColor: colors.marcaClaro,
     borderRadius: 16,
