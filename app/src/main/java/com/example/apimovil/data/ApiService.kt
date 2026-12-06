@@ -54,6 +54,9 @@ interface ApiService {
     @POST("ordenes")
     suspend fun crearOrden(@Body body: AsignarOrdenRequest): Orden
 
+    @PUT("ordenes/{id}")
+    suspend fun editarOrden(@Path("id") id: Int, @Body body: EditarOrdenRequest): Orden
+
     @POST("ordenes/escanear")
     suspend fun escanearOrden(@Body body: EscanearRequest): Orden
 

@@ -126,6 +126,13 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
             mostrarDialogoRehabilitar(orden.id)
         }
 
+        // Solo el administrador corrige órdenes, y solo mientras están pendientes (antes de que el conductor la abra)
+        binding.btnEditarOrden.isVisible = orden.estado == "pendiente" && SessionManager.esAdmin
+        binding.btnEditarOrden.setOnClickListener {
+            val bundle = Bundle().apply { putInt("ordenId", orden.id) }
+            findNavController().navegarSeguro(R.id.asignarMontoFragment, bundle)
+        }
+
         if (esCompletada(orden.estado)) {
             binding.textMensajeFinal.isVisible = true
             binding.textMensajeFinal.text = if (orden.estado == "completada_tarde") {

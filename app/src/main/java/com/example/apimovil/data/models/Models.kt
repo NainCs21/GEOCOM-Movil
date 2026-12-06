@@ -110,6 +110,19 @@ data class AsignarOrdenRequest(
     val detalles: List<DetalleLineaRequest>
 )
 
+// Cuerpo de PUT ordenes/{id}: solo se manda lo que cambió (Gson omite los nulos)
+data class EditarDetalleRequest(
+    val id: Int,
+    val monto: Double? = null,
+    val vehiculo_id: Int? = null
+)
+
+data class EditarOrdenRequest(
+    val gasolinera_id: Int? = null,
+    val horas_vigencia: Int? = null,
+    val detalles: List<EditarDetalleRequest>? = null
+)
+
 data class RehabilitarOrdenRequest(
     val horas_vigencia: Int
 )

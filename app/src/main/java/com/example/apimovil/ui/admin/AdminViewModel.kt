@@ -96,6 +96,22 @@ class AdminViewModel : ViewModel() {
         }
     }
 
+    // Corrige una orden pendiente (PUT ordenes/{id}). Comparte estado con asignarOrden.
+    fun editarOrden(ordenId: Int, body: EditarOrdenRequest) {
+        if (_asignacion.value.loading) return
+        _asignacion.value = UiState(loading = true)
+        viewModelScope.launch {
+            try {
+                ApiClient.api.editarOrden(ordenId, body)
+                _asignacion.value = UiState(data = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _asignacion.value = UiState(error = mensajeDeError(e))
+            }
+        }
+    }
+
     // Verificación de contraseña de administrador
     private val _verificacion = MutableStateFlow(UiState<Boolean>())
     val verificacion = _verificacion.asStateFlow()

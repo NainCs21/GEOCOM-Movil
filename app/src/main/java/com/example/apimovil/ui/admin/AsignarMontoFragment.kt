@@ -18,20 +18,32 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
+import com.example.apimovil.data.ApiClient
+import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.models.DetalleLineaRequest
+import com.example.apimovil.data.models.DetalleOrden
+import com.example.apimovil.data.models.EditarDetalleRequest
+import com.example.apimovil.data.models.EditarOrdenRequest
 import com.example.apimovil.data.models.Gasolinera
+import com.example.apimovil.data.models.Orden
 import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentAsignarMontoBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
 import com.example.apimovil.ui.common.HorasVigencia
 import com.example.apimovil.ui.common.Validadores
 import com.example.apimovil.ui.common.formatearFechaIsoShort
+import com.example.apimovil.ui.common.mensajeDeError
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.math.BigDecimal
+import kotlin.math.abs
 
 class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
 
@@ -44,6 +56,10 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     private var nombresGasolineras: List<String> = emptyList()
     private var gasolineraIdSeleccionada: Int? = null
     private var vehiculoIdSolicitud: Int? = null
+
+    private var ordenOriginal: Orden? = null
+    private var lineaVehiculoOriginal: DetalleOrden? = null
+    private var lineaMgpOriginal: DetalleOrden? = null
 
     private var galonesVehiculo: Double = 0.0
     private var galonesMgp: Double = 0.0
@@ -78,11 +94,24 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentAsignarMontoBinding.bind(view)
 
-        val solicitudId = arguments?.getInt("solicitudId") ?: -1
-        if (!Validadores.idValido(solicitudId)) {
-            Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
-            findNavController().navigateUp()
-            return
+        val ordenId = arguments?.getInt("ordenId") ?: -1
+        val modoEdicion = ordenId != -1
+
+        val solicitudId = if (!modoEdicion) {
+            val sId = arguments?.getInt("solicitudId") ?: -1
+            if (!Validadores.idValido(sId)) {
+                Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
+                findNavController().navigateUp()
+                return
+            }
+            sId
+        } else {
+            if (!Validadores.idValido(ordenId) || !SessionManager.esAdmin) {
+                Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
+                findNavController().navigateUp()
+                return
+            }
+            -1
         }
 
         val tipoDestino = arguments?.getString("tipoDestino") ?: "vehiculo"
@@ -115,14 +144,14 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
             binding.textVehiculoMontoDetalle.text = vehiculoInfoBundle
         }
 
-        val esVehiculo = tipoDestino.equals("vehiculo", ignoreCase = true) ||
+        var esVehiculo = !modoEdicion && (tipoDestino.equals("vehiculo", ignoreCase = true) ||
                          tipoDestino.equals("ambos", ignoreCase = true) ||
                          tipoDestino.contains("vehiculo", ignoreCase = true) ||
-                         tipoDestino.contains("+", ignoreCase = true)
-        val esMgp = tipoDestino.equals("mgp", ignoreCase = true) ||
+                         tipoDestino.contains("+", ignoreCase = true))
+        var esMgp = !modoEdicion && (tipoDestino.equals("mgp", ignoreCase = true) ||
                     tipoDestino.equals("ambos", ignoreCase = true) ||
                     tipoDestino.contains("mgp", ignoreCase = true) ||
-                    tipoDestino.contains("+", ignoreCase = true)
+                    tipoDestino.contains("+", ignoreCase = true))
 
         binding.tarjetaMontoVehiculo.isVisible = esVehiculo
         binding.tarjetaMontoMgp.isVisible = esMgp
@@ -162,6 +191,90 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
         binding.btnMonto1000Mgp.setOnClickListener {
             binding.inputMontoMgp.setText("1000")
             binding.layoutMontoMgp.error = null
+        }
+
+        if (modoEdicion) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                binding.progress.isVisible = true
+                binding.btnAsignar.isEnabled = false
+                try {
+                    val orden = withContext(Dispatchers.IO) { ApiClient.api.verOrden(ordenId) }
+                    val b = _binding ?: return@launch
+                    b.progress.isVisible = false
+                    if (orden.estado != "pendiente") {
+                        Toast.makeText(requireContext(), R.string.solo_ordenes_pendientes, Toast.LENGTH_SHORT).show()
+                        findNavController().navigateUp()
+                        return@launch
+                    }
+                    ordenOriginal = orden
+                    lineaVehiculoOriginal = orden.detalles.orEmpty().firstOrNull { it.tipo_destino == "vehiculo" }
+                    lineaMgpOriginal = orden.detalles.orEmpty().firstOrNull { it.tipo_destino == "mgp" }
+                    esVehiculo = lineaVehiculoOriginal != null
+                    esMgp = lineaMgpOriginal != null
+                    binding.tarjetaMontoVehiculo.isVisible = esVehiculo
+                    binding.tarjetaMontoMgp.isVisible = esMgp
+
+                    binding.textResumenConductor.text = orden.conductor?.usuario?.name ?: getString(R.string.conductor_numero, orden.conductor_id)
+                    binding.textResumenActividad.text = orden.numero_orden
+                    binding.textResumenDestino.text = when {
+                        esVehiculo && esMgp -> getString(R.string.vehiculo) + " + " + getString(R.string.planta_generadora)
+                        esVehiculo -> getString(R.string.vehiculo)
+                        esMgp -> getString(R.string.planta_generadora)
+                        else -> getString(R.string.vehiculo)
+                    }
+                    gasolineraIdSeleccionada = orden.gasolinera_id
+                    val horaMatch = HorasVigencia.entries.firstOrNull { it.horas == orden.horas_vigencia }
+                    if (horaMatch != null) {
+                        binding.spinnerHorasVigencia.setText(getString(horaMatch.etiqueta), false)
+                    }
+
+                    lineaVehiculoOriginal?.let {
+                        binding.inputMontoVehiculo.setText(BigDecimal.valueOf(it.monto).stripTrailingZeros().toPlainString())
+                    }
+                    lineaMgpOriginal?.let {
+                        binding.inputMontoMgp.setText(BigDecimal.valueOf(it.monto).stripTrailingZeros().toPlainString())
+                    }
+
+                    vehiculoIdSolicitud = lineaVehiculoOriginal?.vehiculo_id
+                    val vehObj = lineaVehiculoOriginal?.vehiculo
+                    if (vehObj != null) {
+                        val info = "${vehObj.placa} · ${vehObj.marca} ${vehObj.modelo}"
+                        binding.textVehiculoMontoDetalle.isVisible = true
+                        binding.textVehiculoMontoDetalle.text = getString(R.string.vehiculo_toca_cambiar, info)
+                    }
+                    binding.btnAsignar.text = getString(R.string.guardar_cambios)
+                    b.progress.isVisible = false
+                    b.btnAsignar.isEnabled = true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    val b = _binding ?: return@launch
+                    b.progress.isVisible = false
+                    b.textError.isVisible = true
+                    b.textError.text = mensajeDeError(e)
+                }
+            }
+        }
+
+        binding.textVehiculoMontoDetalle.setOnClickListener {
+            if (!modoEdicion || !esVehiculo) return@setOnClickListener
+            val activos = listaVehiculos.filter { it.activo }
+            if (activos.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.error_no_hay_vehiculos_activos, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val nombres = activos.map { v -> "${v.placa} · ${v.marca} ${v.modelo}" }.toTypedArray()
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.cambiar_vehiculo)
+                .setItems(nombres) { _, which ->
+                    val seleccionado = activos[which]
+                    vehiculoIdSolicitud = seleccionado.id
+                    val info = "${seleccionado.placa} · ${seleccionado.marca} ${seleccionado.modelo}"
+                    binding.textVehiculoMontoDetalle.isVisible = true
+                    binding.textVehiculoMontoDetalle.text = getString(R.string.vehiculo_toca_cambiar, info)
+                    programarEstimacionVehiculo()
+                }
+                .show()
         }
 
         recalcularTotal()
@@ -205,7 +318,10 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                             binding.spinnerGasolinera.setAdapter(
                                 ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, nombres),
                             )
-                            if (gasolineraIdSeleccionada == null || binding.spinnerGasolinera.text.isNullOrEmpty()) {
+                            val idxActual = gasolineras.indexOfFirst { it.id == gasolineraIdSeleccionada }
+                            if (idxActual >= 0) {
+                                binding.spinnerGasolinera.setText(nombres[idxActual], false)
+                            } else if (gasolineraIdSeleccionada == null || binding.spinnerGasolinera.text.isNullOrEmpty()) {
                                 val primera = gasolineras.first()
                                 gasolineraIdSeleccionada = primera.id
                                 binding.spinnerGasolinera.setText(nombres.first(), false)
@@ -231,6 +347,7 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                             binding.textError.text = estado.error
                         }
                         if (estado.data == true) {
+                            if (modoEdicion) Toast.makeText(requireContext(), R.string.orden_actualizada, Toast.LENGTH_SHORT).show()
                             findNavController().navigateUp()
                         }
                     }
@@ -373,7 +490,45 @@ class AsignarMontoFragment : Fragment(R.layout.fragment_asignar_monto) {
                 return@setOnClickListener
             }
 
-            mostrarDialogoConfirmarContrasena(solicitudId, gasolineraId!!, horasSel!!.horas, detalles)
+            if (!modoEdicion) {
+                mostrarDialogoConfirmarContrasena(solicitudId, gasolineraId!!, horasSel!!.horas, detalles)
+                return@setOnClickListener
+            }
+            // Modo edición: NO se pide contraseña. Se manda solo lo que cambió.
+            val original = ordenOriginal ?: return@setOnClickListener
+            val gasolineraCambio = gasolineraId != original.gasolinera_id
+            val horasCambio = horasSel!!.horas != original.horas_vigencia
+            val cambiosDetalle = mutableListOf<EditarDetalleRequest>()
+            lineaVehiculoOriginal?.let { linea ->
+                val montoNuevo = detalles.firstOrNull { it.tipo_destino == "vehiculo" }?.monto ?: return@let
+                val montoCambio = abs(montoNuevo - linea.monto) > 0.0001
+                val vehiculoCambio = vehiculoIdSolicitud != linea.vehiculo_id
+                if (montoCambio || vehiculoCambio) {
+                    cambiosDetalle += EditarDetalleRequest(
+                        id = linea.id,
+                        monto = if (montoCambio) montoNuevo else null,
+                        vehiculo_id = if (vehiculoCambio) vehiculoIdSolicitud else null
+                    )
+                }
+            }
+            lineaMgpOriginal?.let { linea ->
+                val montoNuevo = detalles.firstOrNull { it.tipo_destino == "mgp" }?.monto ?: return@let
+                if (abs(montoNuevo - linea.monto) > 0.0001) {
+                    cambiosDetalle += EditarDetalleRequest(id = linea.id, monto = montoNuevo)
+                }
+            }
+            if (!gasolineraCambio && !horasCambio && cambiosDetalle.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.no_hiciste_cambios, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            model.editarOrden(
+                ordenId,
+                EditarOrdenRequest(
+                    gasolinera_id = if (gasolineraCambio) gasolineraId else null,
+                    horas_vigencia = if (horasCambio) horasSel.horas else null,
+                    detalles = cambiosDetalle.ifEmpty { null }
+                )
+            )
         }
     }
 

@@ -560,4 +560,8 @@
     <string name="reactivar_usuario_mensaje">¿Reactivar esta cuenta? La persona podrá volver a iniciar sesión.</string>
     <string name="usuario_desactivado">Cuenta desactivada</string>
     <string name="usuario_reactivado">Cuenta reactivada</string>
+    <string name="orden_actualizada">Orden actualizada</string>
+    <string name="solo_ordenes_pendientes">Solo se pueden editar órdenes pendientes.</string>
+    <string name="cambiar_vehiculo">Cambiar vehículo</string>
+    <string name="vehiculo_toca_cambiar">%1$s (toca para cambiar)</string>
 </resources>

@@ -393,6 +393,16 @@
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditarOrden"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="16dp"
+                android:text="@string/editar"
+                android:visibility="gone"
+                app:backgroundTint="@color/marca"
+                app:cornerRadius="16dp" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRehabilitar"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
