@@ -20,6 +20,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import { formatoLegible, normalizarUrlApi, parseFechaIso } from '../utils/fechas';
+import { generarYCompartirFacturaPdf } from '../utils/facturaPdf';
 
 interface Props {
   ordenId: number;
@@ -47,6 +48,7 @@ export default function OrdenDetalleScreen({
   const [orden, setOrden] = useState<any | null>(ordenData || null);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [generandoPdf, setGenerandoPdf] = useState(false);
   const [minutosRestantes, setMinutosRestantes] = useState<string>('--:--');
   const [fotosLocales, setFotosLocales] = useState<Record<string, string>>({});
 
@@ -122,6 +124,18 @@ export default function OrdenDetalleScreen({
       );
     }
   }, [fotoCapturadaPendiente]);
+
+  const exportarFacturaPdf = async () => {
+    if (!orden || generandoPdf) return;
+    setGenerandoPdf(true);
+    try {
+      await generarYCompartirFacturaPdf(orden, user?.name);
+    } catch (e: any) {
+      Alert.alert('Error', 'No se pudo generar la factura en PDF: ' + e.message);
+    } finally {
+      setGenerandoPdf(false);
+    }
+  };
 
   const iniciarCaptura = (detalleId: number, tipoFoto: string) => {
     setPendienteCaptura({ detalleId, tipo: tipoFoto });
@@ -305,6 +319,7 @@ export default function OrdenDetalleScreen({
 
   const isConductor = user?.rol === 'conductor';
   const isAdmin = user?.rol === 'admin';
+  const puedeGenerarFactura = !isConductor;
   const isPendiente = orden.estado === 'pendiente';
   const isVencida = orden.estado === 'vencida';
   const isRehabilitada = orden.estado === 'rehabilitada';
@@ -371,10 +386,24 @@ export default function OrdenDetalleScreen({
   return (
     <View style={styles.flex}>
       <View style={styles.topHeader}>
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-          <Text style={{ fontSize: 22, color: colors.blanco }}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.topHeaderTitle}>Detalle de la orden</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+            <Text style={{ fontSize: 22, color: colors.blanco }}>←</Text>
+          </TouchableOpacity>
+          <Text style={styles.topHeaderTitle}>Detalle de la orden</Text>
+        </View>
+
+        {puedeGenerarFactura && (
+          <TouchableOpacity
+            onPress={exportarFacturaPdf}
+            disabled={generandoPdf}
+            style={[styles.btnPdf, generandoPdf && { opacity: 0.5 }]}
+          >
+            <Text style={styles.btnPdfText}>
+              {generandoPdf ? 'Generando...' : '📥 Factura PDF'}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView contentContainerStyle={styles.container}>
@@ -580,6 +609,22 @@ export default function OrdenDetalleScreen({
             <Text style={styles.btnPrimaryPillText}>Rehabilitar orden</Text>
           </TouchableOpacity>
         )}
+
+        {puedeGenerarFactura && (
+          <TouchableOpacity
+            style={styles.btnFacturaSecundario}
+            onPress={exportarFacturaPdf}
+            disabled={generandoPdf}
+          >
+            {generandoPdf ? (
+              <ActivityIndicator color={colors.marcaOscuro} />
+            ) : (
+              <Text style={styles.btnFacturaSecundarioText}>
+                📄 Descargar / Compartir Factura PDF
+              </Text>
+            )}
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
       {/* Modal Rehabilitar Orden (solo con horas 1 a 3) */}
@@ -740,12 +785,20 @@ const styles = StyleSheet.create({
   topHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     backgroundColor: colors.marca,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   backBtn: { marginRight: 8, padding: 4 },
   topHeaderTitle: { fontSize: 18, fontWeight: '700', color: colors.blanco },
+  btnPdf: {
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+  },
+  btnPdfText: { color: colors.blanco, fontWeight: '700', fontSize: 12 },
   orderNumber: { fontSize: 20, fontWeight: '700', color: colors.textoPrincipal },
   badge: {
     paddingHorizontal: 12,
@@ -866,6 +919,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 16,
+  },
+  btnFacturaSecundario: {
+    backgroundColor: colors.marcaClaro,
+    borderWidth: 1,
+    borderColor: colors.marca,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 14,
+  },
+  btnFacturaSecundarioText: {
+    color: colors.marcaOscuro,
+    fontWeight: '700',
+    fontSize: 14,
   },
   modalOverlay: {
     flex: 1,
