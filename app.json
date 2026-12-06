@@ -37,7 +37,8 @@
       "expo-background-task",
       "expo-notifications",
       "expo-task-manager",
-      "expo-background-task"
+      "expo-background-task",
+      "expo-secure-store"
     ]
   }
 }

@@ -7,7 +7,6 @@ import {
   Alert,
   AppState,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { API_URL } from './src/api/config';
 import { colors } from './src/theme/colors';
@@ -43,6 +42,11 @@ import {
   cancelarSincronizacionBackground,
   programarSincronizacionBackground,
 } from './src/utils/backgroundNotifTask';
+import {
+  eliminarSesionSegura,
+  guardarSesionSegura,
+  obtenerSesionSegura,
+} from './src/utils/secureSession';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null);
@@ -96,11 +100,10 @@ export default function App() {
     []
   );
 
-  // Persistencia de sesión en arranque en frío + validación GET /yo
+  // Persistencia de sesión cifrada en arranque en frío + validación GET /yo
   useEffect(() => {
-    AsyncStorage.getItem('api_movil_sesion').then((val) => {
-      if (val) {
-        const parsed = JSON.parse(val);
+    obtenerSesionSegura().then((parsed) => {
+      if (parsed) {
         setToken(parsed.token);
         setUser(parsed.usuario);
 
@@ -115,10 +118,7 @@ export default function App() {
             if (data.id) {
               const updatedUser = { ...parsed.usuario, ...data };
               setUser(updatedUser);
-              AsyncStorage.setItem(
-                'api_movil_sesion',
-                JSON.stringify({ token: parsed.token, usuario: updatedUser })
-              );
+              guardarSesionSegura({ token: parsed.token, usuario: updatedUser });
             }
           })
           .catch((e) => {
@@ -198,10 +198,7 @@ export default function App() {
 
       setToken(data.token);
       setUser(data.usuario);
-      AsyncStorage.setItem(
-        'api_movil_sesion',
-        JSON.stringify({ token: data.token, usuario: data.usuario })
-      );
+      await guardarSesionSegura({ token: data.token, usuario: data.usuario });
       setCurrentScreen('home');
       setSelectedOrdenId(null);
       setSelectedOrden(null);
@@ -221,7 +218,7 @@ export default function App() {
     setUnreadCount(0);
     actualizarBadgeSistema(0);
     cancelarSincronizacionBackground();
-    AsyncStorage.removeItem('api_movil_sesion');
+    eliminarSesionSegura();
     if (msg) setSessionMessage(msg);
   };
 
