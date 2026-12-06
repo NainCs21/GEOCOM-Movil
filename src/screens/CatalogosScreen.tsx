@@ -18,6 +18,8 @@ import {
 } from 'react-native';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
+import * as ImagePicker from 'expo-image-picker';
+import { normalizarUrlApi } from '../utils/fechas';
 
 interface Props {
   token: string;
@@ -58,6 +60,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
   const [modelo, setModelo] = useState('');
   const [anio, setAnio] = useState('');
   const [rendimiento, setRendimiento] = useState('');
+  const [fotoVehiculo, setFotoVehiculo] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [fotoVehiculoActual, setFotoVehiculoActual] = useState<string | null>(null);
+  const [quitarFotoVehiculo, setQuitarFotoVehiculo] = useState(false);
   const [combustible, setCombustible] = useState<'Diesel' | 'Gasolina'>('Diesel');
 
   // Campos Gasolinera
@@ -128,6 +133,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
     setModelo('');
     setAnio('');
     setRendimiento('');
+    setFotoVehiculo(null);
+    setFotoVehiculoActual(null);
+    setQuitarFotoVehiculo(false);
     setCombustible('Diesel');
     setNombreGas('');
     setDireccionGas('');
@@ -151,6 +159,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
       setModelo(item.modelo || '');
       setAnio(item.anio ? String(item.anio) : '');
       setRendimiento(item.rendimiento_km_litro == null ? '' : String(item.rendimiento_km_litro));
+      setFotoVehiculo(null);
+      setFotoVehiculoActual(item.foto_url || null);
+      setQuitarFotoVehiculo(false);
       const comb = (item.tipo_combustible || '').toLowerCase();
       setCombustible(comb === 'gasolina' ? 'Gasolina' : 'Diesel');
     } else {
@@ -326,8 +337,26 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
       const json = await res.json();
       if (!res.ok) throw new Error(json.mensaje || json.message || 'No se pudo guardar.');
 
+      let avisoFoto: string | null = null;
+      if (tab === 'vehiculos') {
+        const vehiculoId = editando?.id || json.id;
+        if (vehiculoId && fotoVehiculo) {
+          try {
+            const form = new FormData();
+            form.append('foto', { uri: fotoVehiculo.uri, name: fotoVehiculo.fileName || 'vehiculo.jpg', type: fotoVehiculo.mimeType || 'image/jpeg' } as any);
+            const upload = await fetchAutenticado(`${API_URL}/vehiculos/${vehiculoId}/foto`, { method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }, body: form });
+            if (!upload.ok) avisoFoto = 'El vehículo se guardó, pero no se pudo subir la fotografía. Intenta editarlo para volver a subirla.';
+          } catch { avisoFoto = 'El vehículo se guardó, pero no se pudo subir la fotografía. Intenta editarlo para volver a subirla.'; }
+        } else if (vehiculoId && editando && quitarFotoVehiculo) {
+          try {
+            const remove = await fetchAutenticado(`${API_URL}/vehiculos/${vehiculoId}/foto`, { method: 'DELETE', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } });
+            if (!remove.ok) avisoFoto = 'El vehículo se guardó, pero no se pudo eliminar la fotografía.';
+          } catch { avisoFoto = 'El vehículo se guardó, pero no se pudo eliminar la fotografía.'; }
+        }
+      }
+
       setModalVisible(false);
-      Alert.alert('Éxito', 'Registro exitoso');
+      Alert.alert(avisoFoto ? 'Registro guardado' : 'Éxito', avisoFoto || 'Registro exitoso');
       cargarDatos();
     } catch (e: any) {
       Alert.alert('Error', e.message);
@@ -603,6 +632,9 @@ export default function CatalogosScreen({ token, user, onBack }: Props) {
                   <Text style={styles.inputLabel}>Rendimiento (km/L, opcional)</Text>
                   <TextInput style={styles.input} placeholder="8.0" placeholderTextColor={colors.textoSecundario} keyboardType="decimal-pad" value={rendimiento} onChangeText={setRendimiento} />
 
+                  {(fotoVehiculo || fotoVehiculoActual) && !quitarFotoVehiculo && <Image source={{ uri: fotoVehiculo?.uri || normalizarUrlApi(fotoVehiculoActual || '') }} style={styles.vehiclePhoto} />}
+                  <View style={styles.photoActions}><TouchableOpacity style={styles.photoButton} onPress={async () => { const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [4, 3], quality: 0.8 }); if (!result.canceled && result.assets[0]) { setFotoVehiculo(result.assets[0]); setQuitarFotoVehiculo(false); } }}><Text style={styles.photoButtonText}>{fotoVehiculo || fotoVehiculoActual ? 'Cambiar fotografía' : 'Elegir fotografía'}</Text></TouchableOpacity>{(fotoVehiculo || fotoVehiculoActual) && !quitarFotoVehiculo && <TouchableOpacity onPress={() => { setFotoVehiculo(null); setQuitarFotoVehiculo(!!fotoVehiculoActual); setFotoVehiculoActual(null); }}><Text style={styles.removePhotoText}>Quitar</Text></TouchableOpacity>}</View>
+
                   <Text style={styles.inputLabel}>Tipo de combustible</Text>
                   <View style={styles.combRow}>
                     {(['Diesel', 'Gasolina'] as const).map((tipo) => (
@@ -821,6 +853,11 @@ const styles = StyleSheet.create({
     color: colors.textoPrincipal,
   },
   qrToggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+  vehiclePhoto: { width: '100%', height: 150, borderRadius: 12, marginTop: 12, backgroundColor: colors.fondo },
+  photoActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  photoButton: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.marcaClaro },
+  photoButtonText: { color: colors.marcaOscuro, fontWeight: '700' },
+  removePhotoText: { color: colors.vencida, fontWeight: '700', padding: 10 },
   combRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   combChip: {
     flex: 1,
