@@ -34,14 +34,8 @@ interface ApiService {
     @GET("solicitudes")
     suspend fun listarSolicitudes(@Query("page") page: Int? = null): PaginaRespuesta<Solicitud>
 
-    @GET("solicitudes/{id}")
-    suspend fun verSolicitud(@Path("id") id: Int): Solicitud
-
     @POST("solicitudes/{id}/rechazar")
     suspend fun rechazarSolicitud(@Path("id") id: Int): Solicitud
-
-    @PUT("solicitudes/{id}")
-    suspend fun editarSolicitud(@Path("id") id: Int, @Body body: SolicitudRequest): Solicitud
 
     // Ordenes
     @GET("ordenes")

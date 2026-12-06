@@ -15,6 +15,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
 import com.example.apimovil.databinding.FragmentEscanearQrBinding
@@ -104,8 +105,14 @@ class EscanearQrFragment : Fragment(R.layout.fragment_escanear_qr) {
 
                     val orden = estado.data
                     if (orden != null) {
+                        model.limpiarEscaneo()
                         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
-                        findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle)
+                        // Se saca de la pila el escáner y el detalle pendiente viejo:
+                        // al tocar Atrás desde la orden abierta se vuelve al inicio, no a la cámara
+                        val opciones = NavOptions.Builder()
+                            .setPopUpTo(R.id.ordenDetalleFragment, true)
+                            .build()
+                        findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle, opciones)
                     }
                 }
             }

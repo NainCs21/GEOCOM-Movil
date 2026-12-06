@@ -186,6 +186,12 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
 
                     if (estado.error != null) {
                         binding.textError.isVisible = true
+                        // Si el error no permite reintentar, el ViewModel ya borró la foto:
+                        // no se ofrece "Reintentar envío" con un archivo que no existe
+                        if (fotoPendiente?.exists() != true) {
+                            fotoPendiente = null
+                        }
+
                         if (fotoPendiente != null) {
                             binding.btnAbrirCamara.text = getString(R.string.reintentar_envio)
                             binding.textError.text = "${estado.error} ${getString(R.string.error_reintentar_envio_sufijo)}"

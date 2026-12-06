@@ -23,6 +23,14 @@ private fun etiquetaDestino(tipo: String): String = when (tipo) {
     else -> tipo.uppercase()
 }
 
+// Texto del estado de una solicitud para el conductor
+private fun etiquetaEstadoSolicitud(context: Context, estado: String): String = when (estado) {
+    "pendiente" -> context.getString(R.string.estado_solicitud_pendiente)
+    "aprobada" -> context.getString(R.string.estado_solicitud_aprobada)
+    "rechazada" -> context.getString(R.string.estado_solicitud_rechazada)
+    else -> estado.replaceFirstChar { it.uppercase() }
+}
+
 // Calcula la antiguedad de la solicitud
 private fun antiguedad(context: Context, createdAt: String?): String {
     if (createdAt.isNullOrBlank()) return ""
@@ -41,12 +49,12 @@ private fun antiguedad(context: Context, createdAt: String?): String {
 // Adapter para la lista de solicitudes pendientes
 class SolicitudAdapter(
     private val mostrarAccionAsignar: Boolean = true,
+    private val mostrarEstado: Boolean = false,
     private val onRechazar: ((Solicitud) -> Unit)? = null,
-    private val onEditar: ((Solicitud) -> Unit)? = null,
     private val onClick: (Solicitud) -> Unit
 ) : ListAdapter<Solicitud, SolicitudAdapter.Holder>(DIFF) {
 
-    inner class Holder(val binding: ItemSolicitudBinding) : RecyclerView.ViewHolder(binding.root)
+    class Holder(val binding: ItemSolicitudBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemSolicitudBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -57,18 +65,21 @@ class SolicitudAdapter(
         val solicitud = getItem(position)
         val ctx = holder.binding.root.context
 
-        holder.binding.textCodigoSolicitud.text = ctx.getString(R.string.solicitud_codigo, solicitud.id)
+        holder.binding.textCodigoSolicitud.text = ctx.getString(R.string.solicitud_codigo, solicitud.id.toString())
         holder.binding.textAntiguedad.text = antiguedad(ctx, solicitud.created_at)
-        holder.binding.textConductor.text = solicitud.conductor?.usuario?.name
-            ?: ctx.getString(R.string.conductor_numero, solicitud.conductor_id)
+        // En la lista del conductor el nombre sobra (son todas suyas): se muestra el estado
+        holder.binding.textConductor.text = if (mostrarEstado) {
+            etiquetaEstadoSolicitud(ctx, solicitud.estado)
+        } else {
+            solicitud.conductor?.usuario?.name ?: ctx.getString(R.string.conductor_numero, solicitud.conductor_id)
+        }
         holder.binding.textDestino.text = etiquetaDestino(solicitud.tipo_destino)
         holder.binding.textActividad.text = solicitud.descripcion_actividad
         holder.binding.textAsignarMonto.isVisible = mostrarAccionAsignar
         holder.binding.textRechazar.isVisible = mostrarAccionAsignar
         holder.binding.textRechazar.setOnClickListener { onRechazar?.invoke(solicitud) }
 
-        holder.binding.textEditar.isVisible = (onEditar != null && solicitud.estado == "pendiente")
-        holder.binding.textEditar.setOnClickListener { onEditar?.invoke(solicitud) }
+        holder.binding.textEditar.isVisible = false
 
         holder.binding.textAsignarMonto.setOnClickListener { onClick(solicitud) }
         holder.binding.root.setOnClickListener(null)

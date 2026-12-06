@@ -13,7 +13,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
-import com.example.apimovil.data.models.Solicitud
 import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentNuevaSolicitudBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
@@ -23,7 +22,6 @@ import kotlinx.coroutines.launch
 
 /**
  * El conductor describe QUÉ necesita (vehículo, planta MGP, o ambos) y PARA QUÉ.
- * Permite crear una nueva solicitud o editar una existente si se pasa solicitudId.
  */
 class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
@@ -34,22 +32,11 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
     private var listaVehiculos: List<Vehiculo> = emptyList()
     private var nombresVehiculos: List<String> = emptyList()
     private var vehiculoSeleccionadoId: Int? = null
-    private var solicitudId: Int = -1
-    private var solicitudOriginal: Solicitud? = null
     private var vehiculoInactivoSeleccionado = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentNuevaSolicitudBinding.bind(view)
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
-
-        solicitudId = arguments?.getInt("solicitudId") ?: -1
-        val esEdicion = solicitudId != -1
-
-        if (esEdicion && !Validadores.idValido(solicitudId)) {
-            Toast.makeText(requireContext(), R.string.error_abrir_pantalla, Toast.LENGTH_SHORT).show()
-            findNavController().navigateUp()
-            return
-        }
 
         binding.inputDescripcionMgp.filters = FiltrosEntrada.limiteYLargo(150)
         binding.inputActividad.filters = FiltrosEntrada.limiteYLargo(1000)
@@ -83,12 +70,6 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             }
         }
 
-        if (esEdicion) {
-            binding.textTitulo.text = getString(R.string.editar_solicitud)
-            binding.btnEnviar.text = getString(R.string.guardar_cambios)
-            model.cargarSolicitudPorId(solicitudId)
-        }
-
         binding.toggleDestino.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 val codigo = when (checkedId) {
@@ -99,10 +80,8 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                 actualizarCamposVisibles(codigo)
             }
         }
-        if (!esEdicion) {
-            binding.toggleDestino.check(R.id.btnDestinoVehiculo)
-            actualizarCamposVisibles("vehiculo")
-        }
+        binding.toggleDestino.check(R.id.btnDestinoVehiculo)
+        actualizarCamposVisibles("vehiculo")
 
         binding.spinnerVehiculo.setOnItemClickListener { _, _, position, _ ->
             if (position in listaVehiculos.indices) {
@@ -145,31 +124,10 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                                 ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, nombres),
                             )
 
-                            if (!esEdicion && necesitaVehiculo && (vehiculoSeleccionadoId == null || binding.spinnerVehiculo.text.isNullOrEmpty())) {
+                            if (necesitaVehiculo && (vehiculoSeleccionadoId == null || binding.spinnerVehiculo.text.isNullOrEmpty())) {
                                 val primerVehiculo = vehiculosActivos.first()
                                 vehiculoSeleccionadoId = primerVehiculo.id
                                 binding.spinnerVehiculo.setText(nombres.first(), false)
-                            } else if (esEdicion && vehiculoSeleccionadoId != null) {
-                                val vehActivo = vehiculosActivos.find { it.id == vehiculoSeleccionadoId }
-                                if (vehActivo != null) {
-                                    val idx = vehiculosActivos.indexOf(vehActivo)
-                                    if (idx in nombres.indices) {
-                                        binding.spinnerVehiculo.setText(nombres[idx], false)
-                                    }
-                                } else {
-                                    val vehInactivo = todosVehiculos.find { it.id == vehiculoSeleccionadoId }
-                                    if (vehInactivo != null) {
-                                        val partes = listOfNotNull(
-                                            vehInactivo.placa.takeIf { it.isNotBlank() },
-                                            vehInactivo.marca.takeIf { it.isNotBlank() },
-                                            vehInactivo.modelo.takeIf { it.isNotBlank() },
-                                        )
-                                        val nombreInactivo = if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${vehInactivo.id}"
-                                        binding.spinnerVehiculo.setText(nombreInactivo, false)
-                                        binding.layoutVehiculo.error = getString(R.string.error_vehiculo_inactivo)
-                                        vehiculoInactivoSeleccionado = true
-                                    }
-                                }
                             }
                             if (!vehiculoInactivoSeleccionado) {
                                 binding.layoutVehiculo.error = null
@@ -190,102 +148,28 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                     }
                 }
 
-                if (esEdicion) {
-                    launch {
-                        model.solicitudDetalle.collect { estado ->
-                            binding.progress.isVisible = estado.loading
-                            estado.data?.let { sol ->
-                                solicitudOriginal = sol
-                                when (sol.tipo_destino) {
-                                    "vehiculo" -> binding.toggleDestino.check(R.id.btnDestinoVehiculo)
-                                    "mgp" -> binding.toggleDestino.check(R.id.btnDestinoMgp)
-                                    "ambos" -> binding.toggleDestino.check(R.id.btnDestinoAmbos)
-                                    else -> binding.toggleDestino.check(R.id.btnDestinoVehiculo)
-                                }
-                                actualizarCamposVisibles(sol.tipo_destino)
+                launch {
+                    model.solicitud.collect { estado ->
+                        binding.progress.isVisible = estado.loading
+                        binding.btnEnviar.isEnabled = !estado.loading && (listaVehiculos.isNotEmpty() || !binding.layoutVehiculo.isVisible)
+                        binding.textError.isVisible = estado.error != null
+                        binding.textError.text = estado.error
 
-                                if (sol.vehiculo_id != null) {
-                                    vehiculoSeleccionadoId = sol.vehiculo_id
-                                    val todosVehiculos = model.vehiculos.value.data.orEmpty()
-                                    val veh = todosVehiculos.find { it.id == sol.vehiculo_id }
-                                    if (veh != null) {
-                                        val partes = listOfNotNull(
-                                            veh.placa.takeIf { it.isNotBlank() },
-                                            veh.marca.takeIf { it.isNotBlank() },
-                                            veh.modelo.takeIf { it.isNotBlank() },
-                                        )
-                                        val nombreVeh = if (partes.isNotEmpty()) partes.joinToString(" - ") else "Vehículo #${veh.id}"
-                                        if (!veh.activo) {
-                                            binding.spinnerVehiculo.setText(nombreVeh, false)
-                                            binding.layoutVehiculo.error = getString(R.string.error_vehiculo_inactivo)
-                                            vehiculoInactivoSeleccionado = true
-                                        } else {
-                                            val idx = listaVehiculos.indexOf(veh)
-                                            if (idx in nombresVehiculos.indices) {
-                                                binding.spinnerVehiculo.setText(nombresVehiculos[idx], false)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                binding.inputDescripcionMgp.setText(sol.descripcion_mgp.orEmpty())
-                                binding.inputActividad.setText(sol.descripcion_actividad)
+                        if (estado.camposError.isNotEmpty()) {
+                            if (estado.camposError.containsKey("descripcion_actividad")) {
+                                binding.layoutActividad.error = estado.camposError["descripcion_actividad"]
                             }
-                            if (estado.error != null) {
-                                binding.textError.isVisible = true
-                                binding.textError.text = estado.error
+                            if (estado.camposError.containsKey("descripcion_mgp")) {
+                                binding.layoutDescripcionMgp.error = estado.camposError["descripcion_mgp"]
+                            }
+                            if (estado.camposError.containsKey("vehiculo_id")) {
+                                binding.layoutVehiculo.error = estado.camposError["vehiculo_id"]
                             }
                         }
-                    }
 
-                    launch {
-                        model.edicionSolicitud.collect { estado ->
-                            binding.progress.isVisible = estado.loading
-                            binding.btnEnviar.isEnabled = !estado.loading && (listaVehiculos.isNotEmpty() || !binding.layoutVehiculo.isVisible)
-                            binding.textError.isVisible = estado.error != null
-                            binding.textError.text = estado.error
-
-                            if (estado.camposError.isNotEmpty()) {
-                                if (estado.camposError.containsKey("descripcion_actividad")) {
-                                    binding.layoutActividad.error = estado.camposError["descripcion_actividad"]
-                                }
-                                if (estado.camposError.containsKey("descripcion_mgp")) {
-                                    binding.layoutDescripcionMgp.error = estado.camposError["descripcion_mgp"]
-                                }
-                                if (estado.camposError.containsKey("vehiculo_id")) {
-                                    binding.layoutVehiculo.error = estado.camposError["vehiculo_id"]
-                                }
-                            }
-
-                            if (estado.data == true) {
-                                Toast.makeText(requireContext(), R.string.solicitud_actualizada, Toast.LENGTH_SHORT).show()
-                                findNavController().navigateUp()
-                            }
-                        }
-                    }
-                } else {
-                    launch {
-                        model.solicitud.collect { estado ->
-                            binding.progress.isVisible = estado.loading
-                            binding.btnEnviar.isEnabled = !estado.loading && (listaVehiculos.isNotEmpty() || !binding.layoutVehiculo.isVisible)
-                            binding.textError.isVisible = estado.error != null
-                            binding.textError.text = estado.error
-
-                            if (estado.camposError.isNotEmpty()) {
-                                if (estado.camposError.containsKey("descripcion_actividad")) {
-                                    binding.layoutActividad.error = estado.camposError["descripcion_actividad"]
-                                }
-                                if (estado.camposError.containsKey("descripcion_mgp")) {
-                                    binding.layoutDescripcionMgp.error = estado.camposError["descripcion_mgp"]
-                                }
-                                if (estado.camposError.containsKey("vehiculo_id")) {
-                                    binding.layoutVehiculo.error = estado.camposError["vehiculo_id"]
-                                }
-                            }
-
-                            if (estado.data == true) {
-                                findNavController().navigateUp()
-                            }
+                        if (estado.data == true) {
+                            Toast.makeText(requireContext(), R.string.solicitud_enviada, Toast.LENGTH_SHORT).show()
+                            findNavController().navigateUp()
                         }
                     }
                 }
@@ -380,40 +264,15 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
         val actividadLimpia = resActividad.valorOrNull()!!
 
-        if (solicitudId != -1 && solicitudOriginal != null) {
-            val orgDestino = solicitudOriginal?.tipo_destino ?: "vehiculo"
-            val orgVehiculo = solicitudOriginal?.vehiculo_id
-            val orgMgp = solicitudOriginal?.descripcion_mgp?.trim()?.takeIf { it.isNotEmpty() }
-            val newMgp = descripcionMgpLimpia?.trim()?.takeIf { it.isNotEmpty() }
-            val orgActividad = solicitudOriginal?.descripcion_actividad?.trim().orEmpty()
-            val newActividad = actividadLimpia.trim()
-
-            if (orgDestino == codigoDestino && orgVehiculo == vehiculoId && orgMgp == newMgp && orgActividad == newActividad) {
-                Toast.makeText(requireContext(), R.string.no_hiciste_cambios, Toast.LENGTH_SHORT).show()
-                return
-            }
-        }
-
-        if (solicitudId != -1) {
-            model.editarSolicitud(
-                id = solicitudId,
-                tipoDestino = codigoDestino,
-                vehiculoId = vehiculoId,
-                descripcionMgp = descripcionMgpLimpia,
-                descripcionActividad = actividadLimpia
-            )
-        } else {
-            model.crearSolicitud(
-                tipoDestino = codigoDestino,
-                vehiculoId = vehiculoId,
-                descripcionMgp = descripcionMgpLimpia,
-                descripcionActividad = actividadLimpia
-            )
-        }
+        model.crearSolicitud(
+            tipoDestino = codigoDestino,
+            vehiculoId = vehiculoId,
+            descripcionMgp = descripcionMgpLimpia,
+            descripcionActividad = actividadLimpia
+        )
     }
 
     override fun onDestroyView() {
-        model.limpiarEdicionSolicitud()
         _binding = null
         super.onDestroyView()
     }

@@ -30,6 +30,7 @@ import com.bumptech.glide.load.model.LazyHeaders
 import com.example.apimovil.BuildConfig
 import com.example.apimovil.R
 import com.example.apimovil.data.ApiClient
+import com.example.apimovil.data.RelojServidor
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.models.DetalleOrden
 import com.example.apimovil.data.models.Orden
@@ -71,9 +72,17 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 model.ordenEscaneada.collect { estado ->
                     binding.progress.isVisible = estado.loading
+                    binding.btnEscanearDesdeDetalle.isEnabled = !estado.loading
+
+                    // Para el conductor la API responde 404 cuando la orden ya venció (RF-16/RF-17)
+                    if (estado.codigo == 404 && ordenActual != null) {
+                        binding.textError.isVisible = false
+                        mostrarOrdenNoDisponible()
+                        return@collect
+                    }
+
                     binding.textError.isVisible = estado.error != null
                     binding.textError.text = estado.error
-                    binding.btnEscanearDesdeDetalle.isEnabled = !estado.loading
 
                     estado.data?.let { orden ->
                         if (ordenActual?.id != orden.id) {
@@ -499,10 +508,26 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         }
     }
 
+    // La orden venció mientras el conductor la tenía abierta: se quitan los botones de subir
+    private fun mostrarOrdenNoDisponible() {
+        contador?.cancel()
+        val b = _binding ?: return
+        b.textEstado.text = etiquetaDeEstado(requireContext(), "vencida")
+        b.textEstado.setBackgroundResource(fondoBadgeDeEstado("vencida"))
+        b.textEstado.setTextColor(colorDeEstado(requireContext(), "vencida"))
+        b.contenedorContador.isVisible = false
+        b.contenedorProtegido.isVisible = false
+        b.contenedorDetalleRevelado.isVisible = false
+        b.textAvisoRehabilitacion.isVisible = false
+        b.textMensajeFinal.isVisible = true
+        b.textMensajeFinal.text = getString(R.string.orden_ya_no_disponible)
+    }
+
     private fun iniciarContador(venceAperturaIso: String?) {
         if (venceAperturaIso == null) return
         val venceEn = parseFechaIso(venceAperturaIso).time
-        val restante = venceEn - System.currentTimeMillis()
+        // Se usa la hora del servidor (RF-15): si el reloj del teléfono está mal, el contador no se corre
+        val restante = venceEn - RelojServidor.ahoraMs()
 
         if (restante <= 0) {
             binding.textContador.text = getString(R.string.tiempo_agotado)

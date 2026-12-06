@@ -10,13 +10,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
-import android.widget.Toast
 import com.example.apimovil.R
 import com.example.apimovil.data.models.Orden
+import com.example.apimovil.data.models.Solicitud
 import com.example.apimovil.databinding.FragmentHistorialBinding
-import com.example.apimovil.ui.common.OrdenAdapter
-import com.example.apimovil.ui.common.configurarNavegacionConductor
-import com.example.apimovil.ui.common.navegarSeguro
+import com.example.apimovil.ui.common.*
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
@@ -26,66 +25,124 @@ class HistorialFragment : Fragment(R.layout.fragment_historial) {
     private var _binding: FragmentHistorialBinding? = null
     private val binding get() = _binding!!
     private var ultimoError: String? = null
-    private val adapter = OrdenAdapter { orden ->
+    // Filtro elegido. Se conserva mientras el fragmento siga en la pila.
+    private var filtroActual: Int = R.id.btnTodas
+    private var todasLasOrdenes: List<Orden> = emptyList()
+    private var estadoOrdenes = UiState<List<Orden>>()
+    private var estadoSolicitudes = UiState<List<Solicitud>>()
+
+    private val adapterOrdenes = OrdenAdapter { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
         findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle)
     }
-    private var todasLasOrdenes: List<Orden> = emptyList()
+
+    // Solicitudes del conductor: solo lectura, muestran si están pendientes, aprobadas o rechazadas
+    private val adapterSolicitudes = SolicitudAdapter(
+        mostrarAccionAsignar = false,
+        mostrarEstado = true
+    ) { }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentHistorialBinding.bind(view)
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
 
-        val bottomNav = binding.root.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.incluirNavInferior)
-            ?: binding.root.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNavConductor)
+        val bottomNav = binding.root.findViewById<BottomNavigationView>(R.id.incluirNavInferior)
+            ?: binding.root.findViewById<BottomNavigationView>(R.id.bottomNavConductor)
         bottomNav?.configurarNavegacionConductor(findNavController(), R.id.historialFragment)
 
         binding.recyclerHistorial.layoutManager = LinearLayoutManager(requireContext())
-        binding.recyclerHistorial.adapter = adapter
 
-        binding.toggleFiltro.check(R.id.btnTodas)
-        binding.btnTodas.setOnClickListener { aplicarFiltro() }
-        binding.btnCompletadas.setOnClickListener { aplicarFiltro() }
-        binding.btnVencidas.setOnClickListener { aplicarFiltro() }
+        // El conductor nunca recibe órdenes vencidas (RF-17), así que ese botón muestra sus solicitudes
+        binding.btnVencidas.text = getString(R.string.filtro_solicitudes)
+        binding.toggleFiltro.isSelectionRequired = true
+        binding.toggleFiltro.check(filtroActual)
+        binding.btnTodas.setOnClickListener { cambiarFiltro(R.id.btnTodas) }
+        binding.btnCompletadas.setOnClickListener { cambiarFiltro(R.id.btnCompletadas) }
+        binding.btnVencidas.setOnClickListener { cambiarFiltro(R.id.btnVencidas) }
+        binding.textError.setOnClickListener { recargar() }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.ordenes.collect { estado ->
-                    binding.progress.isVisible = estado.loading && todasLasOrdenes.isEmpty()
-                    val errorMsg = estado.error
-                    binding.textError.isVisible = errorMsg != null
-                    binding.textError.text = if (errorMsg != null) "$errorMsg\n\n${getString(R.string.reintentar)}" else null
-                    binding.textError.setOnClickListener { model.cargarMisOrdenes() }
-
-                    todasLasOrdenes = estado.data.orEmpty()
-                    binding.textVacio.isVisible = !estado.loading && estado.error == null && todasLasOrdenes.isEmpty()
-                    aplicarFiltro()
-
-                    if (errorMsg != null && todasLasOrdenes.isEmpty() && errorMsg != ultimoError) {
-                        Snackbar.make(binding.root, errorMsg, Snackbar.LENGTH_INDEFINITE)
-                            .setAction(R.string.reintentar) { model.cargarMisOrdenes() }
-                            .show()
+                launch {
+                    model.ordenes.collect { estado ->
+                        estadoOrdenes = estado
+                        todasLasOrdenes = estado.data.orEmpty()
+                        refrescar()
                     }
-                    ultimoError = errorMsg
+                }
+                launch {
+                    model.solicitudes.collect { estado ->
+                        estadoSolicitudes = estado
+                        refrescar()
+                    }
                 }
             }
         }
 
-        model.cargarMisOrdenes()
+        recargar()
     }
 
-    private fun aplicarFiltro() {
-        val filtradas = when (binding.toggleFiltro.checkedButtonId) {
-            R.id.btnCompletadas -> todasLasOrdenes.filter { it.estado == "completada" || it.estado == "completada_tarde" }
-            R.id.btnVencidas -> todasLasOrdenes.filter { it.estado == "vencida" }
-            else -> todasLasOrdenes
+    private fun cambiarFiltro(idFiltro: Int) {
+        filtroActual = idFiltro
+        refrescar()
+    }
+
+    private fun recargar() {
+        model.cargarMisOrdenes()
+        model.cargarMisSolicitudes()
+    }
+
+    private fun refrescar() {
+        val b = _binding ?: return
+        if (filtroActual == R.id.btnVencidas) {
+            if (b.recyclerHistorial.adapter !== adapterSolicitudes) {
+                b.recyclerHistorial.adapter = adapterSolicitudes
+            }
+            val lista = estadoSolicitudes.data.orEmpty()
+            adapterSolicitudes.submitList(lista)
+            mostrarEstadoLista(
+                loading = estadoSolicitudes.loading,
+                error = estadoSolicitudes.error,
+                vacia = lista.isEmpty(),
+                textoVacio = getString(R.string.sin_solicitudes_todavia)
+            )
+        } else {
+            if (b.recyclerHistorial.adapter !== adapterOrdenes) {
+                b.recyclerHistorial.adapter = adapterOrdenes
+            }
+            val filtradas = if (filtroActual == R.id.btnCompletadas) {
+                todasLasOrdenes.filter { esCompletada(it.estado) }
+            } else {
+                todasLasOrdenes
+            }
+            adapterOrdenes.submitList(filtradas)
+            mostrarEstadoLista(
+                loading = estadoOrdenes.loading,
+                error = estadoOrdenes.error,
+                vacia = todasLasOrdenes.isEmpty(),
+                textoVacio = getString(R.string.sin_ordenes_todavia)
+            )
         }
-        adapter.submitList(filtradas)
+    }
+
+    private fun mostrarEstadoLista(loading: Boolean, error: String?, vacia: Boolean, textoVacio: String) {
+        val b = _binding ?: return
+        b.progress.isVisible = loading && vacia
+        b.textError.isVisible = error != null
+        b.textError.text = if (error != null) "$error\n\n${getString(R.string.reintentar)}" else null
+        b.textVacio.text = textoVacio
+        b.textVacio.isVisible = !loading && error == null && vacia
+        if (error != null && vacia && error != ultimoError) {
+            Snackbar.make(b.root, error, Snackbar.LENGTH_INDEFINITE)
+                .setAction(R.string.reintentar) { recargar() }
+                .show()
+        }
+        ultimoError = error
     }
 
     override fun onResume() {
         super.onResume()
-        model.cargarMisOrdenes()
+        recargar()
     }
 
     override fun onDestroyView() {

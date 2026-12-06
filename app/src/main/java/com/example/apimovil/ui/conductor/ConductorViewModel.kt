@@ -3,10 +3,12 @@ package com.example.apimovil.ui.conductor
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.apimovil.data.ApiClient
+import com.example.apimovil.data.cargarTodasLasPaginas
 import com.example.apimovil.data.models.*
 import com.example.apimovil.ui.common.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -25,14 +27,8 @@ class ConductorViewModel : ViewModel() {
     private val _solicitudes = MutableStateFlow(UiState<List<Solicitud>>())
     val solicitudes = _solicitudes.asStateFlow()
 
-    private val _solicitudDetalle = MutableStateFlow(UiState<Solicitud>())
-    val solicitudDetalle = _solicitudDetalle.asStateFlow()
-
     private val _solicitud = MutableStateFlow(UiState<Boolean>())
     val solicitud = _solicitud.asStateFlow()
-
-    private val _edicionSolicitud = MutableStateFlow(UiState<Boolean>())
-    val edicionSolicitud = _edicionSolicitud.asStateFlow()
 
     private val _ordenEscaneada = MutableStateFlow(UiState<Orden>())
     val ordenEscaneada = _ordenEscaneada.asStateFlow()
@@ -43,11 +39,18 @@ class ConductorViewModel : ViewModel() {
     private val _vehiculos = MutableStateFlow(UiState<List<Vehiculo>>())
     val vehiculos = _vehiculos.asStateFlow()
 
+    private var jobVehiculos: Job? = null
+    private var jobOrdenes: Job? = null
+    private var jobSolicitudes: Job? = null
+
     fun cargarVehiculos() {
-        viewModelScope.launch {
+        jobVehiculos?.cancel()
+        jobVehiculos = viewModelScope.launch {
             _vehiculos.value = UiState(loading = true)
             try {
-                _vehiculos.value = UiState(data = ApiClient.api.listarVehiculos().data)
+                // La API pagina los vehículos de 30 en 30
+                val lista = cargarTodasLasPaginas { pagina -> ApiClient.api.listarVehiculos(page = pagina) }
+                _vehiculos.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -57,10 +60,12 @@ class ConductorViewModel : ViewModel() {
     }
 
     fun cargarMisOrdenes() {
-        viewModelScope.launch {
+        jobOrdenes?.cancel()
+        jobOrdenes = viewModelScope.launch {
             _ordenes.value = UiState(loading = true, data = _ordenes.value.data)
             try {
-                val lista = ApiClient.api.listarOrdenes().data
+                // La API pagina las órdenes de 15 en 15; sin recorrer páginas el historial se cortaba
+                val lista = cargarTodasLasPaginas { pagina -> ApiClient.api.listarOrdenes(page = pagina) }
                 _ordenes.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
@@ -99,62 +104,13 @@ class ConductorViewModel : ViewModel() {
         }
     }
 
-    fun cargarSolicitudPorId(id: Int) {
-        if (!Validadores.idValido(id)) return
-        viewModelScope.launch {
-            _solicitudDetalle.value = UiState(loading = true)
-            try {
-                val sol = ApiClient.api.verSolicitud(id)
-                _solicitudDetalle.value = UiState(data = sol)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _solicitudDetalle.value = UiState(error = mensajeDeError(e))
-            }
-        }
-    }
-
-    fun editarSolicitud(
-        id: Int,
-        tipoDestino: String,
-        vehiculoId: Int?,
-        descripcionMgp: String?,
-        descripcionActividad: String
-    ) {
-        if (!Validadores.idValido(id) || _edicionSolicitud.value.loading) return
-
-        viewModelScope.launch {
-            _edicionSolicitud.value = UiState(loading = true)
-            try {
-                ApiClient.api.editarSolicitud(
-                    id = id,
-                    body = SolicitudRequest(
-                        tipo_destino = tipoDestino,
-                        vehiculo_id = vehiculoId,
-                        descripcion_mgp = descripcionMgp,
-                        descripcion_actividad = descripcionActividad
-                    )
-                )
-                _edicionSolicitud.value = UiState(data = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val interp = interpretarError(e)
-                _edicionSolicitud.value = UiState(error = interp.mensaje, camposError = interp.camposError)
-            }
-        }
-    }
-
-    fun limpiarEdicionSolicitud() {
-        _edicionSolicitud.value = UiState()
-    }
-
     fun cargarMisSolicitudes() {
-        viewModelScope.launch {
+        jobSolicitudes?.cancel()
+        jobSolicitudes = viewModelScope.launch {
             _solicitudes.value = UiState(loading = true, data = _solicitudes.value.data)
             try {
-                val pagina = ApiClient.api.listarSolicitudes()
-                _solicitudes.value = UiState(data = pagina.data)
+                val lista = cargarTodasLasPaginas { pagina -> ApiClient.api.listarSolicitudes(page = pagina) }
+                _solicitudes.value = UiState(data = lista)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -175,7 +131,9 @@ class ConductorViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ordenEscaneada.value = UiState(error = mensajeDeError(e))
+                // Se guarda el código: un 404 aquí significa que la orden venció (RF-16/RF-17)
+                val interp = interpretarError(e)
+                _ordenEscaneada.value = UiState(error = interp.mensaje, codigo = interp.codigo)
             }
         }
     }
@@ -200,7 +158,9 @@ class ConductorViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ordenEscaneada.value = UiState(error = mensajeDeError(e))
+                // Se guarda el código: un 404 aquí significa que la orden venció (RF-16/RF-17)
+                val interp = interpretarError(e)
+                _ordenEscaneada.value = UiState(error = interp.mensaje, codigo = interp.codigo)
             }
         }
     }
@@ -220,7 +180,9 @@ class ConductorViewModel : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ordenEscaneada.value = UiState(error = mensajeDeError(e))
+                // Se guarda el código: un 404 aquí significa que la orden venció (RF-16/RF-17)
+                val interp = interpretarError(e)
+                _ordenEscaneada.value = UiState(error = interp.mensaje, codigo = interp.codigo)
             }
         }
     }
