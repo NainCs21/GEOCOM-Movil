@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system/legacy';
 import { API_URL } from '../api/config';
 import { colors } from '../theme/colors';
 import AppIcon from '../components/AppIcon';
@@ -35,6 +36,7 @@ interface Props {
 export default function ReportesScreen({ token, onBack, showBack = true }: Props) {
   const [tab, setTab] = useState<'conductor' | 'gasolinera'>('conductor');
   const [datos, setDatos] = useState<any[]>([]);
+  const [resumen, setResumen] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
 
   const [etiquetaPeriodo, setEtiquetaPeriodo] = useState('Este mes');
@@ -54,6 +56,10 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
     if (desde) params.append('desde', desde);
     if (hasta) params.append('hasta', hasta);
     const qs = params.toString() ? `?${params.toString()}` : '';
+
+    fetchAutenticado(`${API_URL}/reportes/resumen${qs}`, {
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    }).then(async (r) => { if (!r.ok) throw new Error(''); return r.json(); }).then(setResumen).catch(() => setResumen(null));
 
     fetchAutenticado(`${API_URL}/reportes/por-${tab}${qs}`, {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
@@ -229,6 +235,27 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
     }
   };
 
+  const exportarDetallePdf = async () => {
+    const ordenesDetalle = detalle?.ordenes || [];
+    if (!ordenesDetalle.length) return;
+    const esc = (value: any) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const nombre = detalle?.conductor?.nombre || detalle?.gasolinera?.nombre || 'Detalle de reporte';
+    const rows = ordenesDetalle.map((o: any) => `<tr><td>${esc(o.numero_orden)}</td><td>${esc(formatearFechaIsoShort(o.fecha_completada))}</td><td>${esc(o.gasolinera)}</td><td>${esc(o.conductor)}</td><td>${esc(o.destino)}</td><td>${esc(o.tipo_combustible)}</td><td style="text-align:right">L ${formatearMonto(o.monto)}</td></tr>`).join('');
+    const html = `<html><head><meta charset="utf-8"/><style>body{font-family:Arial,sans-serif;padding:28px;color:#24212D}h1{font-size:18px}p{color:#666270;font-size:12px}table{width:100%;border-collapse:collapse;font-size:10px;margin-top:18px}th{background:#6042A6;color:#fff;text-align:left;padding:7px}td{border-bottom:1px solid #E5E0EB;padding:7px}</style></head><body><p>GEOCOM · Sistema de Órdenes de Combustible</p><h1>${esc(nombre)}</h1><p>${esc(etiquetaPeriodo)} · ${ordenesDetalle.length} órdenes · Total L ${formatearMonto(detalle?.resumen?.monto_total)}</p><table><thead><tr><th>Orden</th><th>Fecha</th><th>Gasolinera</th><th>Conductor</th><th>Destino</th><th>Combustible</th><th>Monto</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+    try { const { uri } = await Print.printToFileAsync({ html }); await Sharing.shareAsync(uri, { mimeType: 'application/pdf', dialogTitle: 'Compartir reporte detallado' }); }
+    catch { Alert.alert('Error', 'No se pudo generar el PDF'); }
+  };
+
+  const exportarDetalleCsv = async () => {
+    const ordenesDetalle = detalle?.ordenes || [];
+    if (!ordenesDetalle.length) return;
+    const quote = (value: any) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const filas = [['Orden', 'Fecha', 'Gasolinera', 'Conductor', 'Destino', 'Combustible', 'Monto (L)', 'Galones estimados', 'Kilómetros estimados'], ...ordenesDetalle.map((o: any) => [o.numero_orden, formatearFechaIsoShort(o.fecha_completada), o.gasolinera, o.conductor, o.destino, o.tipo_combustible, Number(o.monto || 0).toFixed(2), o.galones_estimados ?? '', o.km_estimados ?? ''])];
+    const csv = '\uFEFF' + filas.map((fila) => fila.map(quote).join(',')).join('\r\n');
+    try { const uri = `${FileSystem.cacheDirectory}reporte_detallado_${Date.now()}.csv`; await FileSystem.writeAsStringAsync(uri, csv, { encoding: FileSystem.EncodingType.UTF8 }); await Sharing.shareAsync(uri, { mimeType: 'text/csv', dialogTitle: 'Compartir reporte compatible con Excel' }); }
+    catch { Alert.alert('Error', 'No se pudo exportar el reporte CSV.'); }
+  };
+
   const grafica = datos.slice(0, 6);
   const maxGrafica = Math.max(1, ...grafica.map((item) => Number(item.monto_total) || 0));
 
@@ -295,6 +322,16 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
             {totalOrdenes} órdenes · Total: L {formatearMonto(totalMonto)}
           </Text>
         </View>
+
+        {!!resumen?.por_mes?.length && <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Consumo por mes</Text>
+          {resumen.por_mes.map((point: any, index: number) => {
+            const max = Math.max(1, ...resumen.por_mes.map((p: any) => Number(p.monto_total) || 0));
+            const name = String(point.mes || '').replace('-', ' ');
+            return <View key={`${point.mes}-${index}`} style={styles.chartRow}><Text style={styles.chartLabel}>{name} · {point.cantidad_ordenes} órdenes</Text><View style={styles.chartTrack}><View style={[styles.chartBar, { width: `${Math.max(2, Number(point.monto_total) / max * 100)}%` as any, backgroundColor: colors.marca }]} /></View><Text style={styles.chartValue}>L {formatearMonto(point.monto_total)}</Text></View>;
+          })}
+        </View>}
+        {!!resumen?.por_combustible?.length && <View style={styles.chartCard}><Text style={styles.chartTitle}>Consumo por combustible</Text>{resumen.por_combustible.map((point: any, index: number) => { const max = Math.max(1, ...resumen.por_combustible.map((p: any) => Number(p.monto_total) || 0)); return <View key={`${point.tipo_combustible}-${index}`} style={styles.chartRow}><Text style={styles.chartLabel}>{point.tipo_combustible} · {point.cantidad_ordenes} órdenes</Text><View style={styles.chartTrack}><View style={[styles.chartBar, { width: `${Math.max(2, Number(point.monto_total) / max * 100)}%` as any, backgroundColor: [colors.abierta, colors.completada, '#E2A23A'][index % 3] }]} /></View><Text style={styles.chartValue}>L {formatearMonto(point.monto_total)}</Text></View>; })}</View>}
 
         {grafica.length > 0 && !loading && <View style={styles.chartCard}>
           <Text style={styles.chartTitle}>Comparativo de consumo</Text>
@@ -382,7 +419,7 @@ export default function ReportesScreen({ token, onBack, showBack = true }: Props
       </Modal>
       <Modal visible={detalleVisible} transparent animationType="slide" onRequestClose={() => setDetalleVisible(false)}>
         <View style={styles.modalOverlay}><View style={[styles.modalCard, styles.detailCard]}>
-          <View style={styles.detailHeader}><Text style={styles.resumenTitulo}>{detalle?.conductor?.nombre || detalle?.gasolinera?.nombre || 'Detalle del reporte'}</Text><TouchableOpacity onPress={() => setDetalleVisible(false)}><Text style={styles.closeText}>Cerrar</Text></TouchableOpacity></View>
+          <View style={styles.detailHeader}><Text style={styles.resumenTitulo}>{detalle?.conductor?.nombre || detalle?.gasolinera?.nombre || 'Detalle del reporte'}</Text><View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>{!!detalle?.ordenes?.length && <TouchableOpacity onPress={exportarDetallePdf}><Text style={styles.closeText}>PDF</Text></TouchableOpacity>}{!!detalle?.ordenes?.length && <TouchableOpacity onPress={exportarDetalleCsv}><Text style={styles.closeText}>CSV</Text></TouchableOpacity>}<TouchableOpacity onPress={() => setDetalleVisible(false)}><Text style={styles.closeText}>Cerrar</Text></TouchableOpacity></View></View>
           {detalleLoading ? <ActivityIndicator color={colors.marca} style={{ marginVertical: 28 }} /> : detalle?.error ? <Text style={styles.emptyText}>{detalle.error}</Text> : <>
             <Text style={styles.detailSummary}>Órdenes: {detalle?.resumen?.cantidad_ordenes ?? 0} · Total: L {formatearMonto(detalle?.resumen?.monto_total)}</Text>
             {!!detalle?.por_vehiculo?.length && <><Text style={styles.chartTitle}>Consumo por vehículo</Text>{detalle.por_vehiculo.map((v: any) => <Text key={v.id} style={styles.detailLine}>{v.placa} · {v.descripcion} · L {formatearMonto(v.monto_total)}</Text>)}</>}
