@@ -1,5 +1,6 @@
 package com.example.apimovil.data.notificaciones
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -33,15 +34,23 @@ class NotificacionesForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        SessionManager.init(applicationContext)
-
-        if (BuildConfig.DEBUG) {
-            Log.i("GeoComService", "onStartCommand: haySesion=${SessionManager.haySesion}, puedeConsultar=${SessionManager.puedeConsultar}")
+    override fun onCreate() {
+        super.onCreate()
+        try {
+            Notificador.crearCanales(applicationContext)
+            val notification = construirNotificacion()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: Exception) {
+            Log.w("GeoComService", "Error en onCreate al llamar startForeground", e)
+            stopSelf()
         }
+    }
 
-        Notificador.crearCanales(applicationContext)
-
+    private fun construirNotificacion(): Notification {
         val notificationIntent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
@@ -52,7 +61,7 @@ class NotificacionesForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val notification = NotificationCompat.Builder(this, Notificador.CHANNEL_SERVICIO)
+        return NotificationCompat.Builder(this, Notificador.CHANNEL_SERVICIO)
             .setContentTitle("GESTCOM")
             .setContentText("Monitoreando solicitudes y órdenes en segundo plano")
             .setSmallIcon(R.drawable.ic_bell)
@@ -60,19 +69,13 @@ class NotificacionesForegroundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pendingIntent)
             .build()
+    }
 
-        // Android exige pasar a primer plano antes de revisar la sesión o realizar operaciones prolongadas
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-            } else {
-                startForeground(NOTIFICATION_ID, notification)
-            }
-        } catch (e: Exception) {
-            // Android 12+ puede negar el primer plano si la app está en segundo plano
-            Log.w("GeoComService", "No se pudo pasar a primer plano", e)
-            stopSelf()
-            return START_NOT_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        SessionManager.init(applicationContext)
+
+        if (BuildConfig.DEBUG) {
+            Log.i("GeoComService", "onStartCommand: haySesion=${SessionManager.haySesion}, puedeConsultar=${SessionManager.puedeConsultar}")
         }
 
         if (!SessionManager.haySesion || !SessionManager.puedeConsultar) {
