@@ -1,5 +1,6 @@
 package com.example.apimovil.ui.common
 
+import com.example.apimovil.ui.admin.opcionesFiltro
 import android.text.Spanned
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -419,5 +420,38 @@ class ValidadoresTest {
         assertFalse(Validadores.codigoQrEscaneado("").esOk)
         assertFalse(Validadores.codigoQrEscaneado("A".repeat(101)).esOk)
         assertFalse(Validadores.codigoQrEscaneado("GC-123\n").esOk)
+    }
+
+    @Test
+    fun formatearValor_casos() {
+        assertEquals("L. 20,287.69", formatearValor(20287.69, 2, "L. "))
+        assertEquals("1,234,567.50", formatearValor(1234567.5, 2, ""))
+        assertEquals("0.00", formatearValor(0.0, 2, ""))
+        assertEquals("999", formatearValor(999.0, 0, ""))
+        assertEquals("1.5k", formatearValor(1500.0, 0, ""))
+        assertEquals("12.5k", formatearValor(12500.0, 0, ""))
+        assertEquals("100.00", formatearValor(100.0, 2, ""))
+    }
+
+    @Test
+    fun opcionesFiltro_casos() {
+        val catalogo = listOf(
+            2 to "Carlos Pineda",
+            1 to "Ana Morales",
+            3 to "Beatriz Soto"
+        )
+        val delReporte = listOf(2 to "Carlos Pineda")
+
+        val resultado = opcionesFiltro(catalogo, delReporte)
+        assertEquals(3, resultado.size)
+        assertEquals("Ana Morales", resultado[0].second)
+        assertEquals("Beatriz Soto", resultado[1].second)
+        assertEquals("Carlos Pineda", resultado[2].second)
+
+        val resVacio = opcionesFiltro(emptyList(), listOf(2 to "Gasolinera Uno", 1 to "Gasolinera Texaco"))
+        assertEquals(2, resVacio.size)
+        assertEquals("Gasolinera Texaco", resVacio[0].second)
+
+        assertTrue(opcionesFiltro(emptyList(), emptyList()).isEmpty())
     }
 }

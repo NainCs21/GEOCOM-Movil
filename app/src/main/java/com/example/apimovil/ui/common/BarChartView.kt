@@ -117,11 +117,15 @@ class BarChartView @JvmOverloads constructor(
     }
 
     private fun formatear(v: Double): String {
-        val base = when {
-            decimalesValor > 0 -> String.format(Locale.US, "%,.${decimalesValor}f", v)
-            v >= 1000 -> String.format(Locale.US, "%.1fk", v / 1000)
-            else -> String.format(Locale.US, "%,.0f", v)
-        }
-        return prefijoValor + base
+        return formatearValor(v, decimalesValor, prefijoValor)
     }
+}
+
+internal fun formatearValor(valor: Double, decimales: Int, prefijo: String = ""): String {
+    val base = when {
+        decimales > 0 -> String.format(Locale.US, "%,.${decimales}f", valor)
+        valor >= 1000 -> String.format(Locale.US, "%.1fk", valor / 1000)
+        else -> String.format(Locale.US, "%,.0f", valor)
+    }
+    return prefijo + base
 }

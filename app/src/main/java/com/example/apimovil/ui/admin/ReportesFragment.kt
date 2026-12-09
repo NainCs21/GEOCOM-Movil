@@ -80,10 +80,10 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
             if (porConductor) {
                 // Todos los conductores del catálogo, tengan o no órdenes en el periodo.
                 // Si el catálogo aún no cargó, se usan los que trae el reporte.
-                val opciones: List<Pair<Int, String>> = model.conductores.value.data.orEmpty()
+                val catalogo = model.conductores.value.data.orEmpty()
                     .map { it.id to (it.usuario?.name ?: getString(R.string.conductor_numero, it.id)) }
-                    .ifEmpty { model.conductoresSinFiltro.value.map { it.conductor_id to it.nombre_conductor } }
-                    .sortedBy { it.second }
+                val delReporte = model.conductoresSinFiltro.value.map { it.conductor_id to it.nombre_conductor }
+                val opciones = opcionesFiltro(catalogo, delReporte)
                 val nombres = mutableListOf(getString(R.string.todos_los_conductores))
                 nombres.addAll(opciones.map { it.second })
                 MaterialAlertDialogBuilder(requireContext())
@@ -106,10 +106,10 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
                     .show()
             } else {
                 // Todas las gasolineras del catálogo (incluida la Foránea), tengan o no órdenes en el periodo.
-                val opciones: List<Pair<Int, String>> = model.gasolineras.value.data.orEmpty()
+                val catalogo = model.gasolineras.value.data.orEmpty()
                     .map { it.id to it.nombre }
-                    .ifEmpty { model.gasolinerasSinFiltro.value.map { it.gasolinera_id to it.nombre_gasolinera } }
-                    .sortedBy { it.second }
+                val delReporte = model.gasolinerasSinFiltro.value.map { it.gasolinera_id to it.nombre_gasolinera }
+                val opciones = opcionesFiltro(catalogo, delReporte)
                 val nombres = mutableListOf(getString(R.string.todas_las_gasolineras))
                 nombres.addAll(opciones.map { it.second })
                 MaterialAlertDialogBuilder(requireContext())
@@ -486,4 +486,8 @@ class ReportesFragment : Fragment(R.layout.fragment_reportes) {
         _binding = null
         super.onDestroyView()
     }
+}
+
+internal fun opcionesFiltro(catalogo: List<Pair<Int, String>>, delReporte: List<Pair<Int, String>>): List<Pair<Int, String>> {
+    return catalogo.ifEmpty { delReporte }.sortedBy { it.second }
 }
