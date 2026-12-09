@@ -49,17 +49,26 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         val archivo = archivoFotoTemporal
         if (exitoso) {
             if (archivo != null && archivo.exists() && archivo.length() > 0) {
-                try {
-                    fotoPendiente?.delete()
-                } catch (_: Exception) {}
+                val anterior = fotoPendiente
+                if (anterior != null && anterior != archivo) {
+                    try {
+                        anterior.delete()
+                    } catch (_: Exception) {}
+                }
                 fotoPendiente = archivo
                 model.subirEvidencia(detalleId, tipo, justificacionTardanza, archivo, ordenId)
             } else {
                 archivo?.delete()
+                if (fotoPendiente == archivo) {
+                    fotoPendiente = null
+                }
                 Toast.makeText(requireContext(), R.string.foto_no_guardada, Toast.LENGTH_SHORT).show()
             }
         } else {
             archivo?.delete()
+            if (fotoPendiente == archivo) {
+                fotoPendiente = null
+            }
         }
         archivoFotoTemporal = null
     }
