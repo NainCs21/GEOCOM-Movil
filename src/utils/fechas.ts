@@ -67,11 +67,12 @@ export function obtenerUltimos7DiasRango(): [string, string] {
 
 export function formatearFechaIsoShort(fechaStr?: string | null): string {
   if (!fechaStr) return '';
-  const partes = fechaStr.split('-');
-  if (partes.length === 3) {
-    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  const fechaLimpia = fechaStr.trim();
+  const iso = fechaLimpia.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) {
+    return `${iso[3]}/${iso[2]}/${iso[1]}`;
   }
-  return fechaStr;
+  return fechaLimpia;
 }
 
 export function normalizarTexto(texto: string): string {

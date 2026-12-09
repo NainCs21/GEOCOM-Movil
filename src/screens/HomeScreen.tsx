@@ -313,7 +313,7 @@ export default function HomeScreen({
                 <View key={tipo} style={styles.priceItem}>
                   <Text style={styles.priceLabel}>{tipo === 'super' ? 'Súper' : tipo === 'diesel' ? 'Diésel' : 'Regular'}</Text>
                   <Text style={styles.priceValue}>{row ? `L ${Number(row.precio).toFixed(2)}` : '—'}</Text>
-                  {!!row?.vigente_desde && <Text style={styles.priceDate}>Desde {formatearFechaIsoShort(row.vigente_desde)}</Text>}
+                  {!!row?.vigente_desde && <Text style={styles.priceDate}>{formatearFechaIsoShort(row.vigente_desde)}</Text>}
                 </View>
               ))}
             </View>
