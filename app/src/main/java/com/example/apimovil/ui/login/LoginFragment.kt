@@ -122,7 +122,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                     if (estado.data == true) {
                         model.consumirLogin()
                         val appContext = requireContext().applicationContext
-                        if (SessionManager.puedeConsultar) {
+                        if (SessionManager.recibeNotificaciones) {
                             NotificacionesForegroundService.iniciar(appContext)
                         }
                         programarSincronizacionNotificaciones(appContext)

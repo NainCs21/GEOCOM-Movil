@@ -14,7 +14,7 @@ class NotificacionesBootReceiver : BroadcastReceiver() {
             SessionManager.init(context)
             Notificador.crearCanales(context)
 
-            if (SessionManager.haySesion && SessionManager.puedeConsultar) {
+            if (SessionManager.haySesion && SessionManager.recibeNotificaciones) {
                 NotificacionesForegroundService.iniciar(context)
                 programarSincronizacionNotificaciones(context)
             }

@@ -75,10 +75,10 @@ class NotificacionesForegroundService : Service() {
         SessionManager.init(applicationContext)
 
         if (BuildConfig.DEBUG) {
-            Log.i("GeoComService", "onStartCommand: haySesion=${SessionManager.haySesion}, puedeConsultar=${SessionManager.puedeConsultar}")
+            Log.i("GeoComService", "onStartCommand: haySesion=${SessionManager.haySesion}, recibeNotificaciones=${SessionManager.recibeNotificaciones}")
         }
 
-        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) {
+        if (!SessionManager.haySesion || !SessionManager.recibeNotificaciones) {
             if (BuildConfig.DEBUG) Log.w("GeoComService", "onStartCommand: sin sesión o sin permisos para consultar, deteniendo servicio.")
             detenerServicioLocal()
             return START_NOT_STICKY
@@ -96,7 +96,7 @@ class NotificacionesForegroundService : Service() {
 
         pollingJob = serviceScope.launch {
             while (isActive) {
-                if (!SessionManager.haySesion || !SessionManager.puedeConsultar) {
+                if (!SessionManager.haySesion || !SessionManager.recibeNotificaciones) {
                     if (BuildConfig.DEBUG) Log.w("GeoComService", "Polling detenido: sesión inválida o sin permisos.")
                     detenerServicioLocal()
                     break

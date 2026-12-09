@@ -27,12 +27,12 @@ class SincronizarNotificacionesWorker(
             Log.i("GeoComSync", "doWork iniciado: haySesion=$haySesion, rol=$rol, usuarioId=$usuarioId")
         }
 
-        if (!haySesion || !SessionManager.puedeConsultar) {
+        if (!haySesion || !SessionManager.recibeNotificaciones) {
             if (!haySesion) {
                 cancelarSincronizacionNotificaciones(applicationContext)
             }
             if (BuildConfig.DEBUG) {
-                Log.w("GeoComSync", "doWork salida temprana: haySesion=$haySesion, puedeConsultar=${SessionManager.puedeConsultar}")
+                Log.w("GeoComSync", "doWork salida temprana: haySesion=$haySesion, recibeNotificaciones=${SessionManager.recibeNotificaciones}")
             }
             return Result.success()
         }
@@ -51,7 +51,7 @@ class SincronizarNotificacionesWorker(
 }
 
 fun programarSincronizacionNotificaciones(context: Context) {
-    if (!SessionManager.puedeConsultar) return
+    if (!SessionManager.recibeNotificaciones) return
     val constraints = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()

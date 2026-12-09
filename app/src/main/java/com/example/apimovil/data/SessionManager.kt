@@ -219,4 +219,5 @@ object SessionManager {
     val esContabilidad: Boolean get() = rol == "contabilidad"
     val esConductor: Boolean get() = rol == "conductor"
     val puedeConsultar: Boolean get() = esAdmin || esContabilidad
+    val recibeNotificaciones: Boolean get() = puedeConsultar || esConductor
 }

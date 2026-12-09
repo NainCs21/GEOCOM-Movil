@@ -1,7 +1,10 @@
 package com.example.apimovil.data
 
 import com.example.apimovil.data.models.Gasolinera
+import com.example.apimovil.data.models.Orden
 import com.example.apimovil.data.models.PaginaRespuesta
+import com.example.apimovil.data.notificaciones.derivarEventosConductor
+import com.example.apimovil.ui.common.parseFechaIsoMillis
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
@@ -151,5 +154,87 @@ class ApiClientTest {
         } finally {
             RelojServidor.registrar(fechaServidorMs = 0L, fechaLocalMs = 0L)
         }
+    }
+
+    @Test
+    fun derivarEventosConductor_ordenPendienteReducidaSinFechaAsignacion_usaAhoraYFormateaCuerpo() {
+        val jsonStr = """
+            {
+                "id": 55,
+                "numero_orden": "ORD-2026-0055",
+                "solicitud_id": 12,
+                "conductor_id": 3,
+                "gasolinera_id": 1,
+                "estado": "pendiente",
+                "horas_vigencia": 24,
+                "vence_asignacion": "2026-03-31T12:00:00Z",
+                "gasolinera": "Gasolinera UNO Central",
+                "sin_qr": false
+            }
+        """.trimIndent()
+
+        val orden = gson.fromJson(jsonStr, Orden::class.java)
+        val ahora = 1_700_000_000_000L
+        val eventos = derivarEventosConductor(listOf(orden), ahora)
+
+        assertEquals(1, eventos.size)
+        val ev = eventos[0]
+        assertEquals("orden_asignada_55", ev.id)
+        assertEquals("orden_asignada", ev.tipo)
+        assertEquals("Solicitud aprobada", ev.titulo)
+        assertEquals("Tu solicitud de combustible fue aprobada. Ya puedes ir a cargar combustible en Gasolinera UNO Central.", ev.cuerpo)
+        assertEquals(ahora, ev.fechaMillis)
+        assertEquals("orden", ev.destino)
+        assertEquals(55, ev.ordenId)
+    }
+
+    @Test
+    fun derivarEventosConductor_ordenConFechaAsignacionYSinGasolinera_usaEsaFechaYCuerpoSinGasolinera() {
+        val jsonStr = """
+            {
+                "id": 56,
+                "numero_orden": "ORD-2026-0056",
+                "solicitud_id": 13,
+                "conductor_id": 3,
+                "gasolinera_id": 1,
+                "estado": "abierta",
+                "horas_vigencia": 24,
+                "fecha_asignacion": "2026-03-30T10:00:00Z",
+                "vence_asignacion": "2026-03-31T12:00:00Z",
+                "sin_qr": false
+            }
+        """.trimIndent()
+
+        val orden = gson.fromJson(jsonStr, Orden::class.java)
+        val ahora = 1_700_000_000_000L
+        val eventos = derivarEventosConductor(listOf(orden), ahora)
+
+        assertEquals(1, eventos.size)
+        val ev = eventos[0]
+        assertEquals("orden_asignada_56", ev.id)
+        assertEquals(parseFechaIsoMillis("2026-03-30T10:00:00Z"), ev.fechaMillis)
+        assertEquals("Tu solicitud de combustible fue aprobada. Ya puedes ir a cargar combustible.", ev.cuerpo)
+    }
+
+    @Test
+    fun derivarEventosConductor_ordenVencida_noGeneraEvento() {
+        val jsonStr = """
+            {
+                "id": 57,
+                "numero_orden": "ORD-2026-0057",
+                "solicitud_id": 14,
+                "conductor_id": 3,
+                "gasolinera_id": 1,
+                "estado": "vencida",
+                "horas_vigencia": 24,
+                "fecha_asignacion": "2026-03-30T10:00:00Z",
+                "vence_asignacion": "2026-03-31T12:00:00Z",
+                "sin_qr": false
+            }
+        """.trimIndent()
+
+        val orden = gson.fromJson(jsonStr, Orden::class.java)
+        val eventos = derivarEventosConductor(listOf(orden), System.currentTimeMillis())
+        assertTrue(eventos.isEmpty())
     }
 }

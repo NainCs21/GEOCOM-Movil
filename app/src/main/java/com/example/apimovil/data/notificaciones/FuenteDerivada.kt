@@ -158,3 +158,55 @@ fun derivarEventos(solicitudes: List<Solicitud>, ordenes: List<Orden>): List<Eve
 
     return lista.sortedByDescending { it.fechaMillis }
 }
+
+class FuenteConductor : FuenteNotificaciones {
+    override suspend fun obtenerEventos(): List<EventoNotificacion> {
+        val ordenes = mutableListOf<Orden>()
+        val fechaHace3Dias = obtenerHace3DiasString()
+        var page = 1
+        var lastPage = 1
+        do {
+            val resp = ApiClient.api.listarOrdenes(desde = fechaHace3Dias, page = page)
+            ordenes.addAll(resp.data)
+            lastPage = resp.last_page ?: 1
+            page++
+        } while (page <= lastPage)
+
+        return derivarEventosConductor(ordenes, System.currentTimeMillis())
+    }
+}
+
+fun derivarEventosConductor(ordenes: List<Orden>, ahora: Long): List<EventoNotificacion> {
+    val estadosValidos = setOf("pendiente", "abierta", "abierta_tarde", "completada", "completada_tarde")
+    val lista = mutableListOf<EventoNotificacion>()
+
+    for (ord in ordenes) {
+        val estadoNorm = @Suppress("UNNECESSARY_SAFE_CALL") (ord.estado as String?)?.trim()?.lowercase().orEmpty()
+        if (estadoNorm !in estadosValidos) continue
+
+        val fechaStr = @Suppress("UNNECESSARY_SAFE_CALL") (ord.fecha_asignacion as String?)
+        val parsedMs = if (!fechaStr.isNullOrBlank()) parseFechaIsoMillis(fechaStr) else 0L
+        val fechaMillis = if (parsedMs > 0L) parsedMs else ahora
+
+        val gasolineraNombre = ord.gasolinera?.nombre?.trim()
+        val cuerpoTexto = if (!gasolineraNombre.isNullOrBlank()) {
+            "Tu solicitud de combustible fue aprobada. Ya puedes ir a cargar combustible en $gasolineraNombre."
+        } else {
+            "Tu solicitud de combustible fue aprobada. Ya puedes ir a cargar combustible."
+        }
+
+        lista.add(
+            EventoNotificacion(
+                id = "orden_asignada_${ord.id}",
+                tipo = "orden_asignada",
+                titulo = "Solicitud aprobada",
+                cuerpo = cuerpoTexto,
+                fechaMillis = fechaMillis,
+                destino = "orden",
+                ordenId = ord.id,
+            ),
+        )
+    }
+
+    return lista.sortedByDescending { it.fechaMillis }
+}

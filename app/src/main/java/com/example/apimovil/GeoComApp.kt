@@ -42,7 +42,7 @@ class GeoComApp : Application() {
             Log.i("GeoComNotif", "AppStart: Mfr=${Build.MANUFACTURER}, Model=${Build.MODEL}, SDK=${Build.VERSION.SDK_INT}, Rol=${SessionManager.rol}, NotifEnabled=$areNotifEnabled, PermGranted=$permission, ChannelImportance=$channelImportance, IgnoringBattery=$ignoring")
         }
 
-        if (SessionManager.haySesion && SessionManager.puedeConsultar) {
+        if (SessionManager.haySesion && SessionManager.recibeNotificaciones) {
             NotificacionesForegroundService.iniciar(this)
             programarSincronizacionNotificaciones(this)
         }

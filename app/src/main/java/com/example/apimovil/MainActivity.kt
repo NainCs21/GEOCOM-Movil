@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { concedido ->
         if (concedido) {
-            if (SessionManager.puedeConsultar) {
+            if (SessionManager.recibeNotificaciones) {
                 NotificacionesForegroundService.iniciar(this)
                 programarSincronizacionNotificaciones(this)
             }
@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
                     val rolAnterior = SessionManager.rol
                     SessionManager.actualizarUsuario(usuario.nombre, usuario.correo, usuario.rol, usuario.telefono, usuario.cargo)
                     if (usuario.rol != rolAnterior) {
-                        if (SessionManager.puedeConsultar) {
+                        if (SessionManager.recibeNotificaciones) {
                             NotificacionesForegroundService.iniciar(this@MainActivity)
                             programarSincronizacionNotificaciones(this@MainActivity)
                         } else {
@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            if (SessionManager.puedeConsultar) {
+            if (SessionManager.recibeNotificaciones) {
                 NotificacionesForegroundService.iniciar(this)
                 programarSincronizacionNotificaciones(this)
                 lifecycleScope.launch {
@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     while (true) {
-                        if (SessionManager.haySesion && SessionManager.puedeConsultar) {
+                        if (SessionManager.haySesion && SessionManager.recibeNotificaciones) {
                             NotificacionesRepository.sincronizar(this@MainActivity)
                         }
                         delay(10_000L) // Chequeo de notificaciones cada 10 segundos en primer plano
@@ -203,20 +203,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun executeNavigation(navController: NavController, destino: String, ordenId: Int) {
-        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) return
+        if (!SessionManager.haySesion || !SessionManager.recibeNotificaciones) return
         try {
             when (destino) {
                 "orden" -> {
                     if (Validadores.idValido(ordenId)) {
                         val bundle = Bundle().apply { putInt("ordenId", ordenId) }
-                        navController.navigate(R.id.ordenDetalleAdminFragment, bundle)
+                        val destId = if (SessionManager.esConductor) R.id.ordenDetalleFragment else R.id.ordenDetalleAdminFragment
+                        navController.navigate(destId, bundle)
                     }
                 }
                 "solicitudes" -> {
-                    navController.navigate(R.id.solicitudesPendientesFragment)
+                    if (!SessionManager.esConductor) {
+                        navController.navigate(R.id.solicitudesPendientesFragment)
+                    }
                 }
                 "notificaciones" -> {
-                    navController.navigate(R.id.notificacionesFragment)
+                    if (!SessionManager.esConductor) {
+                        navController.navigate(R.id.notificacionesFragment)
+                    }
                 }
             }
         } catch (_: Exception) {}
@@ -243,7 +248,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         irAlLoginSiNoHaySesion()
         if (SessionManager.haySesion) {
-            if (SessionManager.puedeConsultar) {
+            if (SessionManager.recibeNotificaciones) {
                 NotificacionesForegroundService.iniciar(this)
                 programarSincronizacionNotificaciones(this)
                 lifecycleScope.launch {
@@ -256,7 +261,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (SessionManager.haySesion && SessionManager.puedeConsultar) {
+        if (SessionManager.haySesion && SessionManager.recibeNotificaciones) {
             try {
                 val request = OneTimeWorkRequestBuilder<SincronizarNotificacionesWorker>().build()
                 WorkManager.getInstance(this).enqueue(request)
@@ -331,7 +336,7 @@ class MainActivity : AppCompatActivity() {
         if (!granted || !areNotifEnabled || channelIsNone) {
             mostrarDialogoAjustesNotificaciones(channelIsNone)
         } else {
-            if (SessionManager.puedeConsultar) {
+            if (SessionManager.recibeNotificaciones) {
                 NotificacionesForegroundService.iniciar(this)
                 programarSincronizacionNotificaciones(this)
             }
@@ -389,7 +394,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun verificarBateriaOptimizada() {
-        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) return
+        if (!SessionManager.haySesion || !SessionManager.recibeNotificaciones) return
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         if (!pm.isIgnoringBatteryOptimizations(packageName)) {
             val prefs = getSharedPreferences("geocom_prefs", MODE_PRIVATE)

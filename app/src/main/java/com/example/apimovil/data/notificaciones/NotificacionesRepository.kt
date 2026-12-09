@@ -8,11 +8,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 
 object NotificacionesRepository {
-    private val fuente: FuenteNotificaciones = FuenteDerivada()
+    private val fuenteAdmin: FuenteNotificaciones = FuenteDerivada()
+    private val fuenteConductor: FuenteNotificaciones = FuenteConductor()
+    private val fuente: FuenteNotificaciones get() = if (SessionManager.esConductor) fuenteConductor else fuenteAdmin
     private val mutex = Mutex()
 
     suspend fun sincronizar(context: Context) {
-        if (!SessionManager.haySesion || !SessionManager.puedeConsultar) return
+        if (!SessionManager.haySesion || !SessionManager.recibeNotificaciones) return
         val usuarioId = SessionManager.usuarioId
         if (usuarioId == -1) return
 
