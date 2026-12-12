@@ -38,12 +38,22 @@ object NotificacionesRepository {
             var nuevas: List<NotificacionApp> = emptyList()
 
             if (!tieneBaseline) {
-                val vistosMap = eventos.associateBy({ it.id }, { it.fechaMillis })
+                // El aviso de vencimiento es urgente: si la primera sincronización ocurre
+                // dentro de sus últimos cinco minutos, también debe llegar al teléfono.
+                val avisosPorVencer = eventos.filter { it.tipo == "orden_por_vencer" }
+                val eventosIniciales = eventos.filterNot { it.tipo == "orden_por_vencer" }
+                val vistosMap = eventosIniciales.associateBy({ it.id }, { it.fechaMillis })
                 NotificacionesStore.registrarVistos(vistosMap)
 
                 val limite24h = ahora - (24 * 3600 * 1000L)
-                val eventos24h = eventos.filter { it.fechaMillis >= limite24h }
-                nuevas = NotificacionesStore.agregarNuevas(eventos24h, leidasDefault = true)
+                val eventos24h = eventosIniciales.filter { it.fechaMillis >= limite24h }
+                val historicas = NotificacionesStore.agregarNuevas(eventos24h, leidasDefault = true)
+                val avisosUrgentes = NotificacionesStore.agregarNuevas(avisosPorVencer, leidasDefault = false)
+                if (avisosUrgentes.isNotEmpty()) {
+                    NotificacionesStore.registrarVistos(avisosUrgentes.associateBy({ it.id }, { it.fechaMillis }))
+                    mostrarNuevas(context, avisosUrgentes)
+                }
+                nuevas = historicas + avisosUrgentes
 
                 NotificacionesStore.marcarBaseline(usuarioId)
                 if (BuildConfig.DEBUG) {
@@ -60,27 +70,7 @@ object NotificacionesRepository {
 
                     val agregadas = NotificacionesStore.agregarNuevas(eventosNuevos, leidasDefault = false)
                     nuevas = agregadas
-                    if (agregadas.isNotEmpty()) {
-                        if (agregadas.size > 5) {
-                            Notificador.mostrarResumen(context, agregadas.size)
-                        } else {
-                            for (nueva in agregadas) {
-                                if (BuildConfig.DEBUG) {
-                                    Log.i("GeoComNotif", "Intentando mostrar notificación para evento ID=${nueva.id}")
-                                }
-                                val evento = EventoNotificacion(
-                                    id = nueva.id,
-                                    tipo = nueva.tipo,
-                                    titulo = nueva.titulo,
-                                    cuerpo = nueva.cuerpo,
-                                    fechaMillis = nueva.fechaMillis,
-                                    destino = nueva.destino,
-                                    ordenId = nueva.ordenId,
-                                )
-                                Notificador.mostrar(context, evento)
-                            }
-                        }
-                    }
+                    mostrarNuevas(context, agregadas)
                 }
             }
 
@@ -95,5 +85,42 @@ object NotificacionesRepository {
         } finally {
             mutex.unlock()
         }
+    }
+
+    private fun mostrarNuevas(context: Context, nuevas: List<NotificacionApp>) {
+        if (nuevas.isEmpty()) return
+        val avisosUrgentes = nuevas.filter { it.tipo == "orden_por_vencer" }
+        val otrasNuevas = nuevas.filterNot { it.tipo == "orden_por_vencer" }
+
+        avisosUrgentes.forEach { nueva ->
+            mostrarNotificacion(context, nueva)
+        }
+
+        if (otrasNuevas.size > 5) {
+            Notificador.mostrarResumen(context, otrasNuevas.size)
+            return
+        }
+
+        otrasNuevas.forEach { nueva ->
+            mostrarNotificacion(context, nueva)
+        }
+    }
+
+    private fun mostrarNotificacion(context: Context, nueva: NotificacionApp) {
+        if (BuildConfig.DEBUG) {
+            Log.i("GeoComNotif", "Intentando mostrar notificación para evento ID=${nueva.id}")
+        }
+        Notificador.mostrar(
+            context,
+            EventoNotificacion(
+                id = nueva.id,
+                tipo = nueva.tipo,
+                titulo = nueva.titulo,
+                cuerpo = nueva.cuerpo,
+                fechaMillis = nueva.fechaMillis,
+                destino = nueva.destino,
+                ordenId = nueva.ordenId,
+            ),
+        )
     }
 }

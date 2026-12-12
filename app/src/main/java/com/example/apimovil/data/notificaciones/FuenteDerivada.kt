@@ -1,6 +1,7 @@
 package com.example.apimovil.data.notificaciones
 
 import com.example.apimovil.data.ApiClient
+import com.example.apimovil.data.RelojServidor
 import com.example.apimovil.data.models.Orden
 import com.example.apimovil.data.models.Solicitud
 import com.example.apimovil.ui.common.formatoLegible
@@ -172,12 +173,14 @@ class FuenteConductor : FuenteNotificaciones {
             page++
         } while (page <= lastPage)
 
-        return derivarEventosConductor(ordenes, System.currentTimeMillis())
+        return derivarEventosConductor(ordenes, RelojServidor.ahoraMs())
     }
 }
 
 fun derivarEventosConductor(ordenes: List<Orden>, ahora: Long): List<EventoNotificacion> {
     val estadosValidos = setOf("pendiente", "abierta", "abierta_tarde", "completada", "completada_tarde")
+    val estadosAbiertos = setOf("abierta", "abierta_tarde")
+    val margenAvisoVencimientoMs = 5L * 60L * 1000L
     val lista = mutableListOf<EventoNotificacion>()
 
     for (ord in ordenes) {
@@ -206,6 +209,26 @@ fun derivarEventosConductor(ordenes: List<Orden>, ahora: Long): List<EventoNotif
                 ordenId = ord.id,
             ),
         )
+
+        val venceAperturaMs = parseFechaIsoMillis(ord.vence_apertura)
+        val tiempoRestanteMs = venceAperturaMs - ahora
+        if (
+            estadoNorm in estadosAbiertos &&
+            venceAperturaMs > 0L &&
+            tiempoRestanteMs in 1L..margenAvisoVencimientoMs
+        ) {
+            lista.add(
+                EventoNotificacion(
+                    id = "orden_por_vencer_${ord.id}_$venceAperturaMs",
+                    tipo = "orden_por_vencer",
+                    titulo = "Orden por vencer",
+                    cuerpo = "Te quedan 5 minutos para completar las evidencias de la orden #${ord.numero_orden}.",
+                    fechaMillis = venceAperturaMs - margenAvisoVencimientoMs,
+                    destino = "orden",
+                    ordenId = ord.id,
+                ),
+            )
+        }
     }
 
     return lista.sortedByDescending { it.fechaMillis }

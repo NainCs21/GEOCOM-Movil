@@ -570,4 +570,7 @@
     </plurals>
     <string name="orden_vence_en">Tiempo para abrir · %1$s:%2$s:%3$s</string>
     <string name="plazo_para_abrir_vencido">Plazo para abrir vencido</string>
+    <string name="ordenes_activas_restringen_destinos">Los destinos con una orden activa están deshabilitados hasta completar esa orden.</string>
+    <string name="verificando_ordenes_activas">Verificando tus órdenes activas…</string>
+    <string name="error_verificar_ordenes_activas">No se pudieron comprobar tus órdenes. Toca aquí para reintentar.</string>
 </resources>

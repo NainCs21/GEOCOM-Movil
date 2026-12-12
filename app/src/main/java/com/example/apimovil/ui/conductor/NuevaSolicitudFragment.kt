@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.example.apimovil.R
+import com.example.apimovil.data.models.Orden
 import com.example.apimovil.data.models.Vehiculo
 import com.example.apimovil.databinding.FragmentNuevaSolicitudBinding
 import com.example.apimovil.ui.common.FiltrosEntrada
@@ -33,10 +34,22 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
     private var nombresVehiculos: List<String> = emptyList()
     private var vehiculoSeleccionadoId: Int? = null
     private var vehiculoInactivoSeleccionado = false
+    private var ordenesVerificadas = false
+    private var vehiculoBloqueadoPorOrden = false
+    private var mgpBloqueadoPorOrden = false
+    private var solicitudEnviandose = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentNuevaSolicitudBinding.bind(view)
         binding.btnVolver.setOnClickListener { findNavController().navigateUp() }
+        binding.btnEnviar.isEnabled = false
+        binding.textAvisoOrdenActiva.setOnClickListener {
+            if (!ordenesVerificadas) {
+                binding.textAvisoOrdenActiva.setText(R.string.verificando_ordenes_activas)
+                binding.textAvisoOrdenActiva.isVisible = true
+                model.cargarMisOrdenes()
+            }
+        }
 
         binding.inputDescripcionMgp.filters = FiltrosEntrada.limiteYLargo(150)
         binding.inputActividad.filters = FiltrosEntrada.limiteYLargo(1000)
@@ -106,6 +119,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         binding.btnEnviar.setOnClickListener { enviarSolicitud() }
 
         model.cargarVehiculos()
+        model.cargarMisOrdenes()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -152,13 +166,37 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                                 binding.btnEnviar.isEnabled = false
                             }
                         }
+                        actualizarEstadoBotonEnviar()
+                    }
+                }
+
+                launch {
+                    model.ordenes.collect { estado ->
+                        val ordenes = estado.data
+                        ordenesVerificadas = ordenes != null && !estado.loading && estado.error == null
+                        if (ordenesVerificadas && ordenes != null) {
+                            actualizarBloqueosPorOrden(ordenes)
+                            binding.textAvisoOrdenActiva.isVisible =
+                                vehiculoBloqueadoPorOrden || mgpBloqueadoPorOrden
+                            if (binding.textAvisoOrdenActiva.isVisible) {
+                                binding.textAvisoOrdenActiva.setText(R.string.ordenes_activas_restringen_destinos)
+                            }
+                        } else if (estado.error != null) {
+                            binding.textAvisoOrdenActiva.setText(R.string.error_verificar_ordenes_activas)
+                            binding.textAvisoOrdenActiva.isVisible = true
+                        } else {
+                            binding.textAvisoOrdenActiva.setText(R.string.verificando_ordenes_activas)
+                            binding.textAvisoOrdenActiva.isVisible = true
+                        }
+                        actualizarDisponibilidadDestinos()
                     }
                 }
 
                 launch {
                     model.solicitud.collect { estado ->
+                        solicitudEnviandose = estado.loading
                         binding.progress.isVisible = estado.loading
-                        binding.btnEnviar.isEnabled = !estado.loading && (listaVehiculos.isNotEmpty() || !binding.layoutVehiculo.isVisible)
+                        actualizarEstadoBotonEnviar()
                         binding.textError.isVisible = estado.error != null
                         binding.textError.text = estado.error
 
@@ -196,9 +234,6 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             if (listaVehiculos.isEmpty()) {
                 binding.layoutVehiculo.error = getString(R.string.error_no_hay_vehiculos_activos)
                 vehiculoInactivoSeleccionado = false
-                binding.btnEnviar.isEnabled = false
-            } else {
-                binding.btnEnviar.isEnabled = true
             }
         }
 
@@ -206,6 +241,83 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         if (!necesitaMgp) {
             binding.layoutDescripcionMgp.error = null
         }
+        actualizarEstadoBotonEnviar()
+    }
+
+    private fun actualizarBloqueosPorOrden(ordenes: List<Orden>) {
+        vehiculoBloqueadoPorOrden = false
+        mgpBloqueadoPorOrden = false
+
+        val estadosActivos = setOf("pendiente", "abierta", "abierta_tarde")
+        ordenes.filter { it.estado.trim().lowercase() in estadosActivos }.forEach { orden ->
+            val detalles = orden.detalles.orEmpty()
+            if (detalles.isEmpty()) {
+                // Si faltan líneas en la respuesta, bloquear ambos destinos por seguridad.
+                vehiculoBloqueadoPorOrden = true
+                mgpBloqueadoPorOrden = true
+            } else {
+                detalles.forEach { linea ->
+                    when {
+                        linea.tipo_destino.equals("ambos", ignoreCase = true) -> {
+                            vehiculoBloqueadoPorOrden = true
+                            mgpBloqueadoPorOrden = true
+                        }
+                        linea.tipo_destino.equals("mgp", ignoreCase = true) || linea.vehiculo_id == null ->
+                            mgpBloqueadoPorOrden = true
+                        else -> vehiculoBloqueadoPorOrden = true
+                    }
+                }
+            }
+        }
+    }
+
+    private fun actualizarDisponibilidadDestinos() {
+        val puedeVehiculo = ordenesVerificadas && !vehiculoBloqueadoPorOrden
+        val puedeMgp = ordenesVerificadas && !mgpBloqueadoPorOrden
+        binding.btnDestinoVehiculo.isEnabled = puedeVehiculo
+        binding.btnDestinoMgp.isEnabled = puedeMgp
+        binding.btnDestinoAmbos.isEnabled = puedeVehiculo && puedeMgp
+
+        val idSeleccionado = binding.toggleDestino.checkedButtonId
+        val seleccionadoDisponible = when (idSeleccionado) {
+            R.id.btnDestinoVehiculo -> puedeVehiculo
+            R.id.btnDestinoMgp -> puedeMgp
+            R.id.btnDestinoAmbos -> puedeVehiculo && puedeMgp
+            else -> false
+        }
+        if (!seleccionadoDisponible) {
+            when {
+                puedeVehiculo -> binding.toggleDestino.check(R.id.btnDestinoVehiculo)
+                puedeMgp -> binding.toggleDestino.check(R.id.btnDestinoMgp)
+                else -> binding.toggleDestino.clearChecked()
+            }
+        }
+
+        if (binding.toggleDestino.checkedButtonId != View.NO_ID) {
+            val destino = when (binding.toggleDestino.checkedButtonId) {
+                R.id.btnDestinoMgp -> "mgp"
+                R.id.btnDestinoAmbos -> "ambos"
+                else -> "vehiculo"
+            }
+            actualizarCamposVisibles(destino)
+        } else {
+            mostrarCampo(false, binding.textLabelVehiculo, binding.layoutVehiculo)
+            mostrarCampo(false, binding.textLabelDescripcionMgp, binding.layoutDescripcionMgp)
+            actualizarEstadoBotonEnviar()
+        }
+    }
+
+    private fun actualizarEstadoBotonEnviar() {
+        val destinoId = binding.toggleDestino.checkedButtonId
+        val destinoDisponible = when (destinoId) {
+            R.id.btnDestinoVehiculo -> ordenesVerificadas && !vehiculoBloqueadoPorOrden
+            R.id.btnDestinoMgp -> ordenesVerificadas && !mgpBloqueadoPorOrden
+            R.id.btnDestinoAmbos -> ordenesVerificadas && !vehiculoBloqueadoPorOrden && !mgpBloqueadoPorOrden
+            else -> false
+        }
+        val requiereVehiculo = destinoId == R.id.btnDestinoVehiculo || destinoId == R.id.btnDestinoAmbos
+        binding.btnEnviar.isEnabled = destinoDisponible && !solicitudEnviandose &&
+            (!requiereVehiculo || listaVehiculos.isNotEmpty())
     }
 
     private fun enviarSolicitud() {
@@ -224,6 +336,15 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
         val necesitaVehiculo = codigoDestino == "vehiculo" || codigoDestino == "ambos"
         val necesitaMgp = codigoDestino == "mgp" || codigoDestino == "ambos"
+
+        if (!ordenesVerificadas ||
+            (necesitaVehiculo && vehiculoBloqueadoPorOrden) ||
+            (necesitaMgp && mgpBloqueadoPorOrden)
+        ) {
+            Toast.makeText(requireContext(), R.string.ordenes_activas_restringen_destinos, Toast.LENGTH_LONG).show()
+            actualizarEstadoBotonEnviar()
+            return
+        }
 
         var hasError = false
 

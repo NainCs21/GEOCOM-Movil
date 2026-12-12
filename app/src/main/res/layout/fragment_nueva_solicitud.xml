@@ -103,6 +103,15 @@
 
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
+            <TextView
+                android:id="@+id/textAvisoOrdenActiva"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/advertencia_texto_secundario"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <!-- Campo Vehículo -->
             <TextView
                 android:id="@+id/textLabelVehiculo"
