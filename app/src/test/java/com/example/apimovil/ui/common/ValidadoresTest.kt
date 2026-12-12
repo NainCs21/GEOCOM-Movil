@@ -18,6 +18,20 @@ class ValidadoresTest {
     }
 
     @Test
+    fun correo_valido_con_dominio_de_varios_segmentos() {
+        val res = Validadores.correo("usuario@ingelcom.hn.systems")
+        assertTrue(res.esOk)
+        assertEquals("usuario@ingelcom.hn.systems", res.valorOrNull())
+    }
+
+    @Test
+    fun correo_rechaza_dominio_sin_usuario() {
+        val res = Validadores.correo("@ingelcom.hn.systems")
+        assertFalse(res.esOk)
+        assertEquals("Escribe un correo válido, por ejemplo nombre@empresa.com.", res.mensajeError())
+    }
+
+    @Test
     fun correo_vacio() {
         val res = Validadores.correo("")
         assertFalse(res.esOk)

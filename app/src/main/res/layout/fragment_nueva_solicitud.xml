@@ -186,7 +186,6 @@
                     style="@style/Widget.App.CampoTextoMultilinea"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/hint_descripcion_actividad"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLength="1000"
                     android:maxLines="6"

@@ -57,31 +57,54 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
         binding.btnNuevaSolicitud.setOnClickListener {
             findNavController().navegarSeguro(R.id.nuevaSolicitudFragment)
         }
-        binding.swipeRefresh.setOnRefreshListener { model.cargarMisOrdenes() }
+        binding.swipeRefresh.setOnRefreshListener {
+            model.cargarMisOrdenes()
+            model.cargarMisSolicitudes()
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.ordenes.collect { estado ->
-                    binding.swipeRefresh.isRefreshing = estado.loading
-                    val ordenesActivas = estado.data.orEmpty().filter {
-                        it.estado == "pendiente" || it.estado == "abierta" || it.estado == "abierta_tarde"
-                    }
+                launch {
+                    model.ordenes.collect { estado ->
+                        binding.swipeRefresh.isRefreshing = estado.loading
+                        val ordenesActivas = estado.data.orEmpty().filter {
+                            it.estado == "pendiente" || it.estado == "abierta" || it.estado == "abierta_tarde"
+                        }
 
-                    binding.cardEstadoVacio.isVisible = !estado.loading && estado.error == null && ordenesActivas.isEmpty()
-                    binding.textError.isVisible = estado.error != null
-                    binding.textError.text = estado.error
-                    adapter.submitList(ordenesActivas)
+                        binding.cardEstadoVacio.isVisible = !estado.loading && estado.error == null && ordenesActivas.isEmpty()
+                        binding.textError.isVisible = estado.error != null
+                        binding.textError.text = estado.error
+                        adapter.submitList(ordenesActivas)
+                    }
+                }
+
+                launch {
+                    model.solicitudes.collect { estado ->
+                        val solicitudes = estado.data
+                        if (solicitudes != null) {
+                            val pendientes = solicitudes.count { it.estado.equals("pendiente", ignoreCase = true) }
+                            binding.textContadorSolicitudes.text = pendientes.toString()
+                            binding.textDetalleSolicitudes.text = resources.getQuantityString(
+                                R.plurals.solicitudes_pendientes_contador,
+                                pendientes,
+                                pendientes
+                            )
+                            binding.cardSolicitudesPendientes.isVisible = true
+                        } else if (estado.error != null) {
+                            binding.cardSolicitudesPendientes.isVisible = false
+                        }
+                    }
                 }
             }
         }
 
-        model.cargarMisOrdenes()
     }
 
     override fun onResume() {
         super.onResume()
         actualizarSaludo()
         model.cargarMisOrdenes()
+        model.cargarMisSolicitudes()
     }
 
     override fun onDestroyView() {
