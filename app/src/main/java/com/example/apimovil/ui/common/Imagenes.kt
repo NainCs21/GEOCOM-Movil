@@ -12,18 +12,20 @@ import java.net.URI
 import kotlin.math.roundToInt
 
 /**
- * Normaliza las URLs devueltas por la API para asegurar que utilicen HTTPS
- * si corresponden exactamente al host del servidor de la aplicacion.
+ * Si la base de la API es HTTPS, convierte a HTTPS las URLs http:// que apunten
+ * exactamente al host del servidor. Si la base es HTTP, no modifica nada.
  */
 fun normalizarUrlApi(url: String, baseUrlStr: String = BASE_URL): String {
     if (url.isBlank()) return url
-    val hostBase = try {
-        URI(baseUrlStr).host?.lowercase()
+    val baseUri = try {
+        URI(baseUrlStr)
     } catch (_: Exception) {
-        "geocom-production.up.railway.app"
+        null
     }
+    val hostBase = baseUri?.host?.lowercase() ?: "geocom-production.up.railway.app"
+    val baseEsHttps = baseUri?.scheme?.equals("https", ignoreCase = true) == true
 
-    if (url.startsWith("http://", ignoreCase = true)) {
+    if (baseEsHttps && url.startsWith("http://", ignoreCase = true)) {
         val hostUrl = try {
             URI(url).host?.lowercase()
         } catch (_: Exception) {
@@ -37,7 +39,8 @@ fun normalizarUrlApi(url: String, baseUrlStr: String = BASE_URL): String {
 }
 
 /**
- * Valida de forma estricta si una URL pertenece exactamente al servidor seguro de la API.
+ * Valida de forma estricta si una URL pertenece exactamente al servidor de la API:
+ * mismo esquema que la base, mismo host, mismo puerto y sin usuario en la URL.
  */
 fun esUrlDeApi(url: String, baseUrlStr: String = BASE_URL): Boolean {
     if (url.isBlank()) return false
@@ -45,12 +48,13 @@ fun esUrlDeApi(url: String, baseUrlStr: String = BASE_URL): Boolean {
         val uri = URI(url)
         val baseUri = URI(baseUrlStr)
 
-        val esHttps = uri.scheme?.equals("https", ignoreCase = true) == true
+        val esquemaBase = baseUri.scheme?.lowercase()?.takeIf { it == "http" || it == "https" } ?: "https"
+        val esquemaIgual = uri.scheme?.equals(esquemaBase, ignoreCase = true) == true
         val hostIgual = uri.host != null && uri.host.equals(baseUri.host, ignoreCase = true)
         val sinUserInfo = uri.userInfo.isNullOrBlank()
         val puertoIgual = uri.port == baseUri.port
 
-        esHttps && hostIgual && sinUserInfo && puertoIgual
+        esquemaIgual && hostIgual && sinUserInfo && puertoIgual
     } catch (_: Exception) {
         false
     }

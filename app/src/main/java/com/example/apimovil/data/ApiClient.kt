@@ -18,8 +18,8 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-// URL base del servicio API en la nube
-const val BASE_URL = "https://geocom-production.up.railway.app/api/"
+// URL base del servicio API en la VPN
+const val BASE_URL = "http://100.109.172.17/api/"
 
 private const val MENSAJE_SESION_EXPIRADA = "Tu sesión expiró. Inicia sesión de nuevo."
 
@@ -75,9 +75,9 @@ private class AuthInterceptor : Interceptor {
         }
 
         val reqUrl = original.url
-        val esHttpsGeoCom = reqUrl.isHttps && reqUrl.host.equals(baseHost, ignoreCase = true)
+        val esMismoServidor = reqUrl.host.equals(baseHost, ignoreCase = true)
 
-        if (!path.endsWith("/login") && esHttpsGeoCom && original.header("Authorization") == null) {
+        if (!path.endsWith("/login") && esMismoServidor && original.header("Authorization") == null) {
             val token = SessionManager.token
             if (!token.isNullOrBlank()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")
