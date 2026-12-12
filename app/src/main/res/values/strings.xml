@@ -576,4 +576,15 @@
     <string name="orden_activa_solo_mgp">Ya tienes una orden de vehículo activa. Solo puedes solicitar para Planta MGP.</string>
     <string name="orden_activa_solo_vehiculo">Ya tienes una orden de generador activa. Solo puedes solicitar para Vehículo.</string>
     <string name="ordenes_activas_sin_destinos">Tienes órdenes activas de vehículo y generador. Completa esas órdenes antes de solicitar otra.</string>
+    <string name="label_kilometraje_inicial">Kilometraje actual</string>
+    <string name="hint_kilometraje_inicial">Ej. 45230</string>
+    <string name="kilometraje_inicial_ayuda">Opcional. Lo que marca el odómetro hoy. Es la base para calcular el rendimiento con las próximas órdenes.</string>
+    <string name="rendimiento_km_litro_corto">%1$s km/L</string>
+    <string name="orden_lectura_rendimiento">Km registrado en esta orden: %1$s · Rendimiento: %2$s</string>
+    <string name="rendimiento_pendiente">Pendiente de cálculo</string>
+    <string name="rendimiento_lectura_excluida">Lectura excluida del cálculo</string>
+    <string name="historial_rendimiento_titulo">Historial de rendimiento (km/L)</string>
+    <string name="historial_rendimiento_cargando">Cargando historial…</string>
+    <string name="historial_rendimiento_sin_datos">Aún no hay rendimientos válidos para graficar.</string>
+    <string name="historial_rendimiento_error">No se pudo cargar el historial de rendimiento.</string>
 </resources>

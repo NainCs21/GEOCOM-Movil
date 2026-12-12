@@ -249,31 +249,32 @@
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Rendimiento -->
+        <!-- Kilometraje actual (solo al crear) -->
         <TextView
+            android:id="@+id/textLabelKilometrajeInicial"
             style="@style/Widget.App.FormEtiqueta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:labelFor="@+id/inputRendimiento"
-            android:text="@string/label_rendimiento" />
+            android:labelFor="@+id/inputKilometrajeInicial"
+            android:text="@string/label_kilometraje_inicial" />
 
         <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutRendimiento"
+            android:id="@+id/layoutKilometrajeInicial"
             style="@style/Widget.App.Campo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:helperText="@string/rendimiento_ayuda"
-            app:suffixText="km/L">
+            app:helperText="@string/kilometraje_inicial_ayuda"
+            app:suffixText="km">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/inputRendimiento"
+                android:id="@+id/inputKilometrajeInicial"
                 style="@style/Widget.App.CampoTexto"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/hint_rendimiento"
+                android:hint="@string/hint_kilometraje_inicial"
                 android:imeOptions="actionDone"
-                android:inputType="numberDecimal"
-                android:maxLength="10"
+                android:inputType="number"
+                android:maxLength="7"
                 android:maxLines="1" />
         </com.google.android.material.textfield.TextInputLayout>
 

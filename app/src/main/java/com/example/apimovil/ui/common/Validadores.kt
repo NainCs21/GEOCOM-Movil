@@ -271,6 +271,15 @@ object Validadores {
         return Resultado.Ok(valDouble)
     }
 
+    fun kilometrajeInicial(input: String?): Resultado<Int?> {
+        val norm = input?.trim().orEmpty()
+        if (norm.isEmpty()) return Resultado.Ok(null)
+        if (!Regex("^\\d{1,7}$").matches(norm)) {
+            return Resultado.Error("El kilometraje solo puede tener números, sin puntos ni comas (máximo 7 dígitos).")
+        }
+        return Resultado.Ok(norm.toInt())
+    }
+
     fun nombreGasolinera(input: String?): Resultado<String> {
         val norm = normalizarTexto(input)
         if (norm.isEmpty()) return Resultado.Error("Ingresa el nombre de la gasolinera.")

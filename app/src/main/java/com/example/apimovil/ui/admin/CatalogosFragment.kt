@@ -281,7 +281,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                             vb.layoutMarca.ponerErrorDe(campos, "marca"),
                                             vb.layoutModelo.ponerErrorDe(campos, "modelo"),
                                             vb.layoutAnio.ponerErrorDe(campos, "anio"),
-                                            vb.layoutRendimiento.ponerErrorDe(campos, "rendimiento_km_litro")
+                                            vb.layoutKilometrajeInicial.ponerErrorDe(campos, "kilometraje_inicial")
                                         ).any { it }
                                     }
                                     "gasolinera" -> activeGasolineraBinding?.let { gb ->
@@ -811,7 +811,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputMarca.filters = FiltrosEntrada.limiteYLargo(50, "^[a-zA-Z0-9\\p{L} .\\-/+]+$")
                 diagBinding.inputModelo.filters = FiltrosEntrada.limiteYLargo(80, "^[a-zA-Z0-9\\p{L} .\\-/+]+$")
                 diagBinding.inputAnio.filters = FiltrosEntrada.limiteYLargo(4, "^[0-9]+$")
-                diagBinding.inputRendimiento.filters = FiltrosEntrada.limiteYLargo(5, "^[0-9.,]+$")
+                diagBinding.inputKilometrajeInicial.filters = FiltrosEntrada.limiteYLargo(7, "^[0-9]+$")
 
                 val opcionesCombustible = arrayOf("Diesel", "Gasolina")
                 val mapaCombustible = mapOf("Diesel" to "diesel", "Gasolina" to "gasolina", "Diésel" to "diesel")
@@ -841,7 +841,8 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         else -> getString(R.string.diesel_combustible)
                     }
                     diagBinding.inputCombustible.setText(combText, false)
-                    diagBinding.inputRendimiento.setText(veh.rendimiento_km_litro?.toString() ?: "")
+                    diagBinding.textLabelKilometrajeInicial.isVisible = false
+                    diagBinding.layoutKilometrajeInicial.isVisible = false
 
                     if (!veh.foto_url.isNullOrBlank()) {
                         val urlNorm = normalizarUrlApi(veh.foto_url)
@@ -878,7 +879,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                 diagBinding.inputMarca.addTextChangedListener { diagBinding.layoutMarca.error = null }
                 diagBinding.inputModelo.addTextChangedListener { diagBinding.layoutModelo.error = null }
                 diagBinding.inputAnio.addTextChangedListener { diagBinding.layoutAnio.error = null }
-                diagBinding.inputRendimiento.addTextChangedListener { diagBinding.layoutRendimiento.error = null }
+                diagBinding.inputKilometrajeInicial.addTextChangedListener { diagBinding.layoutKilometrajeInicial.error = null }
 
                 val d = MaterialAlertDialogBuilder(context)
                     .setTitle(if (esEdicion) getString(R.string.editar_vehiculo) else getString(R.string.nuevo_vehiculo))
@@ -906,20 +907,20 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                         val modeloStr = diagBinding.inputModelo.text?.toString()
                         val anioStr = diagBinding.inputAnio.text?.toString()
                         val combStr = diagBinding.inputCombustible.text?.toString()
-                        val rendStr = diagBinding.inputRendimiento.text?.toString()
+                        val kmInicialStr = diagBinding.inputKilometrajeInicial.text?.toString()
 
                         val resPlaca = Validadores.placa(placaStr)
                         val resMarca = Validadores.marcaModelo(marcaStr, "la marca", 50)
                         val resModelo = Validadores.marcaModelo(modeloStr, "el modelo", 80)
                         val resAnio = Validadores.anio(anioStr)
-                        val resRend = Validadores.rendimiento(rendStr)
+                        val resKmInicial = Validadores.kilometrajeInicial(if (esEdicion) null else kmInicialStr)
 
                         var hasError = false
                         if (!resPlaca.esOk) { diagBinding.layoutPlaca.error = resPlaca.mensajeError(); hasError = true }
                         if (!resMarca.esOk) { diagBinding.layoutMarca.error = resMarca.mensajeError(); hasError = true }
                         if (!resModelo.esOk) { diagBinding.layoutModelo.error = resModelo.mensajeError(); hasError = true }
                         if (!resAnio.esOk) { diagBinding.layoutAnio.error = resAnio.mensajeError(); hasError = true }
-                        if (!resRend.esOk) { diagBinding.layoutRendimiento.error = resRend.mensajeError(); hasError = true }
+                        if (!resKmInicial.esOk) { diagBinding.layoutKilometrajeInicial.error = resKmInicial.mensajeError(); hasError = true }
 
                         if (resPlaca.esOk) {
                             val placaNorm = resPlaca.valorOrNull()!!.uppercase().trim()
@@ -943,8 +944,7 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                                     resMarca.valorOrNull() == veh.marca &&
                                     resModelo.valorOrNull() == veh.modelo &&
                                     resAnio.valorOrNull() == veh.anio &&
-                                    tipoCombustibleVal.lowercase() == veh.tipo_combustible.lowercase() &&
-                                    resRend.valorOrNull() == veh.rendimiento_km_litro
+                                    tipoCombustibleVal.lowercase() == veh.tipo_combustible.lowercase()
                             if (sinCambios) {
                                 d.dismiss()
                                 Toast.makeText(context, getString(R.string.no_hiciste_cambios), Toast.LENGTH_SHORT).show()
@@ -959,8 +959,8 @@ class CatalogosFragment : Fragment(R.layout.fragment_catalogos) {
                             "anio" to resAnio.valorOrNull(),
                             "tipo_combustible" to tipoCombustibleVal
                         )
-                        if (resRend.valorOrNull() != null) {
-                            map["rendimiento_km_litro"] = resRend.valorOrNull()!!
+                        if (!esEdicion && resKmInicial.valorOrNull() != null) {
+                            map["kilometraje_inicial"] = resKmInicial.valorOrNull()!!
                         }
                         val posBtn = d.getButton(AlertDialog.BUTTON_POSITIVE)
                         posBtn.isEnabled = false

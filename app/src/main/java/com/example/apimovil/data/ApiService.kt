@@ -115,6 +115,12 @@ interface ApiService {
     @GET("vehiculos/{id}")
     suspend fun verVehiculo(@Path("id") id: Int): Vehiculo
 
+    @GET("vehiculos/{id}/rendimientos")
+    suspend fun historialRendimientosVehiculo(
+        @Path("id") id: Int,
+        @Query("limite") limite: Int = 100,
+    ): HistorialRendimientoVehiculoResp
+
     @GET("gasolineras")
     suspend fun listarGasolineras(@Query("page") page: Int? = null): PaginaRespuesta<Gasolinera>
 

@@ -49,6 +49,32 @@ data class Vehiculo(
     val foto_url: String? = null
 )
 
+data class HistorialRendimientoVehiculoResp(
+    val vehiculo: VehiculoHistorial? = null,
+    val data: List<LecturaRendimientoVehiculo> = emptyList(),
+)
+
+data class VehiculoHistorial(
+    val id: Int,
+    val placa: String,
+    val rendimiento_km_litro: Double? = null,
+)
+
+data class LecturaRendimientoVehiculo(
+    val id: Int,
+    val orden_id: Int? = null,
+    val numero_orden: String? = null,
+    val detalle_orden_id: Int? = null,
+    val fecha_lectura: String? = null,
+    val kilometraje: Int? = null,
+    val km_recorridos: Double? = null,
+    val litros_base: Double? = null,
+    val rendimiento_km_litro: Double? = null,
+    val origen: String? = null,
+    val valido: Boolean = false,
+    val nota: String? = null,
+)
+
 data class Gasolinera(
     val id: Int,
     val nombre: String,

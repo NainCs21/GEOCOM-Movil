@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
@@ -33,6 +34,7 @@ import com.example.apimovil.R
 import com.example.apimovil.data.ApiClient
 import com.example.apimovil.data.SessionManager
 import com.example.apimovil.data.models.DetalleOrden
+import com.example.apimovil.data.models.LecturaRendimientoVehiculo
 import com.example.apimovil.data.models.Orden
 import com.example.apimovil.databinding.DialogRehabilitarOrdenBinding
 import com.example.apimovil.databinding.FragmentOrdenDetalleBinding
@@ -344,6 +346,20 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         itemBinding.textDestino.text = "$etiquetaDestino (${linea.tipo_combustible})"
         itemBinding.textMonto.text = getString(R.string.monto_lempiras, linea.monto)
 
+        val vehiculo = linea.vehiculo
+        val vehiculoId = if (!esMgp) vehiculo?.id ?: linea.vehiculo_id else null
+        if (vehiculoId != null) {
+            itemBinding.textTituloHistorialRendimiento.isVisible = true
+            itemBinding.textEstadoHistorialRendimiento.isVisible = true
+            itemBinding.textEstadoHistorialRendimiento.setText(R.string.historial_rendimiento_cargando)
+            cargarHistorialRendimiento(vehiculoId, linea.id, itemBinding)
+        } else {
+            itemBinding.textDatosRendimiento.isVisible = false
+            itemBinding.textTituloHistorialRendimiento.isVisible = false
+            itemBinding.textEstadoHistorialRendimiento.isVisible = false
+            itemBinding.chartHistorialRendimiento.isVisible = false
+        }
+
         if (linea.galones_estimados != null) {
             val gal = linea.galones_estimados
             val km = linea.km_estimados
@@ -402,6 +418,88 @@ class OrdenDetalleAdminFragment : Fragment(R.layout.fragment_orden_detalle) {
         }
 
         binding.contenedorLineas.addView(itemBinding.root)
+    }
+
+    private fun cargarHistorialRendimiento(
+        vehiculoId: Int,
+        detalleOrdenId: Int,
+        itemBinding: ItemLineaEvidenciaBinding,
+    ) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val historial = withContext(Dispatchers.IO) {
+                    ApiClient.api.historialRendimientosVehiculo(vehiculoId, limite = 100)
+                }
+                if (_binding == null) return@launch
+
+                val lecturaOrden = historial.data.firstOrNull { it.detalle_orden_id == detalleOrdenId }
+                pintarLecturaRendimientoOrden(itemBinding, lecturaOrden)
+
+                val puntos = historial.data.filter {
+                    it.valido && it.rendimiento_km_litro != null && it.rendimiento_km_litro > 0.0
+                }
+                if (puntos.isEmpty()) {
+                    itemBinding.chartHistorialRendimiento.isVisible = false
+                    itemBinding.textEstadoHistorialRendimiento.setText(R.string.historial_rendimiento_sin_datos)
+                    itemBinding.textEstadoHistorialRendimiento.isVisible = true
+                } else {
+                    val color = ContextCompat.getColor(requireContext(), R.color.marca)
+                    itemBinding.chartHistorialRendimiento.apply {
+                        horizontal = false
+                        decimalesValor = 1
+                        setDatos(puntos.takeLast(12).map { lectura ->
+                            BarChartView.Barra(
+                                etiqueta = etiquetaLecturaRendimiento(lectura),
+                                valor = lectura.rendimiento_km_litro!!,
+                                color = color,
+                            )
+                        })
+                        isVisible = true
+                    }
+                    itemBinding.textEstadoHistorialRendimiento.isVisible = false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (_binding == null) return@launch
+                itemBinding.chartHistorialRendimiento.isVisible = false
+                itemBinding.textEstadoHistorialRendimiento.setText(R.string.historial_rendimiento_error)
+                itemBinding.textEstadoHistorialRendimiento.isVisible = true
+                itemBinding.textDatosRendimiento.isVisible = false
+            }
+        }
+    }
+
+    private fun pintarLecturaRendimientoOrden(
+        itemBinding: ItemLineaEvidenciaBinding,
+        lectura: LecturaRendimientoVehiculo?,
+    ) {
+        val kilometraje = lectura?.kilometraje?.let { String.format(Locale.US, "%,d km", it) }
+            ?: getString(R.string.no_disponible)
+        val rendimientoValor = lectura?.rendimiento_km_litro
+        val rendimientoValido = lectura?.valido == true
+        val rendimiento = when {
+            rendimientoValor != null && rendimientoValido -> getString(
+                R.string.rendimiento_km_litro_corto,
+                String.format(Locale.US, "%.1f", rendimientoValor),
+            )
+            rendimientoValor != null -> getString(R.string.rendimiento_lectura_excluida)
+            else -> getString(R.string.rendimiento_pendiente)
+        }
+
+        itemBinding.textDatosRendimiento.text = getString(
+            R.string.orden_lectura_rendimiento,
+            kilometraje,
+            rendimiento,
+        )
+        itemBinding.textDatosRendimiento.isVisible = true
+    }
+
+    private fun etiquetaLecturaRendimiento(lectura: LecturaRendimientoVehiculo): String {
+        if (lectura.origen == "inicial") return "Base"
+        return lectura.numero_orden?.takeLast(5)
+            ?: lectura.fecha_lectura?.substringBefore('T')?.takeLast(5)
+            ?: "Lectura ${lectura.id}"
     }
 
     private fun mostrarDialogoVerEvidencia(urlEvidencia: String) {
