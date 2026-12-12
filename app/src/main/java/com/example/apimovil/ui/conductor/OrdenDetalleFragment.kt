@@ -17,6 +17,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.view.isVisible
+import androidx.core.content.ContextCompat
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -54,6 +55,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
     private var contador: CountDownTimer? = null
     private var ordenActual: Orden? = null
     private var ultimaRecargaVencimientoMs: Long = 0L
+    private var contadorEnRojo: Boolean? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentOrdenDetalleBinding.bind(view)
@@ -536,13 +538,16 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         val restante = venceEn - RelojServidor.ahoraMs()
 
         if (restante <= 0) {
+            actualizarEstiloContador(urgente = true)
             binding.textContador.text = getString(R.string.tiempo_agotado)
             recargarPorVencimiento()
             return
         }
 
+        actualizarEstiloContador(urgente = restante <= 5L * 60L * 1000L)
         contador = object : CountDownTimer(restante, 1000) {
             override fun onTick(msRestante: Long) {
+                actualizarEstiloContador(urgente = msRestante <= 5L * 60L * 1000L)
                 val minutos = (msRestante / 1000) / 60
                 val segundos = (msRestante / 1000) % 60
                 binding.textContador.text = getString(
@@ -553,14 +558,40 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
             }
 
             override fun onFinish() {
+                actualizarEstiloContador(urgente = true)
                 binding.textContador.text = getString(R.string.tiempo_agotado)
                 recargarPorVencimiento()
             }
         }.start()
     }
 
+    private fun actualizarEstiloContador(urgente: Boolean) {
+        if (contadorEnRojo == urgente) return
+        contadorEnRojo = urgente
+
+        val colorFondo = ContextCompat.getColor(
+            requireContext(),
+            if (urgente) R.color.estado_vencida_fondo else R.color.advertencia_fondo,
+        )
+        val colorTexto = ContextCompat.getColor(
+            requireContext(),
+            if (urgente) R.color.estado_vencida else R.color.advertencia_texto,
+        )
+        val colorSecundario = ContextCompat.getColor(
+            requireContext(),
+            if (urgente) R.color.contador_urgente_texto_secundario else R.color.advertencia_texto_secundario,
+        )
+
+        binding.contenedorContador.setCardBackgroundColor(colorFondo)
+        binding.iconContador.imageTintList = android.content.res.ColorStateList.valueOf(colorTexto)
+        binding.textContador.setTextColor(colorTexto)
+        binding.textDetalleContador.setTextColor(colorSecundario)
+        binding.textExpiraContador.setTextColor(colorSecundario)
+    }
+
     override fun onDestroyView() {
         contador?.cancel()
+        contadorEnRojo = null
         ultimaRecargaVencimientoMs = 0L
         _binding = null
         super.onDestroyView()

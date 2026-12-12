@@ -118,6 +118,7 @@
                     android:orientation="horizontal">
 
                     <ImageView
+                        android:id="@+id/iconContador"
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:contentDescription="@null"
@@ -140,6 +141,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/textDetalleContador"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/tiempo_restante_max_15"
@@ -147,6 +149,7 @@
                             android:textSize="12sp" />
 
                         <TextView
+                            android:id="@+id/textExpiraContador"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/al_llegar_a_0_la_orden_vence"
