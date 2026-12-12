@@ -263,7 +263,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         itemBinding.btnBomba.isVisible = isOpen && !bombaSubida
         itemBinding.textBombaListo.isVisible = bombaSubida
         itemBinding.textBombaListo.text = if (bombaSubida) getString(R.string.ver_evidencia) else ""
-        itemBinding.btnBomba.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "bomba") }
+        itemBinding.btnBomba.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "bomba", esMgp) }
         itemBinding.textBombaListo.setOnClickListener {
             getUrlOrUri("bomba")?.let { target -> mostrarDialogoVerEvidencia(target) }
         }
@@ -273,7 +273,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         itemBinding.btnTablero.isVisible = isOpen && !tableroSubida
         itemBinding.textTableroListo.isVisible = tableroSubida
         itemBinding.textTableroListo.text = if (tableroSubida) getString(R.string.ver_evidencia) else ""
-        itemBinding.btnTablero.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "tablero") }
+        itemBinding.btnTablero.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "tablero", esMgp) }
         itemBinding.textTableroListo.setOnClickListener {
             getUrlOrUri("tablero")?.let { target -> mostrarDialogoVerEvidencia(target) }
         }
@@ -282,7 +282,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         itemBinding.btnTanque.isVisible = isOpen && !tanqueSubida
         itemBinding.textTanqueListo.isVisible = tanqueSubida
         itemBinding.textTanqueListo.text = if (tanqueSubida) getString(R.string.ver_evidencia) else ""
-        itemBinding.btnTanque.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "tanque") }
+        itemBinding.btnTanque.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "tanque", esMgp) }
         itemBinding.textTanqueListo.setOnClickListener {
             getUrlOrUri("tanque")?.let { target -> mostrarDialogoVerEvidencia(target) }
         }
@@ -291,7 +291,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         itemBinding.btnFactura.isVisible = isOpen && !facturaSubida
         itemBinding.textFacturaListo.isVisible = facturaSubida
         itemBinding.textFacturaListo.text = if (facturaSubida) getString(R.string.ver_evidencia) else ""
-        itemBinding.btnFactura.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "factura") }
+        itemBinding.btnFactura.setOnClickListener { pedirPermisoYAbrirCamara(linea.id, "factura", esMgp) }
         itemBinding.textFacturaListo.setOnClickListener {
             getUrlOrUri("factura")?.let { target -> mostrarDialogoVerEvidencia(target) }
         }
@@ -454,7 +454,7 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
         }
     }
 
-    private fun pedirPermisoYAbrirCamara(detalleId: Int, tipo: String) {
+    private fun pedirPermisoYAbrirCamara(detalleId: Int, tipo: String, esPlanta: Boolean = false) {
         val orden = ordenActual
         if (orden?.estado == "abierta_tarde" && orden.justificacion.isNullOrBlank()) {
             val context = requireContext()
@@ -481,21 +481,27 @@ class OrdenDetalleFragment : Fragment(R.layout.fragment_orden_detalle) {
                     }
                     dialogBinding.layoutJustificacion.error = null
                     dialog.dismiss()
-                    irAInstruccion(detalleId, tipo, resJustif.valorOrNull())
+                    irAInstruccion(detalleId, tipo, resJustif.valorOrNull(), esPlanta)
                 }
             }
             dialog.show()
         } else {
-            irAInstruccion(detalleId, tipo, null)
+            irAInstruccion(detalleId, tipo, null, esPlanta)
         }
     }
 
-    private fun irAInstruccion(detalleId: Int, tipo: String, justificacion: String?) {
+    private fun irAInstruccion(
+        detalleId: Int,
+        tipo: String,
+        justificacion: String?,
+        esPlanta: Boolean = false
+    ) {
         val bundle = Bundle().apply {
             putInt("detalleId", detalleId)
             putInt("ordenId", ordenActual?.id ?: -1)
             putString("tipo", tipo)
             putString("justificacionTardanza", justificacion)
+            putBoolean("esPlanta", esPlanta)
         }
         findNavController().navegarSeguro(R.id.instruccionEvidenciaFragment, bundle)
     }

@@ -133,6 +133,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         ordenId = arguments?.getInt("ordenId") ?: -1
         tipo = arguments?.getString("tipo").orEmpty()
         justificacionTardanza = arguments?.getString("justificacionTardanza")
+        val esPlanta = arguments?.getBoolean("esPlanta") ?: false
 
         if (!Validadores.idValido(detalleId) || !Validadores.idValido(ordenId) || !Validadores.tipoEvidenciaValido(tipo)) {
             Toast.makeText(requireContext(), R.string.datos_incompletos_evidencia, Toast.LENGTH_SHORT).show()
@@ -157,8 +158,10 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
 
         val (descripcionRes, ejRes) = when (tipo) {
             "bomba" -> R.string.instruccion_bomba_desc to R.drawable.ejemplo_bomba
-            "tablero" -> R.string.instruccion_tablero_desc to R.drawable.ejemplo_tablero
-            "tanque" -> R.string.instruccion_tanque_desc to R.drawable.ejemplo_tanque_gas
+            "tablero" -> R.string.instruccion_tablero_desc to
+                (if (esPlanta) R.drawable.ejemplo_indicador_planta else R.drawable.ejemplo_tablero)
+            "tanque" -> R.string.instruccion_tanque_desc to
+                (if (esPlanta) R.drawable.ejemplo_tanque_planta else R.drawable.ejemplo_tanque_gas)
             "factura" -> R.string.instruccion_factura_desc to R.drawable.ejemplo_factura
             else -> R.string.recomendacion_foto_clara to null
         }
