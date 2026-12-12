@@ -573,4 +573,7 @@
     <string name="ordenes_activas_restringen_destinos">Los destinos con una orden activa están deshabilitados hasta completar esa orden.</string>
     <string name="verificando_ordenes_activas">Verificando tus órdenes activas…</string>
     <string name="error_verificar_ordenes_activas">No se pudieron comprobar tus órdenes. Toca aquí para reintentar.</string>
+    <string name="orden_activa_solo_mgp">Ya tienes una orden de vehículo activa. Solo puedes solicitar para Planta MGP.</string>
+    <string name="orden_activa_solo_vehiculo">Ya tienes una orden de generador activa. Solo puedes solicitar para Vehículo.</string>
+    <string name="ordenes_activas_sin_destinos">Tienes órdenes activas de vehículo y generador. Completa esas órdenes antes de solicitar otra.</string>
 </resources>

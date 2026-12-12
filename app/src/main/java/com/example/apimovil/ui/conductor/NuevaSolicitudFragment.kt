@@ -179,7 +179,12 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
                             binding.textAvisoOrdenActiva.isVisible =
                                 vehiculoBloqueadoPorOrden || mgpBloqueadoPorOrden
                             if (binding.textAvisoOrdenActiva.isVisible) {
-                                binding.textAvisoOrdenActiva.setText(R.string.ordenes_activas_restringen_destinos)
+                                val mensaje = when {
+                                    vehiculoBloqueadoPorOrden && mgpBloqueadoPorOrden -> R.string.ordenes_activas_sin_destinos
+                                    vehiculoBloqueadoPorOrden -> R.string.orden_activa_solo_mgp
+                                    else -> R.string.orden_activa_solo_vehiculo
+                                }
+                                binding.textAvisoOrdenActiva.setText(mensaje)
                             }
                         } else if (estado.error != null) {
                             binding.textAvisoOrdenActiva.setText(R.string.error_verificar_ordenes_activas)
@@ -341,7 +346,13 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
             (necesitaVehiculo && vehiculoBloqueadoPorOrden) ||
             (necesitaMgp && mgpBloqueadoPorOrden)
         ) {
-            Toast.makeText(requireContext(), R.string.ordenes_activas_restringen_destinos, Toast.LENGTH_LONG).show()
+            val mensaje = when {
+                !ordenesVerificadas -> R.string.error_verificar_ordenes_activas
+                vehiculoBloqueadoPorOrden && mgpBloqueadoPorOrden -> R.string.ordenes_activas_sin_destinos
+                vehiculoBloqueadoPorOrden -> R.string.orden_activa_solo_mgp
+                else -> R.string.orden_activa_solo_vehiculo
+            }
+            Toast.makeText(requireContext(), mensaje, Toast.LENGTH_LONG).show()
             actualizarEstadoBotonEnviar()
             return
         }
