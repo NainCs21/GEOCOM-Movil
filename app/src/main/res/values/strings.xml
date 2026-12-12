@@ -564,8 +564,10 @@
     <string name="solo_ordenes_pendientes">Solo se pueden editar órdenes pendientes.</string>
     <string name="cambiar_vehiculo">Cambiar vehículo</string>
     <string name="vehiculo_toca_cambiar">%1$s (toca para cambiar)</string>
-    <plurals name="solicitudes_pendientes_contador">
-        <item quantity="one">%1$d solicitud enviada esperando aprobación</item>
-        <item quantity="other">%1$d solicitudes enviadas esperando aprobación</item>
+    <plurals name="solicitudes_pendientes_detalle">
+        <item quantity="one">solicitud enviada esperando aprobación</item>
+        <item quantity="other">solicitudes enviadas esperando aprobación</item>
     </plurals>
+    <string name="orden_vence_en">Tiempo para abrir · %1$s:%2$s:%3$s</string>
+    <string name="plazo_para_abrir_vencido">Plazo para abrir vencido</string>
 </resources>

@@ -178,14 +178,14 @@
                 android:layout_marginTop="0dp"
                 app:counterEnabled="true"
                 app:counterMaxLength="1000"
-                app:helperText="@string/helper_actividad"
-                app:placeholderText="@string/hint_actividad_ejemplo">
+                app:helperText="@string/helper_actividad">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/inputActividad"
                     style="@style/Widget.App.CampoTextoMultilinea"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:hint="@string/hint_actividad_ejemplo"
                     android:inputType="textMultiLine|textCapSentences"
                     android:maxLength="1000"
                     android:maxLines="6"

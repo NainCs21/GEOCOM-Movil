@@ -25,7 +25,7 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
     private val model: ConductorViewModel by viewModels()
     private var _binding: FragmentHomeConductorBinding? = null
     private val binding get() = _binding!!
-    private val adapter = OrdenAdapter { orden ->
+    private val adapter = OrdenAdapter(mostrarVigenciaApertura = true) { orden ->
         val bundle = Bundle().apply { putInt("ordenId", orden.id) }
         findNavController().navegarSeguro(R.id.ordenDetalleFragment, bundle)
     }
@@ -85,11 +85,10 @@ class HomeConductorFragment : Fragment(R.layout.fragment_home_conductor) {
                             val pendientes = solicitudes.count { it.estado.equals("pendiente", ignoreCase = true) }
                             binding.textContadorSolicitudes.text = pendientes.toString()
                             binding.textDetalleSolicitudes.text = resources.getQuantityString(
-                                R.plurals.solicitudes_pendientes_contador,
-                                pendientes,
+                                R.plurals.solicitudes_pendientes_detalle,
                                 pendientes
                             )
-                            binding.cardSolicitudesPendientes.isVisible = true
+                            binding.cardSolicitudesPendientes.isVisible = pendientes > 0
                         } else if (estado.error != null) {
                             binding.cardSolicitudesPendientes.isVisible = false
                         }

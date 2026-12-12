@@ -1,13 +1,16 @@
 package com.example.apimovil.ui.common
 
 import android.content.Context
+import android.os.CountDownTimer
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.apimovil.R
+import com.example.apimovil.data.RelojServidor
 import com.example.apimovil.data.models.Orden
 import com.example.apimovil.databinding.ItemOrdenBinding
 
@@ -50,10 +53,13 @@ fun etiquetaDeEstado(context: Context, estado: String): String = when (estado) {
 // Adapter para la lista de ordenes en RecyclerView
 class OrdenAdapter(
     private val mostrarConductor: Boolean = false,
+    private val mostrarVigenciaApertura: Boolean = false,
     private val onClick: (Orden) -> Unit
 ) : ListAdapter<Orden, OrdenAdapter.Holder>(DIFF) {
 
-    inner class Holder(val binding: ItemOrdenBinding) : RecyclerView.ViewHolder(binding.root)
+    inner class Holder(val binding: ItemOrdenBinding) : RecyclerView.ViewHolder(binding.root) {
+        var contadorVigencia: CountDownTimer? = null
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemOrdenBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -79,6 +85,65 @@ class OrdenAdapter(
         holder.binding.textEstado.setTextColor(colorDeEstado(ctx, orden.estado))
         holder.binding.textEstado.setBackgroundResource(fondoBadgeDeEstado(orden.estado))
         holder.binding.viewBarraEstado.setBackgroundColor(colorDeEstado(ctx, orden.estado))
+
+        holder.contadorVigencia?.cancel()
+        holder.contadorVigencia = null
+        holder.binding.textVigencia.isVisible = false
+        if (mostrarVigenciaApertura && orden.estado == "pendiente") {
+            iniciarContadorVigencia(holder, orden)
+        }
+
         holder.binding.root.setOnClickListener { onClick(orden) }
+    }
+
+    private fun iniciarContadorVigencia(holder: Holder, orden: Orden) {
+        val contexto = holder.binding.root.context
+        if (orden.vence_asignacion.isBlank()) return
+        val venceEn = parseFechaIso(orden.vence_asignacion).time
+        val restanteMs = venceEn - RelojServidor.ahoraMs()
+        holder.binding.textVigencia.isVisible = true
+
+        fun actualizarTexto(ms: Long) {
+            val totalSegundos = (ms / 1000L).coerceAtLeast(0L)
+            val horas = totalSegundos / 3600L
+            val minutos = (totalSegundos % 3600L) / 60L
+            val segundos = totalSegundos % 60L
+            holder.binding.textVigencia.text = contexto.getString(
+                R.string.orden_vence_en,
+                horas.toString().padStart(2, '0'),
+                minutos.toString().padStart(2, '0'),
+                segundos.toString().padStart(2, '0')
+            )
+        }
+
+        if (restanteMs <= 0L) {
+            holder.binding.textVigencia.setText(R.string.plazo_para_abrir_vencido)
+            return
+        }
+
+        holder.contadorVigencia = object : CountDownTimer(restanteMs, 1000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                actualizarTexto(millisUntilFinished)
+            }
+
+            override fun onFinish() {
+                holder.binding.textVigencia.setText(R.string.plazo_para_abrir_vencido)
+            }
+        }.start()
+    }
+
+    override fun onViewRecycled(holder: Holder) {
+        holder.contadorVigencia?.cancel()
+        holder.contadorVigencia = null
+        super.onViewRecycled(holder)
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        for (index in 0 until recyclerView.childCount) {
+            val holder = recyclerView.getChildViewHolder(recyclerView.getChildAt(index)) as? Holder
+            holder?.contadorVigencia?.cancel()
+            holder?.contadorVigencia = null
+        }
+        super.onDetachedFromRecyclerView(recyclerView)
     }
 }

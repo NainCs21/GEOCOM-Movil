@@ -40,6 +40,7 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
 
         binding.inputDescripcionMgp.filters = FiltrosEntrada.limiteYLargo(150)
         binding.inputActividad.filters = FiltrosEntrada.limiteYLargo(1000)
+        binding.inputActividad.hint = getString(R.string.hint_actividad_ejemplo)
 
         binding.inputActividad.addTextChangedListener {
             binding.layoutActividad.error = null
@@ -51,6 +52,12 @@ class NuevaSolicitudFragment : Fragment(R.layout.fragment_nueva_solicitud) {
         }
 
         binding.inputActividad.setOnFocusChangeListener { _, hasFocus ->
+            val hayTexto = !binding.inputActividad.text.isNullOrEmpty()
+            binding.inputActividad.hint = if (hasFocus || hayTexto) {
+                null
+            } else {
+                getString(R.string.hint_actividad_ejemplo)
+            }
             if (!hasFocus) {
                 val texto = binding.inputActividad.text?.toString()
                 if (!texto.isNullOrEmpty()) {
