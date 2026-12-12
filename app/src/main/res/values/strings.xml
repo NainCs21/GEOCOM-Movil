@@ -587,4 +587,7 @@
     <string name="historial_rendimiento_cargando">Cargando historial…</string>
     <string name="historial_rendimiento_sin_datos">Aún no hay rendimientos válidos para graficar.</string>
     <string name="historial_rendimiento_error">No se pudo cargar el historial de rendimiento.</string>
+    <string name="label_kilometraje_tablero">Kilometraje que marca el tablero</string>
+    <string name="kilometraje_tablero_ayuda">Obligatorio para la foto del tablero del vehículo. Escribe el número que marca el odómetro.</string>
+    <string name="kilometraje_tablero_requerido">Escribe el kilometraje que marca el tablero.</string>
 </resources>

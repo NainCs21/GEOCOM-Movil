@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -37,6 +38,8 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
     private var ordenId: Int = -1
     private var tipo: String = "bomba"
     private var justificacionTardanza: String? = null
+    private var requiereKilometraje = false
+    private var kilometrajeParaFoto: Int? = null
 
     private var archivoFotoTemporal: File? = null
     private var fotoPendiente: File? = null
@@ -56,7 +59,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                     } catch (_: Exception) {}
                 }
                 fotoPendiente = archivo
-                model.subirEvidencia(detalleId, tipo, justificacionTardanza, archivo, ordenId)
+                model.subirEvidencia(detalleId, tipo, justificacionTardanza, archivo, ordenId, kilometrajeParaFoto)
             } else {
                 archivo?.delete()
                 if (fotoPendiente == archivo) {
@@ -134,6 +137,7 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         tipo = arguments?.getString("tipo").orEmpty()
         justificacionTardanza = arguments?.getString("justificacionTardanza")
         val esPlanta = arguments?.getBoolean("esPlanta") ?: false
+        requiereKilometraje = tipo == "tablero" && !esPlanta
 
         if (!Validadores.idValido(detalleId) || !Validadores.idValido(ordenId) || !Validadores.tipoEvidenciaValido(tipo)) {
             Toast.makeText(requireContext(), R.string.datos_incompletos_evidencia, Toast.LENGTH_SHORT).show()
@@ -173,6 +177,11 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
             binding.imgEjemplo.isVisible = false
         }
 
+        binding.layoutKilometrajeTablero.isVisible = requiereKilometraje
+        binding.inputKilometrajeTablero.addTextChangedListener {
+            binding.layoutKilometrajeTablero.error = null
+        }
+
         if (fotoPendiente != null) {
             binding.btnAbrirCamara.text = getString(R.string.reintentar_envio)
         }
@@ -180,8 +189,10 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
         binding.btnAbrirCamara.setOnClickListener {
             val pendiente = fotoPendiente
             if (pendiente != null && pendiente.exists()) {
-                model.subirEvidencia(detalleId, tipo, justificacionTardanza, pendiente, ordenId)
+                kilometrajeParaFoto = leerKilometrajeSiRequerido() ?: if (requiereKilometraje) return@setOnClickListener else null
+                model.subirEvidencia(detalleId, tipo, justificacionTardanza, pendiente, ordenId, kilometrajeParaFoto)
             } else {
+                kilometrajeParaFoto = leerKilometrajeSiRequerido() ?: if (requiereKilometraje) return@setOnClickListener else null
                 fotoPendiente = null
                 binding.btnAbrirCamara.text = getString(R.string.abrir_camara_evidencia)
                 verificarPermisoYTomarFoto()
@@ -228,6 +239,24 @@ class InstruccionEvidenciaFragment : Fragment(R.layout.fragment_instruccion_evid
                 }
             }
         }
+    }
+
+    private fun leerKilometrajeSiRequerido(): Int? {
+        if (!requiereKilometraje) return null
+        val texto = binding.inputKilometrajeTablero.text?.toString()?.trim().orEmpty()
+        if (texto.isBlank()) {
+            binding.layoutKilometrajeTablero.error = getString(R.string.kilometraje_tablero_requerido)
+            binding.inputKilometrajeTablero.requestFocus()
+            return null
+        }
+        val resultado = Validadores.kilometrajeInicial(texto)
+        if (!resultado.esOk) {
+            binding.layoutKilometrajeTablero.error = resultado.mensajeError()
+            binding.inputKilometrajeTablero.requestFocus()
+            return null
+        }
+        binding.layoutKilometrajeTablero.error = null
+        return resultado.valorOrNull()
     }
 
     private fun verificarPermisoYTomarFoto() {

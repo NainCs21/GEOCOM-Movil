@@ -172,6 +172,28 @@
 
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutKilometrajeTablero"
+                style="@style/Widget.App.Campo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone"
+                android:hint="@string/label_kilometraje_tablero"
+                app:helperText="@string/kilometraje_tablero_ayuda"
+                app:suffixText="km">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/inputKilometrajeTablero"
+                    style="@style/Widget.App.CampoTexto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/hint_kilometraje_inicial"
+                    android:inputType="number"
+                    android:maxLength="7"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAbrirCamara"
                 style="@style/Widget.App.Button.Tonal"

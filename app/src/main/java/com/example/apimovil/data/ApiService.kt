@@ -72,6 +72,7 @@ interface ApiService {
         @Path("id") detalleId: Int,
         @Part("tipo") tipo: RequestBody?,
         @Part("justificacion") justificacion: RequestBody?,
+        @Part("kilometraje") kilometraje: RequestBody?,
         @Part foto: MultipartBody.Part,
     ): Orden
 

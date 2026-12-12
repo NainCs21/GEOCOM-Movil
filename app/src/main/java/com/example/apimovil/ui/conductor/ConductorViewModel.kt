@@ -197,7 +197,8 @@ class ConductorViewModel : ViewModel() {
         tipo: String,
         justificacion: String?,
         archivoFoto: File,
-        ordenIdParaRefrescar: Int? = null
+        ordenIdParaRefrescar: Int? = null,
+        kilometraje: Int? = null,
     ) {
         if (_evidencia.value.loading) return
 
@@ -227,10 +228,11 @@ class ConductorViewModel : ViewModel() {
 
                 val cuerpoTipo = tipo.toRequestBody("text/plain".toMediaTypeOrNull())
                 val cuerpoJustificacion = justificacion?.takeIf { it.isNotBlank() }?.toRequestBody("text/plain".toMediaTypeOrNull())
+                val cuerpoKilometraje = kilometraje?.toString()?.toRequestBody("text/plain".toMediaTypeOrNull())
                 val cuerpoFoto = fotoComp.asRequestBody("image/jpeg".toMediaTypeOrNull())
                 val parteFoto = MultipartBody.Part.createFormData("foto", "evidencia.jpg", cuerpoFoto)
 
-                val orden = ApiClient.api.subirEvidencia(detalleId, cuerpoTipo, cuerpoJustificacion, parteFoto)
+                val orden = ApiClient.api.subirEvidencia(detalleId, cuerpoTipo, cuerpoJustificacion, cuerpoKilometraje, parteFoto)
                 _evidencia.value = UiState(data = orden)
                 exito = true
             } catch (e: CancellationException) {
